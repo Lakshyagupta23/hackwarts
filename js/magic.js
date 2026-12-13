@@ -1111,7 +1111,7 @@
       const w = target.width,
         h = target.height;
       const mobile = window.matchMedia("(max-width: 640px)").matches;
-      horizon(target, w, h, t, mobile);
+      if (!target.parentElement.classList.contains("lake-ready")) horizon(target, w, h, t, mobile);
       const scale = Math.min(w / 1440, h / 610);
       if (mobile) {
         glow(w * 0.11, h * 0.07, w * 0.1, w * 0.13, "#ffb33b", 0.42 + 0.17 * sin(t * 5));
@@ -1135,8 +1135,8 @@
         : [
             [0.268, 0.194, 80, 14],
             [0.098, 0.14, 74, 12],
-            [0.945, 0.12, 108, 17],
-            [0.979, 0.225, 83, 13],
+            [0.983, 0.079, 108, 17],
+            [0.952, 0.275, 83, 13],
             [0.916, 0.227, 67, 11],
           ];
       for (const [x, y, len, r] of positions) {

@@ -17,6 +17,7 @@
   <meta property="og:image" content="https://hackwarts-website.vercel.app/assets/img/hackwarts-map-scene.webp">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/academy.css?v=351cffa7c1">
+  <link rel="stylesheet" href="css/scenes.css">
 </head>
 <body data-page="room">
   <div id="site-header"></div>
@@ -29,8 +30,17 @@
     </header>
     <div class="room-wrap">
       <label id="entry-picker" hidden>Saved demo team <select id="entry-list"></select></label>
+      <nav class="room-illustration" aria-label="Explore the Common Room" data-stage>
+        <canvas data-landscape width="1440" height="720" aria-hidden="true"></canvas>
+        <a href="index.html#lake" style="--x:17%;--y:28%">Window</a>
+        <a href="#team" style="--x:36%;--y:54%">Team</a>
+        <button id="hearth" type="button" style="--x:54%;--y:32%" title="Change the fire">Steady fire</button>
+        <a href="#notices" style="--x:85%;--y:26%">Notices</a>
+        <a href="#pass" style="--x:30%;--y:85%">Pass</a>
+        <a href="#journal" style="--x:67%;--y:78%">Journal</a>
+      </nav>
       <div class="room-grid">
-        <section class="room-card ticket-area" aria-labelledby="pass-title">
+        <section class="room-card ticket-area" tabindex="-1" id="pass" aria-labelledby="pass-title">
           <div class="room-heading"><h2 id="pass-title">Participant pass</h2><span class="small-cap">Demo • No admission</span></div>
           <div class="pass-frame">
             <canvas id="student-pass" width="1320" height="720" role="img" aria-describedby="pass-help"></canvas>
@@ -44,7 +54,7 @@
           </div>
           <p role="status" id="pass-message"></p>
         </section>
-        <section class="room-card roll" aria-labelledby="roster-title">
+        <section class="room-card roll" tabindex="-1" id="team" aria-labelledby="roster-title">
           <div class="room-heading"><h2 id="roster-title">Team roll</h2><span id="roll-size"></span></div>
           <h3 id="team-title"></h3>
           <p id="team-meta"></p>
@@ -52,7 +62,7 @@
           <p>Select a member to view their pass.</p>
           <button id="forget-demo" class="ink-link" hidden>Remove this demo team</button>
         </section>
-        <section class="room-card project">
+        <section class="room-card project" tabindex="-1" id="journal">
           <div class="room-heading"><h2>Round 1 project</h2><span class="small-cap">Local draft</span></div>
           <form id="project-draft">
             <label>Project title<input name="project" maxlength="90" placeholder="Give your idea a name"></label>
@@ -62,7 +72,7 @@
             <p id="draft-status" role="status">Drafts stay in this browser. Online submissions are closed in this demo.</p>
           </form>
         </section>
-        <section class="room-card notices">
+        <section class="room-card notices" tabindex="-1" id="notices">
           <div class="room-heading"><h2>Notice board</h2></div>
           <p class="small-cap">Tentative dates · IST</p>
           <dl id="room-dates"></dl>
@@ -80,4 +90,5 @@
   <script src="js/pass.js?v=8e61bbacb5"></script>
   <script src="js/room.js?v=11cd83585f"></script>
   <script src="js/academy.js?v=3355235cf0"></script>
+  <script src="js/scenes.js"></script>
 </body></html>

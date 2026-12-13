@@ -17,6 +17,7 @@
   <meta property="og:image" content="https://hackwarts-website.vercel.app/assets/img/hackwarts-map-scene.webp">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/academy.css?v=351cffa7c1">
+  <link rel="stylesheet" href="css/scenes.css">
 </head>
 <body data-page="event">
   <div id="site-header"></div>
@@ -153,6 +154,14 @@
         <p class="sec-sub">A 24-HOUR QUEST OF IDEAS, BUILDING, AND INNOVATION</p>
       </div>
 
+      <figure class="railway" data-stage>
+        <canvas data-landscape width="1440" height="720" role="img" aria-label="Steam train crossing the parchment viaduct"></canvas>
+        <figcaption>
+          <span>The Hackwarts Express</span>
+          <input id="rail-progress" type="range" min="0" max="1000" value="0" aria-label="Train position">
+          <button id="rail-play" type="button">Play ride</button>
+        </figcaption>
+      </figure>
       <div class="parchment-strip journey-wrap">
         <div class="journey-bg-map" aria-hidden="true"></div>
         <div class="journey-banner"><span class="star">★</span>Timeline &amp; Phases</div>
@@ -371,5 +380,6 @@
   <script src="js/pass.js?v=8e61bbacb5"></script>
   <script src="js/magic.js?v=819b2eb4f9"></script>
   <script src="js/academy.js?v=3355235cf0"></script>
+  <script src="js/scenes.js"></script>
 </body>
 </html>
