@@ -872,8 +872,9 @@
     }
     requestFrame();
   });
-  function layer(target, draw) {
-    const item = { target, draw, ctx: target.getContext("2d"), visible: false, elapsed: 0 };
+  function layer(target, draw, fps = 0) {
+    const item = { target, draw, ctx: target.getContext("2d"), visible: false, elapsed: 0,
+      interval: fps ? 1 / fps : 0, nextDraw: 0 };
     layers.push(item);
     visibility.observe(target);
     return item;
@@ -908,7 +909,10 @@
     for (const item of layers) {
       if (!item.visible) continue;
       item.elapsed += dt;
-      render(item);
+      if (!item.interval || item.elapsed >= item.nextDraw) {
+        render(item);
+        item.nextDraw = item.elapsed + item.interval - 0.003;
+      }
       active = true;
     }
     if (active) requestFrame();
@@ -919,7 +923,7 @@
     if (dialog?.open) dialog.close();
     requestFrame();
   }
-  function play(draw, duration, label) {
+  function play(draw, duration, label, actions = null) {
     if (!enabled() || film) return;
     if (!dialog) {
       dialog = document.createElement("dialog");
@@ -929,6 +933,16 @@
       document.body.append(dialog);
       dialog.querySelector("button").addEventListener("click", closeFilm);
       dialog.addEventListener("cancel", closeFilm);
+    }
+    dialog.querySelector(".artifact-actions")?.remove();
+    dialog.classList.toggle("artifact-film", !!actions);
+    const close = dialog.querySelector("button");
+    close.textContent = actions ? "Close" : "Skip animation";
+    if (actions) {
+      close.before(actions);
+      actions.querySelector("[data-replay]")?.addEventListener("click", () => {
+        if (film) film.elapsed = 0;
+      });
     }
     dialog.setAttribute("aria-label", label);
     film = { draw, duration, elapsed: 0, ctx: dialog.querySelector("canvas").getContext("2d") };
@@ -1128,6 +1142,15 @@
   }
   const init = { home, register: sorting, event: eventPage }[document.body.dataset.page];
   if (init && window.IntersectionObserver && surface(1, 1).getContext("2d")) {
+    // The static image fallbacks are installed by art.js on DOMContentLoaded.
+    document.addEventListener("DOMContentLoaded", () => {
+      window.HWArtifacts?.({
+        brush: { get ctx() { return g; }, set ctx(value) { g = value; } },
+        $, W, H, pi, TAU, sin, cos, abs, pow, sqrt, exp, clamp, mix, step, fract, rand,
+        surface, group, stops, linear, oval, paint, path, poly, text, glow, star, brass,
+        layer, enabled, load, img, play, houseNames,
+      }).catch(error => console.warn("Artifact animation unavailable.", error));
+    }, { once: true });
     Promise.resolve()
       .then(init)
       .then(update)

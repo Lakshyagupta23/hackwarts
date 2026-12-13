@@ -10,6 +10,7 @@ window.HW_CONFIG = {
   COLLEGE: "Inderprastha Engineering College (IPEC), Ghaziabad",
 
   // Dates from Sponsorship Proposal PDF (tentative) — set to null to show "Date to be announced"
+  COUNTDOWN_FROM: "2026-12-13T00:00:00+05:30",
   EVENT_START: "2027-02-13T09:00:00+05:30",
   EVENT_END: "2027-02-14T09:00:00+05:30",
   REG_OPEN_DATE: "18 Dec 2026 (Tentative)",
