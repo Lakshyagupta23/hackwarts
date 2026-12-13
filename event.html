@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hackwarts — Event Details | The Goblet of Fire</title>
+  <meta name="description" content="Official Event Details for Hackwarts, a 24-hour magical college hackathon by HackSphere at IPEC, Ghaziabad.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500;1,700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=4287af4b9d">
+</head>
+<body data-page="event">
+  <div id="site-header"></div>
+  <main id="main">
+
+    <!-- 1. HERO -->
+    <section class="hero-section">
+      <div class="wrap">
+        <!-- Post-Registration Receipt (hidden until registration completes) -->
+        <div id="receipt-panel" class="dark-panel receipt-panel" hidden role="status" aria-live="polite">
+          <div class="panel-head">
+            <i data-ico="spark" class="ico-gold"></i>
+            <h3>Your Entry Has Entered the Goblet</h3>
+          </div>
+          <p style="margin:0 0 6px;">Your registration has been received. Reference ID: <strong id="receipt-ref" style="color:var(--gold-highlight);font-family:var(--font-ui);"></strong>. This confirms submission, not final selection. Watch official updates for Round 1 shortlisting.</p>
+          <p id="receipt-demo" hidden style="margin:0;font-family:var(--font-ui);font-size:12.5px;color:var(--flame-cyan);">Demo entry saved only in this browser. No registration was sent.</p>
+          <button id="replay-delivery" aria-haspopup="dialog" class="btn-secondary btn-sm" type="button" hidden style="margin-top:8px;">Replay delivery</button>
+        </div>
+
+        <div class="hero-grid">
+          <div class="hero-left">
+            <p class="eyebrow">THE HACKWARTS COLLEGE HACKATHON</p>
+            <h1 class="illustrated-title"><img src="assets/img/tournament-lettering.webp" alt="The Goblet of Fire"></h1>
+            <img class="title-ribbon" src="assets/img/event-ribbon.webp" alt="Event Details">
+            <p class="hero-tagline">A 24-hour magical hackathon where your ideas are chosen, tested, and brought to life.</p>
+          </div>
+
+          <div class="hero-center">
+            <div id="goblet-stage" class="goblet-slot">
+              <img class="chamber-art" src="assets/img/grand-chalice.webp" width="291" height="396" alt="">
+              <canvas width="800" height="550" aria-hidden="true" hidden></canvas>
+              <button type="button" id="light-goblet" hidden aria-label="Ignite the goblet" title="Ignite the goblet"></button>
+            </div>
+          </div>
+
+          <div class="hero-right">
+            <div class="countdown-frame">
+              <p class="cd-label">THE TRIAL BEGINS IN</p>
+              <div data-countdown></div>
+              <p class="cd-meta">Final Round: 13–14 Feb 2027 (Tentative) • IST</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. REGISTRATION FLOW STRIP -->
+
+    <section class="wrap" aria-label="Registration flow">
+      <div class="parchment-strip flow-strip">
+        <div class="flow-lead">YOUR REGISTRATION <br>ENTERS THE GOBLET</div>
+        <div class="flow-steps">
+          <div class="flow-step">
+            <img class="flow-art" width="80" height="80" src="assets/img/step-quill.webp" alt="">
+            <span>Submit Your Registration</span>
+          </div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-step">
+            <img class="flow-art" width="80" height="80" src="assets/img/step-envelope.webp" alt="">
+            <span>Your Entry is Sealed</span>
+          </div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-step">
+            <img class="flow-art" width="80" height="80" src="assets/img/step-chalice.webp" alt="">
+            <span>It is Delivered to the Goblet</span>
+          </div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-step">
+            <img class="flow-art" width="80" height="80" src="assets/img/step-towers.webp" alt="">
+            <span>Your Entry Awaits Shortlisting</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- 3. EVENT INFORMATION (5 CARDS + FLANKING BRAZIERS) -->
+    <section class="wrap" id="info" aria-labelledby="info-heading">
+      <div class="sec-head">
+        <div class="sec-head-row">
+          <span class="sec-diamond" aria-hidden="true">✦</span>
+          <h2 id="info-heading" class="sec-title">Event Information</h2>
+          <span class="sec-diamond" aria-hidden="true">✦</span>
+        </div>
+      </div>
+
+      <div class="info-row-wrap">
+        <canvas class="brazier-flank" width="240" height="480" aria-hidden="true"></canvas>
+        <div class="info-grid">
+          <article class="dark-panel info-card">
+            <i data-ico="cal" class="ico-lg"></i>
+            <h4>Event Date</h4>
+            <p class="info-val">13–14 Feb 2027</p>
+            <p class="info-sub">24-Hour Final Round (Tentative)</p>
+          </article>
+          <article class="dark-panel info-card">
+            <i data-ico="pin" class="ico-lg"></i>
+            <h4>Venue</h4>
+            <p class="info-val">IPEC, Ghaziabad</p>
+            <p class="info-sub">Inderprastha Engineering College</p>
+          </article>
+          <article class="dark-panel info-card">
+            <i data-ico="people" class="ico-lg"></i>
+            <h4>Team Size</h4>
+            <p class="info-val">3 – 5 Members</p>
+            <p class="info-sub">Free Entry • 2,000–3,000 Expected</p>
+          </article>
+          <article class="dark-panel info-card">
+            <i data-ico="cap" class="ico-lg"></i>
+            <h4>Eligibility</h4>
+            <p class="info-val">All College Students</p>
+            <p class="info-sub">Certificates for all participants</p>
+          </article>
+          <article class="dark-panel info-card">
+            <i data-ico="glass" class="ico-lg"></i>
+            <h4>Registration Deadline</h4>
+            <p class="info-val">30 Jan 2027</p>
+            <p class="info-sub">11:59 PM IST (Tentative)</p>
+          </article>
+        </div>
+        <canvas class="brazier-flank" width="240" height="480" aria-hidden="true"></canvas>
+      </div>
+    </section>
+
+    <!-- 4. THE HACKWARTS JOURNEY (PARCHMENT MAP) -->
+    <section class="wrap" id="journey" aria-labelledby="journey-heading">
+      <div class="sec-head">
+        <div class="sec-head-row">
+          <span class="sec-diamond" aria-hidden="true">✦</span>
+          <h2 id="journey-heading" class="sec-title">The Hackwarts Journey</h2>
+          <span class="sec-diamond" aria-hidden="true">✦</span>
+        </div>
+        <p class="sec-sub">A 24-HOUR QUEST OF IDEAS, BUILDING, AND INNOVATION</p>
+      </div>
+
+      <div class="parchment-strip journey-wrap">
+        <div class="journey-bg-map" aria-hidden="true"></div>
+        <div class="journey-banner"><span class="star">★</span>Timeline &amp; Phases</div>
+        <div class="journey-nodes">
+          <div class="j-node">
+            <div class="j-icon"><i data-ico="scroll"></i></div>
+            <div><h4>Registrations Open</h4><p>18 Dec 2026 (Tentative)</p></div>
+          </div>
+          <div class="j-node">
+            <div class="j-icon"><i data-ico="glass"></i></div>
+            <div><h4>Registrations Close</h4><p>30 Jan 2027 (Tentative)</p></div>
+          </div>
+          <div class="j-node">
+            <div class="j-icon"><i data-ico="map"></i></div>
+            <div><h4>Final Briefing (Online)</h4><p>Round 1 Results: 7 Feb 2027</p></div>
+          </div>
+          <div class="j-node highlight">
+            <div class="j-icon"><i data-ico="spark"></i></div>
+            <div><h4>Hackathon (24 Hours)</h4><p>13–14 Feb 2027 • IPEC</p></div>
+          </div>
+          <div class="j-node">
+            <div class="j-icon"><i data-ico="award"></i></div>
+            <div><h4>Judging &amp; Showcase</h4><p>14 Feb 2027 (Evening • TBD)</p></div>
+          </div>
+          <div class="j-node">
+            <div class="j-icon"><i data-ico="trophy"></i></div>
+            <div><h4>Winners Announcement</h4><p>14 Feb 2027 (Night • TBD)</p></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. FOUR PANELS IN A ROW -->
+    <section class="wrap" aria-label="Stages, Rules, Prizes and Sponsors">
+      <div class="four-panels">
+        <!-- Event Stages -->
+        <article class="dark-panel" id="stages">
+          <div class="panel-head"><i data-ico="wand" class="ico-gold"></i><h3>Event Stages</h3></div>
+          <ol class="stage-list">
+            <li class="stage-item"><span class="hex-num">01</span><div><strong>Opening &amp; Briefing</strong><span>Core theme (Open Innovation / Web3), rules &amp; checkpoints</span></div></li>
+            <li class="stage-item"><span class="hex-num">02</span><div><strong>Build Phase (24 Hours)</strong><span>Ideate, design &amp; build real-world technical solutions</span></div></li>
+            <li class="stage-item"><span class="hex-num">03</span><div><strong>Judging</strong><span>Final evaluation by expert industry judges</span></div></li>
+            <li class="stage-item"><span class="hex-num">04</span><div><strong>Showcase &amp; Results</strong><span>Live demos, winners, prizes &amp; closing ceremony</span></div></li>
+          </ol>
+        </article>
+
+        <!-- Rules & Guidelines -->
+        <article class="dark-panel" id="rules">
+          <div class="panel-head"><i data-ico="scroll" class="ico-gold"></i><h3>Rules &amp; Guidelines</h3></div>
+          <ul class="rules-list">
+            <li>Build an original solution to a real-world problem.</li>
+            <li>Disclose AI tools during evaluation.</li>
+            <li>Complete final-round coding within 24 hours.</li>
+            <li>Teams of 3–5 follow the Code of Conduct.</li>
+            <li>Submission rubrics arrive at the final briefing.</li>
+          </ul>
+          <div class="panel-footer-btn">
+            <button id="open-rules-modal" class="btn-primary btn-sm" type="button">View Full Rules →</button>
+          </div>
+        </article>
+
+        <!-- The Prize Vault -->
+        <article class="dark-panel" id="prizes">
+          <div class="panel-head"><i data-ico="gift" class="ico-gold"></i><h3>The Prize Vault</h3></div>
+          
+          <div class="vault-chest" data-art="treasureChest" data-img="assets/img/treasury.webp" data-alt="Glowing open treasure chest"></div>
+          <div class="prize-pool-badge">₹1.5 lakh prize pool + goodies</div>
+          <ul class="prize-rows">
+            <li><i data-ico="trophy" class="ico-gold"></i><div><strong>Champion</strong><span>Prize amount to be announced</span></div></li>
+            <li><i data-ico="award" class="ico-gold"></i><div><strong>Runner Up</strong><span>Prize amount to be announced</span></div></li>
+            <li><i data-ico="star" class="ico-gold"></i><div><strong>People's Choice</strong><span>TBD + Exclusive Merch</span></div></li>
+            <li><i data-ico="gift" class="ico-gold"></i><div><strong>Special Awards</strong><span>Best Web3, Innovation &amp; Certificates for all</span></div></li>
+          </ul>
+        </article>
+
+        <!-- Our Sponsors -->
+        <article class="dark-panel" id="sponsors">
+          <div class="panel-head"><i data-ico="hands" class="ico-gold"></i><h3>Our Sponsors</h3></div>
+          <p class="sponsor-intro">Past HackSphere partners</p>
+          <div class="sponsor-grid">
+            <div class="sponsor-tile">
+              <img class="sponsor-logo" src="assets/img/logo-smaaash.webp" alt="SMAAASH logo" loading="lazy">
+              <div class="sponsor-meta"><strong>SMAAASH</strong><span>Past Sponsor</span></div>
+            </div>
+            <div class="sponsor-tile">
+              <img class="sponsor-logo" src="assets/img/logo-azure.webp" alt="Microsoft Azure logo" loading="lazy">
+              <div class="sponsor-meta"><strong>Microsoft Azure</strong><span>Past Sponsor</span></div>
+            </div>
+            <div class="sponsor-tile">
+              <img class="sponsor-logo" src="assets/img/logo-pw.webp" alt="Physics Wallah logo" loading="lazy">
+              <div class="sponsor-meta"><strong>Physics Wallah</strong><span>Past Sponsor</span></div>
+            </div>
+            <div class="sponsor-tile">
+              <img class="sponsor-logo" src="assets/img/logo-perplexity.webp" alt="Perplexity logo" loading="lazy">
+              <div class="sponsor-meta"><strong>Perplexity</strong><span>Past Sponsor</span></div>
+            </div>
+          </div>
+          <div class="panel-footer-btn">
+            <a class="btn-primary btn-sm" href="about.html#contact">Become a Sponsor →</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 6. BOTTOM ROW OF THREE: TRACKS / FAQ / GOLDEN EGG -->
+    <section class="wrap" aria-label="Tracks, Frequently Asked Questions, and Golden Egg">
+      <div class="bottom-three">
+        <!-- Tracks / Houses -->
+        <article class="dark-panel col-tracks" id="tracks">
+          <div class="panel-head"><i data-ico="shield" class="ico-gold"></i><h3>Tracks / Houses</h3></div>
+
+          <div class="houses-row">
+            <div class="house-card">
+              <div class="house-banner-slot" data-art="bannerInnovate" data-img="assets/img/banner-innovate.webp" data-alt="House Innovate banner"></div>
+              <h4>Innovate</h4>
+              <p>Open Innovation for real-world impact</p>
+            </div>
+            <div class="house-card">
+              <div class="house-banner-slot" data-art="bannerCreate" data-img="assets/img/banner-create.webp" data-alt="House Create banner"></div>
+              <h4>Create</h4>
+              <p>Design, Web3 &amp; digital experiences</p>
+            </div>
+            <div class="house-card">
+              <div class="house-banner-slot" data-art="bannerAutomate" data-img="assets/img/banner-automate.webp" data-alt="House Automate banner"></div>
+              <h4>Automate</h4>
+              <p>Agents, tools &amp; productivity</p>
+            </div>
+            <div class="house-card">
+              <div class="house-banner-slot" data-art="bannerBeyond" data-img="assets/img/banner-beyond.webp" data-alt="House Beyond banner"></div>
+              <h4>Beyond</h4>
+              <p>Open track for bold ideas</p>
+            </div>
+          </div>
+
+        </article>
+
+        <!-- FAQ + Time-Turner -->
+        <article class="dark-panel col-faq" id="faq">
+          <div class="panel-head"><i data-ico="help" class="ico-gold"></i><h3>Frequently Asked Questions</h3></div>
+          <div class="faq-layout">
+            <div class="faq-list">
+              <div class="faq-item">
+                <button class="faq-btn" type="button" aria-expanded="false" aria-controls="faq-1"><span>Who can participate in Hackwarts?</span><span class="faq-toggle">+</span></button>
+                <div id="faq-1" class="faq-ans" hidden>Hackwarts is open to students from any college. Registration is completely free and all registered participants receive certificates.</div>
+              </div>
+              <div class="faq-item">
+                <button class="faq-btn" type="button" aria-expanded="false" aria-controls="faq-2"><span>What is the team size?</span><span class="faq-toggle">+</span></button>
+                <div id="faq-2" class="faq-ans" hidden>Each team must have 3 to 5 members as per the official Hackwarts participation guidelines.</div>
+              </div>
+              <div class="faq-item">
+                <button class="faq-btn" type="button" aria-expanded="false" aria-controls="faq-3"><span>How does Round 1 shortlisting work?</span><span class="faq-toggle">+</span></button>
+                <div id="faq-3" class="faq-ans" hidden>Round 1 is an online shortlisting round where teams submit initial ideas &amp; prototypes, judged on innovation, feasibility, and problem relevance. Results are tentatively on 7 Feb 2027.</div>
+              </div>
+              <div class="faq-item">
+                <button class="faq-btn" type="button" aria-expanded="false" aria-controls="faq-4"><span>Are AI tools allowed?</span><span class="faq-toggle">+</span></button>
+                <div id="faq-4" class="faq-ans" hidden>Yes, AI coding assistants and tools are permitted, provided your core solution is original and AI usage is transparently disclosed.</div>
+              </div>
+              <div class="faq-item">
+                <button class="faq-btn" type="button" aria-expanded="false" aria-controls="faq-5"><span>What should we build?</span><span class="faq-toggle">+</span></button>
+                <div id="faq-5" class="faq-ans" hidden>The core theme is Open Innovation with Web3 solutions preferred — focus on solving a real-world problem with practical applicability and technical depth.</div>
+              </div>
+              <div class="faq-item">
+                <button class="faq-btn" type="button" aria-expanded="false" aria-controls="faq-6"><span>How will winners be selected?</span><span class="faq-toggle">+</span></button>
+                <div id="faq-6" class="faq-ans" hidden>Top shortlisted teams compete at IPEC Ghaziabad on 13–14 Feb 2027 and are evaluated live by expert industry judges on originality, depth, and real-world impact.</div>
+              </div>
+            </div>
+            <div class="timeturner-side" data-art="timeTurner" data-img="assets/img/pendant.webp" data-alt="Golden Time-Turner hourglass"></div>
+          </div>
+        </article>
+
+        <!-- The Golden Egg -->
+        <article class="dark-panel col-egg" id="golden-egg">
+          <div class="egg-slot" data-art="goldenEgg" data-img="assets/img/gilded-egg.webp" data-alt="Glowing Golden Egg engraved with a castle"></div>
+          <div class="parchment-strip egg-note">
+            <h4>The Golden Egg</h4>
+            <p>A special surprise challenge will be revealed during the event. Stay tuned!</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 7. FINAL CTA -->
+    <section class="final-cta">
+      <div class="wrap">
+        <a class="btn-primary btn-lg" href="register.html"><i data-ico="quill"></i> Register for Hackwarts →</a>
+      </div>
+    </section>
+
+    <!-- Full Rules Modal -->
+    <div id="rules-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="rules-modal-title">
+      <div class="dark-panel modal-box">
+        <div class="panel-head">
+          <i data-ico="scroll" class="ico-gold"></i>
+          <h3 id="rules-modal-title">Hackwarts Official Rules &amp; Guidelines</h3>
+        </div>
+        <ul class="rules-list" style="margin-bottom:16px;">
+          <li><strong>Eligibility:</strong> Open to students from any college. Registration fee is free.</li>
+          <li><strong>Team Size:</strong> 3 to 5 members per team.</li>
+          <li><strong>Core Theme:</strong> Open Innovation; Web3-based decentralized solutions are preferred.</li>
+          <li><strong>Round 1 (Online):</strong> Submit initial idea &amp; prototype. Shortlisted on innovation, feasibility, and problem relevance.</li>
+          <li><strong>Round 2 (24-Hour Offline Final):</strong> Held at Inderprastha Engineering College (IPEC), Ghaziabad on 13–14 Feb 2027 (tentative).</li>
+          <li><strong>Integrity:</strong> Original work only. Disclose all AI tools and open-source libraries used.</li>
+          <li><strong>Code of Conduct:</strong> Respectful, inclusive behavior is mandatory across all channels and campus spaces.</li>
+        </ul>
+        <button id="close-rules-modal" class="btn-primary btn-sm" type="button">Close Rules</button>
+      </div>
+    </div>
+
+  </main>
+  <div id="site-footer"></div>
+  <script src="js/config.js?v=211b83893f"></script>
+  <script src="js/art.js?v=fc519bd758"></script>
+  <script src="js/main.js?v=a57c62a4fc"></script>
+  <script src="js/magic.js?v=74801144de"></script>
+</body>
+</html>

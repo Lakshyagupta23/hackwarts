@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <radialGradient id="light"><stop stop-color="#fffed2"/><stop offset=".28" stop-color="#ffb440" stop-opacity=".7"/><stop offset="1" stop-color="#df842a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold"><stop stop-color="#4a240b"/><stop offset=".35" stop-color="#fdd06a"/><stop offset=".65" stop-color="#784317"/><stop offset="1" stop-color="#321300"/></linearGradient>
+  </defs>
+  <circle cx="46" cy="44" r="46" fill="url(#light)"/>
+  <g fill="none" stroke="#ffda88">
+    <circle cx="50" cy="46" r="33" stroke-dasharray="1 5 3 9"/>
+    <ellipse cx="55" cy="46" rx="44" ry="24" stroke-dasharray="2 4 1 7" transform="rotate(-24 55 46)"/>
+  </g>
+  <g transform="translate(42 35) rotate(-37)">
+    <path d="M-2 18H2L4 97H-4Z" fill="url(#gold)" stroke="#3a1706"/>
+    <path d="M0 0L-10 34 0 26 10 34Z" fill="#ffc966" fill-opacity=".35" stroke="#fffad6" stroke-width="2.5"/>
+    <g fill="url(#gold)" stroke="#754312"><rect x="-6" y="76" width="12" height="6" rx="3"/><circle cy="97" r="6"/></g>
+  </g>
+</svg>

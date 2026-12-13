@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Registration — Hackwarts | The Invitation</title>
+  <meta name="description" content="Register your 3–5 member team for Hackwarts, the 24-hour college hackathon by HackSphere at IPEC Ghaziabad.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500;1,700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=4287af4b9d">
+</head>
+<body data-page="register">
+  <div id="site-header"></div>
+  <main id="main">
+
+    <section class="hero-section" style="padding-bottom:8px;">
+      <div class="wrap" style="text-align:center;">
+        <p class="eyebrow">THE HACKWARTS INVITATION</p>
+        <h1 class="illustrated-title"><img src="assets/img/invitation-lettering.webp" alt="Accept Your Invitation"></h1>
+        <img class="title-ribbon" src="assets/img/registration-ribbon.webp" alt="The Hackwarts Registration">
+        <p class="registration-intro">Assemble your team, choose your house, and send your entry to the Goblet.</p>
+        <ol class="progress-chips invitation-progress" aria-label="Registration steps">
+          <li aria-current="step"><i data-ico="mail" aria-hidden="true"></i>1. Fill details</li>
+          <li><i data-ico="people" aria-hidden="true"></i>2. Confirm team</li>
+          <li><i data-ico="scroll" aria-hidden="true"></i>3. Review</li>
+          <li><i data-ico="trophy" aria-hidden="true"></i>4. Submit to the Goblet</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="wrap" aria-label="Hackwarts Registration Form">
+      <div class="reg-layout">
+        <!-- Parchment Letter Panel inside Gold Frame -->
+        <div class="reg-main invitation-sheet">
+          <div class="parchment-strip">
+            <div id="reg-form-wrap">
+              <img class="invitation-flap" src="assets/img/letter-seal.webp" width="672" height="107" alt="">
+              <p class="letter-kicker">The Invitation</p>
+              <h2 class="invitation-heading">Registration Form</h2>
+
+
+              <div id="reg-errors" class="err-summary" hidden role="alert"></div>
+
+              <form id="reg-form" novalidate>
+                <!-- Step 1: Identity -->
+                <fieldset class="reg-step" style="border:none;padding:0;margin:0;">
+                  <legend class="leader-details">Enter the team leader’s details. Fields marked * are required.</legend>
+                  <div class="form-grid">
+                    <div class="field"><label for="r-name"><i data-ico="people"></i> Full Name *</label><input id="r-name" name="name" placeholder="Your full name" required autocomplete="name"></div>
+                    <div class="field"><label for="r-email"><i data-ico="mail"></i> Email Address *</label><input id="r-email" name="email" type="email" placeholder="you@college.edu" required autocomplete="email"></div>
+                    <div class="field full"><label for="r-college"><i data-ico="cap"></i> College / Institution *</label><input id="r-college" name="college" placeholder="Your college or university" required autocomplete="organization"></div>
+                    <div class="field"><label for="r-course"><i data-ico="code"></i> Course / Branch *</label><input id="r-course" name="course" placeholder="e.g. B.Tech CSE (AIML)" required></div>
+                    <div class="field">
+                      <label for="r-year"><i data-ico="cal"></i> Year of Study *</label>
+                      <select id="r-year" name="year" required>
+                        <option value="">Select year</option>
+                        <option>1st Year</option><option>2nd Year</option><option>3rd Year</option><option>4th Year</option><option>Postgraduate</option>
+                      </select>
+                    </div>
+                  </div>
+                  <fieldset class="house-picker">
+                    <legend>Get Sorted — Choose Your House</legend>
+                    <div class="house-choices">
+                      <div class="sorting-hat">
+                        <div class="sorting-art">
+                          <img src="assets/img/academy-hat.webp" alt="">
+                          <canvas width="570" height="660" hidden aria-hidden="true"></canvas>
+                        </div>
+                        <button type="button" id="watch-sort" hidden aria-haspopup="dialog">Watch sorting</button>
+                      </div>
+                      <div id="track-options"></div>
+                    </div>
+                  </fieldset>
+                  <div class="step-actions next-team">
+                    <button class="btn-primary" type="button" data-next>Continue to Team →</button>
+                  </div>
+                </fieldset>
+
+                <!-- Step 2: Team -->
+                <fieldset class="reg-step" style="border:none;padding:0;margin:0;" hidden>
+                  <legend style="font-family:var(--font-head);font-size:20px;color:var(--parchment-ink);margin-bottom:12px;">Team details</legend>
+                  <div class="form-grid">
+                    <div class="field"><label for="r-team">Team Name *</label><input id="r-team" name="team" required></div>
+                    <div class="field"><label for="team-size">Team Size (3–5 Members) *</label><select id="team-size" name="size" required></select></div>
+
+                  </div>
+                  <div id="team-members-box"></div>
+                  <div class="step-actions">
+                    <button class="btn-secondary" type="button" data-back>← Back</button>
+                    <button class="btn-primary" type="button" data-next>Review Entry →</button>
+                  </div>
+                </fieldset>
+
+                <!-- Step 3: Review & Consent -->
+                <fieldset class="reg-step" style="border:none;padding:0;margin:0;" hidden>
+                  <legend style="font-family:var(--font-head);font-size:20px;color:var(--parchment-ink);margin-bottom:12px;">Review your entry</legend>
+                  <dl id="review-list" class="review-dl"></dl>
+                  <div class="field full" style="flex-direction:row;align-items:flex-start;gap:8px;margin-top:10px;">
+                    <input id="r-consent" name="consent" type="checkbox" required style="width:auto;margin-top:4px;">
+                    <label for="r-consent" style="font-weight:500;">I confirm all details are accurate, agree to the Hackwarts Rules &amp; Code of Conduct, and have read the <a href="privacy.html" style="color:var(--burgundy);text-decoration:underline;">Privacy Notice</a>. *</label>
+                  </div>
+                  <p style="margin:10px 0 0;font-family:var(--font-ui);font-size:12px;color:var(--parchment-muted);">Note: Until the live API endpoint is connected in config.js, entries are saved locally in demo mode (localStorage) and clearly marked on your receipt.</p>
+                  <div class="step-actions">
+                    <button class="btn-secondary" type="button" data-back>← Edit Details</button>
+                    <button id="reg-submit" class="btn-primary" type="submit"><i data-ico="quill"></i> Submit Entry to the Goblet</button>
+                  </div>
+                </fieldset>
+              </form>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sidebar of Dark Gold-Framed Cards -->
+        <aside class="reg-side">
+          <div class="dark-panel">
+            <div class="panel-head"><i data-ico="cap" class="ico-gold"></i><h3>Eligibility</h3></div>
+            <ul class="rules-list eligibility-list">
+              <li>Students from any college can join.</li>
+              <li>Teams of 3–5 members</li>
+              <li>Free registration</li>
+              <li>Certificates for all registered participants</li>
+            </ul>
+          </div>
+          <div class="dark-panel">
+            <div class="panel-head"><i data-ico="cal" class="ico-gold"></i><h3>Key Dates (Tentative)</h3></div>
+            <ul class="rules-list registration-dates">
+              <li><strong>Reg Opens</strong> 18 Dec 2026</li>
+              <li><strong>Deadline</strong> <mark>30 Jan 2027</mark></li>
+              <li><strong>Round 1 Results</strong> 7 Feb 2027</li>
+              <li><strong>Final Round</strong> 13–14 Feb 2027</li>
+            </ul>
+          </div>
+          <div class="dark-panel">
+            <div class="panel-head"><i data-ico="scroll" class="ico-gold"></i><h3>Instructions</h3></div>
+            <ul class="rules-list">
+              <li>Submit one entry per team.</li>
+              <li>Save your reference ID from the receipt on Event Details.</li>
+              <li>Shortlisted teams will receive campus check-in instructions.</li>
+            </ul>
+          </div>
+          <div class="dark-panel">
+            <div class="panel-head"><i data-ico="help" class="ico-gold"></i><h3>Frequently Asked Questions</h3></div>
+            <details><summary>Who can register?</summary><p>Students from any college can enter in teams of 3–5.</p></details>
+            <details><summary>Is registration free?</summary><p>Yes. There is no team registration fee.</p></details>
+            <details><summary>What happens after submission?</summary><p>Save your reference ID and watch for the Round 1 shortlist.</p></details>
+            <a href="event.html#faq">All event questions →</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- WHAT HAPPENS NEXT -->
+
+    <section class="wrap" aria-label="Registration flow">
+      <div class="parchment-strip flow-strip">
+        <div class="flow-lead">What Happens Next?</div>
+        <div class="flow-steps">
+          <div class="flow-step">
+            <img class="flow-art" width="80" height="80" src="assets/img/step-quill.webp" alt="">
+            <span>Submit Your Registration</span>
+          </div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-step">
+            <img class="flow-art" width="80" height="80" src="assets/img/step-envelope.webp" alt="">
+            <span>Your Entry is Sealed</span>
+          </div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-step">
+            <img class="flow-art" width="80" height="80" src="assets/img/step-chalice.webp" alt="">
+            <span>It is Delivered to the Goblet</span>
+          </div>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <div class="flow-step">
+            <img class="flow-art" width="80" height="80" src="assets/img/step-towers.webp" alt="">
+            <span>Your Entry Awaits Shortlisting</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+  <div id="site-footer"></div>
+  <script src="js/config.js?v=211b83893f"></script>
+  <script src="js/art.js?v=fc519bd758"></script>
+  <script src="js/main.js?v=a57c62a4fc"></script>
+  <script src="js/magic.js?v=74801144de"></script>
+</body>
+</html>
