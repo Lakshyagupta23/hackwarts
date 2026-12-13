@@ -1,0 +1,63 @@
+name: Deploy Hackwarts to Vercel
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Let a production upload finish before starting the latest queued push.
+concurrency:
+  group: hackwarts-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.repository == 'nikhilsinghX/hackwarts' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Package the static website
+        run: |
+          mkdir -p "$RUNNER_TEMP/site"
+          git archive HEAD -- '*.html' assets css js | tar -x -C "$RUNNER_TEMP/site"
+          test -s "$RUNNER_TEMP/site/index.html"
+
+      - name: Install Vercel CLI
+        working-directory: ${{ runner.temp }}
+        run: npm install --prefix tools --no-audit --no-fund vercel@69.1.0
+
+      - name: Publish to hackwarts-cyan.vercel.app
+        working-directory: ${{ runner.temp }}/site
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: team_aapYQxw1obzeBpsTsNqzY6Zw
+          VERCEL_PROJECT_ID: prj_DVqNVSBWi6jYMjLAT1p9X6LFsuJe
+        run: |
+          if [[ -z "$VERCEL_TOKEN" ]]; then
+            echo "::error::Set VERCEL_TOKEN in the repository's Actions secrets and run this workflow again."
+            exit 1
+          fi
+          "$RUNNER_TEMP/tools/node_modules/.bin/vercel" deploy --prod --yes \
+            --meta githubCommitSha="$GITHUB_SHA" --meta githubCommitRef=main
+
+      - name: Verify the production homepage
+        working-directory: ${{ runner.temp }}
+        run: |
+          for attempt in {1..6}; do
+            if curl --fail --silent --show-error --location --max-time 15 \
+                "https://hackwarts-cyan.vercel.app/?release=$GITHUB_SHA" -o live.html \
+                && cmp -s site/index.html live.html; then
+              echo "Published $GITHUB_SHA to https://hackwarts-cyan.vercel.app" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::The live homepage does not match this commit."
+          exit 1
