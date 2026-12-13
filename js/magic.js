@@ -252,7 +252,7 @@
       );
     }
   }
-  function chalice(t, burst = 0, compact = false) {
+  function chalice(t, burst = 0, compact = false, track) {
     group(720, 591, 0, 1, () => {
       glow(0, -4, 120, 16, "#02040a", 0.98, "source-over");
       const w = 280,
@@ -273,6 +273,9 @@
       g.restore();
       oval(0, lip, 86, 13, "#062846", "#75502e", 2);
       glow(0, lip - 22, 136, 85, "#228fff", 0.5);
+      g.save();
+      const hue = { Innovate: -55, Create: 140, Automate: -20, Beyond: 55 }[track];
+      if (hue && burst > 0.02) g.filter = "hue-rotate(" + Math.round(hue * burst) + "deg)";
       const height = compact ? 0.54 : 1;
       if (burst > 0.025)
         for (let side of [-1, 1]) {
@@ -296,6 +299,7 @@
           );
         }
       fire(0, lip, 68 + burst * 34, 156 + burst * 165 * height, t, 17.6, 1 + burst, true);
+      g.restore();
       g.beginPath();
       g.ellipse(0, lip + 1, 85, 12, 0, 0, pi);
       paint(null, "#e5bd77", 3.4);
@@ -359,7 +363,15 @@
     g.drawImage(img.crest, -43, -146, 86, 67);
     g.restore();
     text("Hackwarts", 0, -28, 51, "#451e13", "bold");
-    text(receipt.preview ? "SAMPLE ENTRY" : receipt.demo ? "DEMO ENTRY" : "REGISTRATION  •  ENTRY", 0, 9, 13, "#7e3a28", "bold", 2);
+    text(
+      receipt.preview ? "SAMPLE ENTRY" : receipt.demo ? "DEMO ENTRY" : "REGISTRATION  •  ENTRY",
+      0,
+      9,
+      13,
+      "#7e3a28",
+      "bold",
+      2,
+    );
     path("M-122 34H-12 M12 34H122", null, "#7f4b20", 1);
     star(0, 34, 7, "#8e4a23");
     text(receipt.team || "Hackwarts", 0, 81, 30, "#481d10", "italic", 0, 315);
@@ -379,12 +391,7 @@
           r = 47 + 2 * sin(7 * a) + 2 * cos(a * 5) + 1.2 * sin(12 * a);
         ring.push([cos(a) * r, sin(a) * r]);
       }
-      poly(
-        ring,
-        linear(-38, -40, 40, 40, "#430711", "#c6262a", "#560711", "#a21722", "#39050c"),
-        "#54080d",
-        2,
-      );
+      poly(ring, linear(-38, -40, 40, 40, "#430711", "#c6262a", "#560711", "#a21722", "#39050c"), "#54080d", 2);
       g.shadowBlur = 0;
       g.shadowColor = "transparent";
       oval(0, 0, 38, 38, linear(-20, -32, 18, 30, "#5c0915", "#9c131d", "#6c0815"), "#ef6945", 2);
@@ -400,15 +407,7 @@
     g.save();
     poly(
       vertices,
-      linear(
-        -200,
-        -120,
-        200,
-        100,
-        dir > 0 ? "#d9a761" : "#f0c88d",
-        "#fff1c8",
-        dir > 0 ? "#e4b571" : "#cca26a",
-      ),
+      linear(-200, -120, 200, 100, dir > 0 ? "#d9a761" : "#f0c88d", "#fff1c8", dir > 0 ? "#e4b571" : "#cca26a"),
       "#966435",
       1.3,
     );
@@ -673,7 +672,7 @@
     group(720, 360, 0, 1 + 0.067 * punch, () => {
       g.translate(-720, -360);
       chamber(t, burst);
-      chalice(t, burst);
+      chalice(t, burst, false, receipt.track);
       if (close > 0) {
         g.fillStyle = "rgba(1,7,15," + 0.72 * close + ")";
         g.fillRect(0, 0, W, H);
@@ -873,8 +872,15 @@
     requestFrame();
   });
   function layer(target, draw, fps = 0) {
-    const item = { target, draw, ctx: target.getContext("2d"), visible: false, elapsed: 0,
-      interval: fps ? 1 / fps : 0, nextDraw: 0 };
+    const item = {
+      target,
+      draw,
+      ctx: target.getContext("2d"),
+      visible: false,
+      elapsed: 0,
+      interval: fps ? 1 / fps : 0,
+      nextDraw: 0,
+    };
     layers.push(item);
     visibility.observe(target);
     return item;
@@ -948,6 +954,7 @@
     film = { draw, duration, elapsed: 0, ctx: dialog.querySelector("canvas").getContext("2d") };
     render(film);
     dialog.showModal();
+    if (!actions) document.dispatchEvent(new CustomEvent("hw:film", { detail: dialog }));
     requestFrame();
   }
   const controls = [];
@@ -984,6 +991,115 @@
       }),
     );
   }
+
+  // The castle's lit windows and the printed path use the hero artwork's coordinates.
+  function horizon(target, w, h, t, mobile) {
+    const width = target.clientWidth;
+    const unit = Math.min(w / 850, h / 347);
+    const lumos = target.parentElement.classList.contains("lumos");
+    const hour = new Date().getHours();
+    const night = hour < 6 || hour >= 18;
+    const sky = night && !lumos ? "#92bcf9" : "#ffce74";
+    const x = mobile ? 0.825 : 0.905,
+      y = mobile ? 0.039 : 0.164;
+    glow(w * x, h * y, w * 0.105, h * 0.2, sky, (lumos ? 0.55 : 0.13) + 0.05 * sin(t));
+    // Faint drifting clouds and snow. Keep the wordmark and CTAs clear.
+    for (let i = 0; i < 8; i++) {
+      const p = fract(t * 0.023 + rand(25 + i));
+      glow(
+        w * (0.61 + 0.48 * p),
+        h * ((mobile ? 0.03 : 0.12) + rand(i + 1) * 0.17),
+        w * 0.075,
+        h * 0.046,
+        sky,
+        0.1 * sin(pi * p),
+      );
+    }
+    for (let i = 0; i < 50; i++) {
+      const p = fract(t * (0.045 + 0.065 * rand(i + 55)) + rand(i + 1));
+      const px = (0.66 + 0.34 * rand(i + 84)) * w + sin(i + t * 0.6) * 9 * unit;
+      oval(
+        px,
+        p * h * (mobile ? 0.2 : 0.63),
+        unit * (0.35 + rand(3 + i)),
+        unit * 0.95,
+        "rgba(255,235,190," + 0.6 * sin(p * pi) + ")",
+      );
+    }
+    if (mobile) {
+      for (let i = 0; i < 5; i++)
+        glow(
+          w * (0.84 + i * 0.022),
+          h * 0.103,
+          w * 0.009,
+          h * 0.011,
+          "#ff981e",
+          0.55 + 0.38 * sin(i * 3 + t * 2),
+        );
+      return;
+    }
+    if (width <= 1024) return;
+    g.save();
+    g.scale(w / 850, h / 347);
+    for (const [i, wx] of [649, 655, 661, 668, 675, 682, 690, 698, 706, 725, 731, 737, 749, 759].entries()) {
+      const wy = wx < 720 ? 134 - (wx - 649) * 0.23 : 134 + (wx - 725) * 0.23;
+      const power = 0.52 + 0.27 * sin(t * 2 + i * 9) + 0.2 * cos(0.84 * t + i);
+      glow(wx, wy, 7, 12, "#ff871c", power);
+      glow(wx, wy, 2.6, 6, "#ffe995", power);
+    }
+    // A distant bird crosses the moon, alternating flaps with gliding.
+    const p = fract((t + 1) / 22);
+    if (p < 0.45) {
+      const u = p / 0.45;
+      group(
+        864 - u * 300,
+        67 - 44 * sin(pi * u) + 4 * cos(t),
+        -0.09,
+        1 - 0.39 * u,
+        () => {
+          const lift = sin(t * 6) * 9 * clamp(1.5 + 2 * cos(t * 1.5)) - 3;
+          oval(0, 0, 3.2, 4, "#171615");
+          for (const side of [-1, 1]) {
+            g.save();
+            g.scale(side, 1);
+            path("M0 1 Q9 " + (lift - 5) + " 19 " + lift + " Q10 " + (lift + 2) + " 3 4Z", "#171615");
+            g.restore();
+          }
+        },
+        step(0, 0.05, u) * (1 - step(0.77, 1, u)),
+      );
+    }
+    const progress = fract(t / 12);
+    for (const [i, [px, py]] of [
+      [165, 277],
+      [184, 287],
+      [202, 292],
+      [225, 310],
+      [249, 314],
+      [268, 325],
+      [302, 320],
+      [336, 321],
+      [366, 324],
+      [396, 332],
+      [427, 325],
+      [459, 321],
+      [496, 316],
+      [530, 310],
+      [560, 309],
+      [588, 315],
+      [620, 312],
+      [649, 302],
+      [665, 297],
+      [688, 278],
+    ].entries()) {
+      const strength = clamp(1 - abs(progress - (i + 1) / 22) * 12);
+      if (strength > 0) {
+        glow(px, py, 18, 10, "#ff920c", strength * 0.9);
+        star(px - 1, py - 4, 3 * strength, "#fff0b6");
+      }
+    }
+    g.restore();
+  }
   function home() {
     const target = $(".candlelight");
     const resize = new ResizeObserver(() => {
@@ -995,6 +1111,7 @@
       const w = target.width,
         h = target.height;
       const mobile = window.matchMedia("(max-width: 640px)").matches;
+      horizon(target, w, h, t, mobile);
       const scale = Math.min(w / 1440, h / 610);
       if (mobile) {
         glow(w * 0.11, h * 0.07, w * 0.1, w * 0.13, "#ffb33b", 0.42 + 0.17 * sin(t * 5));
@@ -1112,16 +1229,65 @@
     } else {
       receipt = { preview: true, team: "Hackwarts", reference: "PREVIEW" };
     }
-    await load({ paper: "letter-stock", crest: "masthead-crest", hall: "tournament-hall", cup: "grand-chalice" });
+    await load({
+      paper: "letter-stock",
+      crest: "masthead-crest",
+      hall: "tournament-hall",
+      cup: "grand-chalice",
+    });
+
+    let pass;
+    if (receipt.demo && window.HWPass) {
+      try {
+        const team = JSON.parse(localStorage.getItem("hw_demo_entries") || "[]").find(
+          (e) => e.reference === receipt.reference,
+        );
+        if (team) {
+          const card = surface(1320, 720);
+          window.HWPass(card)(team);
+          pass = card;
+        }
+      } catch {
+        /* The receipt and delivery film still work without a stored demo card. */
+      }
+    }
     const delivery = () => {
       if (!submitted) {
         receipt.track = $("input[name=track]:checked")?.value || "Innovate";
         receipt.team = $("#r-team")?.value.trim() || "Hackwarts";
         letterTexture = closedLetter = null;
       }
+      let cueIndex = 0;
+      const cues = [
+        [0.62, "paper"],
+        [2.36, "seal"],
+        [5.26, "flame"],
+        [6.64, "bell"],
+      ];
       play(
-        (t) => registration(t < 1.4 ? (t * 0.52) / 1.4 : t - 0.88),
-        9.2,
+        (t) => {
+          const elapsed = t < 1.4 ? (t * 0.52) / 1.4 : t - 0.88;
+
+          registration(elapsed);
+          if (pass && elapsed > 7.38) {
+            const reveal = step(7.38, 8.12, elapsed);
+            g.fillStyle = "rgba(3,12,16," + 0.88 * reveal + ")";
+            g.fillRect(0, 0, W, H);
+            const size = window.innerWidth <= 640 ? 0.64 : 0.79;
+            group(
+              720,
+              345 + 110 * (1 - reveal),
+              -0.04 * (1 - reveal),
+              size * reveal,
+              () => g.drawImage(pass, -660, -360),
+              reveal,
+            );
+          }
+          if (cueIndex < cues.length && elapsed >= cues[cueIndex][0]) {
+            document.dispatchEvent(new CustomEvent("hw:sound", { detail: cues[cueIndex++][1] }));
+          }
+        },
+        pass ? 12 : 9.2,
         (receipt.preview ? "Sample entry " : receipt.demo ? "Demo entry " : "Entry ") +
           receipt.reference +
           " is sealed and delivered to the goblet.",
@@ -1143,18 +1309,64 @@
   const init = { home, register: sorting, event: eventPage }[document.body.dataset.page];
   if (init && window.IntersectionObserver && surface(1, 1).getContext("2d")) {
     // The static image fallbacks are installed by art.js on DOMContentLoaded.
-    document.addEventListener("DOMContentLoaded", () => {
-      window.HWArtifacts?.({
-        brush: { get ctx() { return g; }, set ctx(value) { g = value; } },
-        $, W, H, pi, TAU, sin, cos, abs, pow, sqrt, exp, clamp, mix, step, fract, rand,
-        surface, group, stops, linear, oval, paint, path, poly, text, glow, star, brass,
-        layer, enabled, load, img, play, houseNames,
-      }).catch(error => console.warn("Artifact animation unavailable.", error));
-    }, { once: true });
+    document.addEventListener(
+      "DOMContentLoaded",
+      () => {
+        window
+          .HWArtifacts?.({
+            brush: {
+              get ctx() {
+                return g;
+              },
+              set ctx(value) {
+                g = value;
+              },
+            },
+            $,
+            W,
+            H,
+            pi,
+            TAU,
+            sin,
+            cos,
+            abs,
+            pow,
+            sqrt,
+            exp,
+            clamp,
+            mix,
+            step,
+            fract,
+            rand,
+            surface,
+            group,
+            stops,
+            linear,
+            oval,
+            paint,
+            path,
+            poly,
+            text,
+            glow,
+            star,
+            brass,
+            layer,
+            enabled,
+            load,
+            img,
+            play,
+            houseNames,
+          })
+          .catch((error) => console.warn("Artifact animation unavailable.", error));
+      },
+      { once: true },
+    );
     Promise.resolve()
       .then(init)
       .then(update)
-      .then(() => { if ($(".flow-lead")) return setupDelivery(); })
+      .then(() => {
+        if ($(".flow-lead")) return setupDelivery();
+      })
       .catch((error) => console.warn("Some magic effects are unavailable.", error));
   }
 })();

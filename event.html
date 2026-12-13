@@ -9,6 +9,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500;1,700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css?v=9e5e43705c">
+  <link rel="icon" href="assets/img/masthead-crest.webp">
+  <meta name="theme-color" content="#071c17">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Hackwarts — Event Details | The Goblet of Fire">
+  <meta property="og:description" content="Official Event Details for Hackwarts, a 24-hour magical college hackathon by HackSphere at IPEC, Ghaziabad.">
+  <meta property="og:image" content="https://hackwarts-website.vercel.app/assets/img/hackwarts-map-scene.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="css/academy.css?v=351cffa7c1">
 </head>
 <body data-page="event">
   <div id="site-header"></div>
@@ -25,7 +33,7 @@
           </div>
           <p style="margin:0 0 6px;">Your registration has been received. Reference ID: <strong id="receipt-ref" style="color:var(--gold-highlight);font-family:var(--font-ui);"></strong>. This confirms submission, not final selection. Watch official updates for Round 1 shortlisting.</p>
           <p id="receipt-demo" hidden style="margin:0;font-family:var(--font-ui);font-size:12.5px;color:var(--flame-cyan);">Demo entry saved only in this browser. No registration was sent.</p>
-          <button id="replay-delivery" aria-haspopup="dialog" class="btn-secondary btn-sm" type="button" hidden style="margin-top:8px;">Replay delivery</button>
+          <button id="replay-delivery" aria-haspopup="dialog" class="btn-secondary btn-sm" type="button" hidden style="margin-top:8px;">Replay delivery</button> <a href="dashboard.html" class="ink-link">Open Common Room →</a>
         </div>
 
         <div class="hero-grid">
@@ -131,6 +139,7 @@
         </div>
         <canvas class="brazier-flank" width="240" height="480" aria-hidden="true"></canvas>
       </div>
+<div class="campus-tools"><button class="trim" data-calendar>Add final to calendar</button><button class="ink-link" id="campus-map">Campus map ↗</button></div>
     </section>
 
     <!-- 4. THE HACKWARTS JOURNEY (PARCHMENT MAP) -->
@@ -201,7 +210,7 @@
             <li>Submission rubrics arrive at the final briefing.</li>
           </ul>
           <div class="panel-footer-btn">
-            <button id="open-rules-modal" class="btn-primary btn-sm" type="button">View Full Rules →</button>
+            <button id="open-rules-modal" class="btn-primary btn-sm" type="button">Open rulebook →</button>
           </div>
         </article>
 
@@ -242,7 +251,7 @@
             </div>
           </div>
           <div class="panel-footer-btn">
-            <a class="btn-primary btn-sm" href="about.html#contact">Become a Sponsor →</a>
+            <button class="btn-primary btn-sm" id="partnerships" type="button">Become a Sponsor →</button>
           </div>
         </article>
       </div>
@@ -333,16 +342,16 @@
     </section>
 
     <!-- Full Rules Modal -->
-    <div id="rules-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="rules-modal-title">
+    <dialog id="rules-modal" class="book" aria-labelledby="rules-modal-title">
       <div class="dark-panel modal-box">
         <div class="panel-head">
           <i data-ico="scroll" class="ico-gold"></i>
           <h3 id="rules-modal-title">Hackwarts Official Rules &amp; Guidelines</h3>
         </div>
         <ul class="rules-list" style="margin-bottom:16px;">
-          <li><strong>Eligibility:</strong> Open to students from any college. Registration fee is free.</li>
+          <li><strong>Eligibility:</strong> Open to students from any college. Registration is free.</li>
           <li><strong>Team Size:</strong> 3 to 5 members per team.</li>
-          <li><strong>Core Theme:</strong> Open Innovation; Web3-based decentralized solutions are preferred.</li>
+          <li><strong>Core Theme:</strong> Open Innovation. Web3-based decentralized solutions are preferred.</li>
           <li><strong>Round 1 (Online):</strong> Submit initial idea &amp; prototype. Shortlisted on innovation, feasibility, and problem relevance.</li>
           <li><strong>Round 2 (24-Hour Offline Final):</strong> Held at Inderprastha Engineering College (IPEC), Ghaziabad on 13–14 Feb 2027 (tentative).</li>
           <li><strong>Integrity:</strong> Original work only. Disclose all AI tools and open-source libraries used.</li>
@@ -350,14 +359,17 @@
         </ul>
         <button id="close-rules-modal" class="btn-primary btn-sm" type="button">Close Rules</button>
       </div>
-    </div>
+    </dialog>
 
   </main>
   <div id="site-footer"></div>
   <script src="js/config.js?v=89201684ac"></script>
   <script src="js/art.js?v=fc519bd758"></script>
-  <script src="js/main.js?v=a57c62a4fc"></script>
-  <script src="js/artifacts.js?v=81c882faae"></script>
-  <script src="js/magic.js?v=cefc682b09"></script>
+  <script src="js/main.js?v=1499103e4a"></script>
+  <script src="js/artifacts.js?v=30bba440aa"></script>
+  <script src="js/qr.js?v=c98a536578"></script>
+  <script src="js/pass.js?v=8e61bbacb5"></script>
+  <script src="js/magic.js?v=819b2eb4f9"></script>
+  <script src="js/academy.js?v=3355235cf0"></script>
 </body>
 </html>

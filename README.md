@@ -17,3 +17,12 @@ Open `index.html` or `event.html` in any modern browser. No build step required.
 
 ## Typography
 Uses Google Fonts (`Cinzel Decorative`, `Cinzel`, `Cormorant Garamond`, `Inter`) with `Georgia, serif` fallbacks.
+
+
+## Frontend preview
+
+Serve this folder over HTTP. The site has no build step. The Common Room at `dashboard.html` uses demo registrations saved by this browser. With no saved team it shows a sample. The pass is a downloadable demo PNG. Its QR stores the demo reference and member number only. Photos last until switching members or leaving the page. Project drafts are kept in local storage and can be exported. The browser demo does not provide real admission, authentication, certificate issuance or online submissions.
+
+The music button uses a local file at `assets/audio/soundtrack.mp3`. Confirm permission to distribute that recording before publishing it. Effects are synthesized in the browser. The invitation plays once per browser and can be replayed in the home footer. Use `CHALLENGE_ANNOUNCEMENT` in `js/config.js` to set the Golden Egg message. The campus map loads from Google Maps on demand. The social preview currently uses the supplied Vercel hostname.
+
+The card renderer in `js/pass.js` uses Kazuhiko Arase’s QRCode library bundled in `js/qr.js` with its license. The Common Room and delivery film share the same renderer.

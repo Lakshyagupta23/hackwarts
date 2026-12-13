@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Common Room — Hackwarts</title>
+  <meta name="description" content="View your Hackwarts demo pass, team, project draft and key event dates.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500;1,700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=9e5e43705c">
+  <link rel="icon" href="assets/img/masthead-crest.webp">
+  <meta name="theme-color" content="#071c17">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="The Common Room — Hackwarts">
+  <meta property="og:description" content="View your Hackwarts demo pass, team, project draft and key event dates.">
+  <meta property="og:image" content="https://hackwarts-website.vercel.app/assets/img/hackwarts-map-scene.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="css/academy.css?v=351cffa7c1">
+</head>
+<body data-page="room">
+  <div id="site-header"></div>
+  <main id="main" class="room">
+    <header class="room-mast">
+      <p class="small-cap">Hackwarts • Participant dashboard</p>
+      <h1>The Common Room</h1>
+      <p id="room-status" role="status"></p>
+      <a class="ink-link" id="room-register" href="register.html">Create a demo registration →</a>
+    </header>
+    <div class="room-wrap">
+      <label id="entry-picker" hidden>Saved demo team <select id="entry-list"></select></label>
+      <div class="room-grid">
+        <section class="room-card ticket-area" aria-labelledby="pass-title">
+          <div class="room-heading"><h2 id="pass-title">Participant pass</h2><span class="small-cap">Demo • No admission</span></div>
+          <div class="pass-frame">
+            <canvas id="student-pass" width="1320" height="720" role="img" aria-describedby="pass-help"></canvas>
+          </div>
+          <p id="pass-help">The QR contains a demo reference only. Photos stay in this tab.</p>
+          <div class="room-actions">
+            <button class="btn-primary" id="download-pass">Download pass</button>
+            <button class="trim" id="share-pass">Share card</button>
+            <button class="trim" id="choose-photo">Add photo</button>
+            <input type="file" hidden id="pass-photo" accept="image/jpeg,image/png,image/webp">
+          </div>
+          <p role="status" id="pass-message"></p>
+        </section>
+        <section class="room-card roll" aria-labelledby="roster-title">
+          <div class="room-heading"><h2 id="roster-title">Team roll</h2><span id="roll-size"></span></div>
+          <h3 id="team-title"></h3>
+          <p id="team-meta"></p>
+          <div id="team-roll" role="group" aria-label="Select a team member to view their pass"></div>
+          <p>Select a member to view their pass.</p>
+          <button id="forget-demo" class="ink-link" hidden>Remove this demo team</button>
+        </section>
+        <section class="room-card project">
+          <div class="room-heading"><h2>Round 1 project</h2><span class="small-cap">Local draft</span></div>
+          <form id="project-draft">
+            <label>Project title<input name="project" maxlength="90" placeholder="Give your idea a name"></label>
+            <label>What will your team build?<textarea name="idea" maxlength="2200" rows="4" placeholder="Describe the problem, who it affects and your approach."></textarea></label>
+            <label>Prototype or repository link<input name="link" type="url" placeholder="https://" maxlength="500"></label>
+            <div class="room-actions"><button class="trim">Save draft</button><button type="button" id="export-draft" class="ink-link">Export draft ↓</button></div>
+            <p id="draft-status" role="status">Drafts stay in this browser. Online submissions are closed in this demo.</p>
+          </form>
+        </section>
+        <section class="room-card notices">
+          <div class="room-heading"><h2>Notice board</h2></div>
+          <p class="small-cap">Tentative dates · IST</p>
+          <dl id="room-dates"></dl>
+          <div class="room-actions"><button class="trim" data-calendar>Add final to calendar</button><a class="ink-link" href="event.html#rules">Rules →</a></div>
+          <h3>Certificates</h3><p>Participation certificates will be available after the event. This demo cannot issue certificates.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+  <script src="js/config.js?v=89201684ac"></script>
+  <script src="js/art.js?v=fc519bd758"></script>
+  <script src="js/main.js?v=1499103e4a"></script>
+  <script src="js/qr.js?v=c98a536578"></script>
+  <script src="js/pass.js?v=8e61bbacb5"></script>
+  <script src="js/room.js?v=11cd83585f"></script>
+  <script src="js/academy.js?v=3355235cf0"></script>
+</body></html>

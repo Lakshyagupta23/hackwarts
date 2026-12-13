@@ -33,7 +33,7 @@
     ["about.html", "about", "About"],
     ["register.html", "register", "Registration"],
     ["event.html", "event", "Event Details"],
-    ["about.html#contact", "contact", "Contact"]
+    ["dashboard.html", "room", "Common Room"]
   ];
   var ctaHtml = C.REG_OPEN
     ? '<a class="btn-primary header-cta" href="register.html">' + window.hwIco("quill") + ' Register Now</a>'
@@ -54,6 +54,7 @@
               return '<a href="' + n[0] + '"' + (n[1] === page ? ' aria-current="page"' : '') + '>' + n[2] + '</a>';
             }).join("") +
           '</nav>' +
+          '<button class="sound-toggle" type="button" aria-expanded="false" aria-controls="music" title="Music and sound" aria-label="Music and sound">♫</button>' +
           ctaHtml +
         '</div>' +
       '</header>';
@@ -86,7 +87,7 @@
             '<div class="footer-meta-links">' +
               '<a href="event.html#rules">Rules</a>' +
               '<a href="event.html#faq">FAQ</a>' +
-              '<a href="privacy.html">Privacy</a>' +
+              '<a href="about.html#contact">Contact</a><a href="privacy.html">Privacy</a>' +
               '<button id="fx-toggle" class="fx-btn" type="button" aria-pressed="true">Magic effects: on</button>' +
             '</div>' +
           '</div>' +
@@ -298,29 +299,6 @@
     });
   });
 
-  /* ---------- 8. Rules Modal ---------- */
-  var openRules = $("#open-rules-modal");
-  var rulesModal = $("#rules-modal");
-  var closeRules = $("#close-rules-modal");
-  if (openRules && rulesModal) {
-    openRules.addEventListener("click", function () {
-      rulesModal.hidden = false;
-      if (closeRules) closeRules.focus();
-    });
-    if (closeRules) {
-      closeRules.addEventListener("click", function () {
-        rulesModal.hidden = true;
-        openRules.focus();
-      });
-    }
-    rulesModal.addEventListener("click", function (ev) {
-      if (ev.target === rulesModal) { rulesModal.hidden = true; openRules.focus(); }
-    });
-    document.addEventListener("keydown", function (ev) {
-      if (ev.key === "Escape" && !rulesModal.hidden) { rulesModal.hidden = true; openRules.focus(); }
-    });
-  }
-
   /* ---------- 9. Event Details: Post-Registration Receipt & Goblet Entry ---------- */
   if (page === "event") {
     var rc = null;
@@ -365,6 +343,9 @@
   /* ---------- 11. Registration: Sealed Envelope + 3-Step Form ---------- */
   var regForm = $("#reg-form");
   if (regForm) {
+    if (!C.API_URL && C.REG_OPEN) {
+      $(".invitation-heading").insertAdjacentHTML("afterend", '<p class="reg-preview-note">Demo registration • Use sample details. Entries stay in this browser.</p>');
+    }
     var formWrap = $("#reg-form-wrap");
     var steps = $$(".reg-step", regForm);
     var chips = $$(".progress-chips li");
@@ -553,11 +534,15 @@
           }).catch(fail);
         } else {
           setTimeout(function () {
-            var ref = "HW-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-            var list = JSON.parse(ls("hw_demo_entries") || "[]");
-            list.push({ reference: ref, at: new Date().toISOString(), data: payload });
-            ls("hw_demo_entries", JSON.stringify(list));
-            finish({ reference: ref, demo: true });
+            try {
+              var ref = "HW-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+              var list = JSON.parse(localStorage.getItem("hw_demo_entries") || "[]");
+              list.push({ reference: ref, at: new Date().toISOString(), data: payload });
+              localStorage.setItem("hw_demo_entries", JSON.stringify(list));
+              finish({ reference: ref, demo: true });
+            } catch (error) {
+              fail(new Error("Demo storage unavailable. Allow browser storage to save a test entry"));
+            }
           }, 550);
         }
       });

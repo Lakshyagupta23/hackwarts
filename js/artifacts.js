@@ -421,6 +421,8 @@ window.HWArtifacts = async function ({
         });
     });
   }
+
+  let cursorSteps = [];
   function mapScene(t) {
     brush.ctx.drawImage(atlas, 0, 0);
     const L = route.getTotalLength(),
@@ -455,6 +457,22 @@ window.HWArtifacts = async function ({
           );
         },
         0.93,
+      );
+    }
+
+    const now = performance.now();
+    cursorSteps = cursorSteps.filter((mark) => now - mark.time < 1550);
+    for (const mark of cursorSteps) {
+      group(
+        mark.x,
+        mark.y,
+        mark.angle,
+        1,
+        () => {
+          brush.ctx.translate(mark.offset, 0);
+          path("M-5 1C-8 -8 -3 -15 0 -15C7 -15 8 -6 5 1Z M-4 4H4V10H-4Z", "#77291c");
+        },
+        0.85 * (1 - (now - mark.time) / 1550),
       );
     }
     let v = pt(end);
@@ -526,13 +544,7 @@ window.HWArtifacts = async function ({
     );
     for (let i = 0; i < 115; i++) {
       let y = h * rand(i + 8);
-      rect(
-        -w / 2 + rand(i * 29) * w * 0.25,
-        y,
-        w * 0.75,
-        rand(i + 9) * 1.7,
-        i % 2 ? "#16050945" : "#ffaf541c",
-      );
+      rect(-w / 2 + rand(i * 29) * w * 0.25, y, w * 0.75, rand(i + 9) * 1.7, i % 2 ? "#16050945" : "#ffaf541c");
     }
     for (let i = 0; i < arches; i++) {
       group(-w / 2 + ((i + 0.5) * w) / arches, 0, 0, 1, () => {
@@ -1197,7 +1209,73 @@ window.HWArtifacts = async function ({
     const nav = actions(
       '<button type="button" data-replay>Replay</button><a href="event.html#tracks">Houses</a><a href="event.html#journey">Timeline →</a><a href="event.html#prizes">Prize Vault</a>',
     );
+
     play(mapScene, Infinity, "Marauder’s Map — follow the footprints to Hackwarts", nav);
+    const scene = $(".artifact-film[open] > div");
+    if (!scene) return;
+    const sites = [
+      [165, 525, "The Great Hall", "register.html"],
+      [522, 304, "House Grounds", "event.html#tracks"],
+      [884, 448, "The Crossing", "event.html#journey"],
+      [1297, 213, "Prize Vault", "event.html#prizes"],
+    ];
+    const pins = document.createElement("div");
+    pins.className = "map-pins";
+    for (const [x, y, title, url] of sites) {
+      const a = document.createElement("a");
+      a.href = url;
+      a.title = title;
+      a.setAttribute("aria-label", title);
+      a.style.left = (x / W) * 100 + "%";
+      a.style.top = (y / H) * 100 + "%";
+      pins.append(a);
+      // Include both the route marker and its hand-lettered caption.
+      const caption = a.cloneNode();
+      const [tx, ty] = {
+        "The Great Hall": [202, 580],
+        "House Grounds": [556, 248],
+        "The Crossing": [659, 491],
+        "Prize Vault": [1243, 356],
+      }[title];
+      caption.style.left = (tx / W) * 100 + "%";
+      caption.style.top = (ty / H) * 100 + "%";
+      caption.className = "map-caption";
+      caption.tabIndex = -1;
+      caption.setAttribute("aria-hidden", "true");
+      pins.append(caption);
+    }
+    scene.append(pins);
+    let last = null,
+      side = 1;
+    cursorSteps = [];
+    pins.onpointermove = (e) => {
+      const bounds = pins.getBoundingClientRect();
+      const x = ((e.clientX - bounds.left) * W) / bounds.width,
+        y = ((e.clientY - bounds.top) * H) / bounds.height;
+      if (!last) {
+        last = { x, y };
+        return;
+      }
+      const dx = x - last.x,
+        dy = y - last.y;
+      if (Math.hypot(dx, dy) < 34) return;
+      cursorSteps.push({
+        x,
+        y,
+        offset: 8 * (side *= -1),
+        angle: Math.atan2(dy, dx) + pi / 2,
+        time: performance.now(),
+      });
+      last = { x, y };
+    };
+    scene.closest("dialog").addEventListener(
+      "close",
+      () => {
+        pins.remove();
+        cursorSteps = [];
+      },
+      { once: true },
+    );
   }
   function openChest() {
     prepareHall();
@@ -1257,20 +1335,18 @@ window.HWArtifacts = async function ({
     }
   }
   if (page === "event") await load({ hall: "tournament-hall" });
-  document
-    .querySelectorAll(".exp-mini-banner,.house-banner-slot,#track-options label img")
-    .forEach((host) => {
-      const name = host.dataset.art?.slice(6) || host.closest("label")?.querySelector("input")?.value;
-      const n = houses.indexOf(name);
-      if (n === -1) return;
-      mount(
-        host,
-        [252 + 312 * n - 175, 68, 350, 590],
-        (t) => banner(n, t),
-        "View all four house banners",
-        page === "event" ? openHouses : null,
-      );
-    });
+  document.querySelectorAll(".exp-mini-banner,.house-banner-slot,#track-options label img").forEach((host) => {
+    const name = host.dataset.art?.slice(6) || host.closest("label")?.querySelector("input")?.value;
+    const n = houses.indexOf(name);
+    if (n === -1) return;
+    mount(
+      host,
+      [252 + 312 * n - 175, 68, 350, 590],
+      (t) => banner(n, t),
+      "View all four house banners",
+      page === "event" ? openHouses : null,
+    );
+  });
   mount(
     $('.vault-chest, .experience-engraving[src*="award-"]'),
     [409, 59, 622, 552],
