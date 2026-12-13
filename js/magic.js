@@ -1,5 +1,5 @@
 // Hackwarts canvas scenes. The renderer is synchronous and draws into one target at a time.
-(() => {
+window.HWPages.magic = function (scope) {
   "use strict";
   let g, receipt;
   const $ = (s) => document.querySelector(s);
@@ -391,7 +391,12 @@
           r = 47 + 2 * sin(7 * a) + 2 * cos(a * 5) + 1.2 * sin(12 * a);
         ring.push([cos(a) * r, sin(a) * r]);
       }
-      poly(ring, linear(-38, -40, 40, 40, "#430711", "#c6262a", "#560711", "#a21722", "#39050c"), "#54080d", 2);
+      poly(
+        ring,
+        linear(-38, -40, 40, 40, "#430711", "#c6262a", "#560711", "#a21722", "#39050c"),
+        "#54080d",
+        2,
+      );
       g.shadowBlur = 0;
       g.shadowColor = "transparent";
       oval(0, 0, 38, 38, linear(-20, -32, 18, 30, "#5c0915", "#9c131d", "#6c0815"), "#ef6945", 2);
@@ -407,7 +412,15 @@
     g.save();
     poly(
       vertices,
-      linear(-200, -120, 200, 100, dir > 0 ? "#d9a761" : "#f0c88d", "#fff1c8", dir > 0 ? "#e4b571" : "#cca26a"),
+      linear(
+        -200,
+        -120,
+        200,
+        100,
+        dir > 0 ? "#d9a761" : "#f0c88d",
+        "#fff1c8",
+        dir > 0 ? "#e4b571" : "#cca26a",
+      ),
       "#966435",
       1.3,
     );
@@ -859,9 +872,10 @@
     film = null,
     dialog;
   function requestFrame() {
+    if (scope.signal.aborted) return;
     if (!queued && !document.hidden && enabled()) {
       queued = true;
-      requestAnimationFrame(frame);
+      scope.frame(frame);
     }
   }
   const visibility = new IntersectionObserver((entries) => {
@@ -872,6 +886,7 @@
     requestFrame();
   });
   function layer(target, draw, fps = 0) {
+    if (scope.signal.aborted) return;
     const item = {
       target,
       draw,
@@ -885,6 +900,7 @@
     visibility.observe(target);
     return item;
   }
+  scope.observe(visibility);
   function render(item) {
     g = item.ctx;
     g.save();
@@ -973,12 +989,12 @@
     }
     requestFrame();
   }
-  document.addEventListener("hackwarts:effects", update);
-  document.addEventListener("visibilitychange", () => {
+  scope.listen(document, "hackwarts:effects", update);
+  scope.listen(document, "visibilitychange", () => {
     previous = null;
     requestFrame();
   });
-  window.addEventListener("pagehide", closeFilm);
+  scope.listen(window, "pagehide", closeFilm);
 
   async function load(files) {
     await Promise.all(
@@ -987,6 +1003,7 @@
         const art = new Image();
         art.src = "assets/img/" + name + ".webp";
         await art.decode();
+        scope.signal.throwIfAborted();
         img[key] = art;
       }),
     );
@@ -1106,7 +1123,7 @@
       target.width = Math.min(2100, Math.round(target.clientWidth * devicePixelRatio));
       target.height = Math.round((target.width * target.clientHeight) / Math.max(1, target.clientWidth));
     });
-    resize.observe(target);
+    scope.observe(resize).observe(target);
     layer(target, (t) => {
       const w = target.width,
         h = target.height;
@@ -1308,65 +1325,58 @@
   }
   const init = { home, register: sorting, event: eventPage }[document.body.dataset.page];
   if (init && window.IntersectionObserver && surface(1, 1).getContext("2d")) {
-    // The static image fallbacks are installed by art.js on DOMContentLoaded.
-    document.addEventListener(
-      "DOMContentLoaded",
-      () => {
-        window
-          .HWArtifacts?.({
-            brush: {
-              get ctx() {
-                return g;
-              },
-              set ctx(value) {
-                g = value;
-              },
-            },
-            $,
-            W,
-            H,
-            pi,
-            TAU,
-            sin,
-            cos,
-            abs,
-            pow,
-            sqrt,
-            exp,
-            clamp,
-            mix,
-            step,
-            fract,
-            rand,
-            surface,
-            group,
-            stops,
-            linear,
-            oval,
-            paint,
-            path,
-            poly,
-            text,
-            glow,
-            star,
-            brass,
-            layer,
-            enabled,
-            load,
-            img,
-            play,
-            houseNames,
-          })
-          .catch((error) => console.warn("Artifact animation unavailable.", error));
-      },
-      { once: true },
-    );
+    window
+      .HWArtifacts?.({
+        brush: {
+          get ctx() {
+            return g;
+          },
+          set ctx(value) {
+            g = value;
+          },
+        },
+        $,
+        W,
+        H,
+        pi,
+        TAU,
+        sin,
+        cos,
+        abs,
+        pow,
+        sqrt,
+        exp,
+        clamp,
+        mix,
+        step,
+        fract,
+        rand,
+        surface,
+        group,
+        stops,
+        linear,
+        oval,
+        paint,
+        path,
+        poly,
+        text,
+        glow,
+        star,
+        brass,
+        layer,
+        enabled,
+        load,
+        img,
+        play,
+        houseNames,
+      })
+      .catch((error) => !scope.signal.aborted && console.warn("Artifact animation unavailable.", error));
     Promise.resolve()
       .then(init)
       .then(update)
       .then(() => {
-        if ($(".flow-lead")) return setupDelivery();
+        if (!scope.signal.aborted && $(".flow-lead")) return setupDelivery();
       })
-      .catch((error) => console.warn("Some magic effects are unavailable.", error));
+      .catch((error) => !scope.signal.aborted && console.warn("Some magic effects are unavailable.", error));
   }
-})();
+};

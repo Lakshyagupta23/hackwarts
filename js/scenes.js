@@ -1,4 +1,4 @@
-(() => {
+window.HWPages.scenes = function (scope) {
   "use strict";
   let g;
   const $ = (s) => document.querySelector(s);
@@ -68,14 +68,6 @@
     points.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
     g.closePath();
     paint(fill, stroke, l);
-  }
-  function text(t, x, y, size, color, style = "", sp = 0, maxWidth = W) {
-    g.font = style + " " + size + "px Georgia,serif";
-    g.textAlign = "center";
-    g.fillStyle = color;
-    g.letterSpacing = sp + "px";
-    g.fillText(t, x, y, maxWidth);
-    g.letterSpacing = "0px";
   }
   function glow(x, y, w, h, col, op = 1, mode = "lighter") {
     if (op <= 0 || w <= 0 || h <= 0) return;
@@ -186,10 +178,7 @@
     }
   }
 
-  const gold = "#ffda81",
-    cream = "#fff2bb",
-    ink = "#482310",
-    line = (d, c = ink, w = 1) => path(d, null, c, w);
+  const cream = "#fff2bb";
   function rect(x, y, w, h, c) {
     g.fillStyle = c;
     g.fillRect(x, y, w, h);
@@ -226,73 +215,7 @@
     );
   }
 
-  function compass(x, y, r) {
-    group(x, y, 0, r / 95, () => {
-      for (let k of [44, 52, 68, 71]) oval(0, 0, k, k, null, ink, k === 68 ? 2 : 1);
-      for (let i = 0; i < 64; i++) group(0, 0, (i * TAU) / 64, 1, () => line("M0 -68 v" + (i % 4 ? 5 : 13)));
-      for (let i = 0; i < 16; i++)
-        group(0, 0, (i * TAU) / 16, i % 4 ? (i % 2 ? 0.48 : 0.77) : 1, () => {
-          poly(
-            [
-              [0, -97],
-              [-11, -13],
-              [0, 0],
-              [11, -13],
-            ],
-            "#f9dca0",
-            ink,
-            1.6,
-          );
-          poly(
-            [
-              [0, -97],
-              [-11, -13],
-              [0, 0],
-            ],
-            ink,
-          );
-        });
-      oval(0, 0, 11, 11, "#d0954c", ink, 3);
-      oval(0, 0, 4, 4, ink);
-      ["N", "E", "S", "W"].forEach((l, i) =>
-        text(l, 111 * sin((i * pi) / 2), 6 - 111 * cos((i * pi) / 2), 19, ink, "bold"),
-      );
-    });
-  }
-  function castle(x, y, s) {
-    group(x, y, 0, s, () => {
-      g.lineWidth = 1.6;
-      for (let i = 0; i < 11; i++) {
-        let px = (i - 5) * 16,
-          h = 44 + 73 * (1 - abs(i - 5) / 6) * (0.35 + rand(33 + i)),
-          r = i === 5 ? 14 : 10;
-        group(px, 0, 0, 1, () => {
-          rect(-r, -h, r * 2, h, "#dcaf6f");
-          rect(-r, -h, r * 0.7, h, "#935935");
-          g.strokeStyle = ink;
-          g.strokeRect(-r, -h, r * 2, h);
-          poly(
-            [
-              [-r - 3, -h],
-              [0, -h - r * 3.6],
-              [r + 3, -h],
-            ],
-            ink,
-          );
-          line("M0 " + (-h - 4 * r) + "v-6l14 4-14 3", ink, 1.4);
-          for (let j = 10; j < h - 5; j += 13) {
-            rect(0, -h + j, 3, 7, ink);
-            rect(6, -h + j, 2, 7, ink);
-          }
-        });
-      }
-      path("M-98 0L-70 -22L-45 -14L-22 -31L0 -46L32 -25L49 -30L97 0Z", ink);
-      path("M-11 0V-14Q0 -36 11 -14V0", "#efc083");
-    });
-  }
-
-  const enabled = () => document.body.classList.contains("scene-motion"),
-    mobile = () => matchMedia("(max-width:660px)").matches;
+  const enabled = () => document.body.classList.contains("scene-motion");
   const img = {};
   let time = 0,
     visible = false,
@@ -303,7 +226,7 @@
   function wake() {
     if (!pending && render && !document.hidden && (visible || $("#lake-view[open]"))) {
       pending = true;
-      requestAnimationFrame(loop);
+      scope.frame(loop);
     }
   }
   function loop(now) {
@@ -332,25 +255,29 @@
     const [key, file, init] = {
       home: ["castle", "lakeside-castle", lakeside],
       room: ["room", "common-room", lounge],
-      event: ["paper", "letter-stock", express],
     }[document.body.dataset.page];
     const image = new Image();
     image.src = "assets/img/" + file + ".webp";
     await image.decode();
+    if (scope.signal.aborted) return;
     img[key] = image;
     g = world.getContext("2d");
     render = init(world);
     world.closest("[data-stage]").classList.add("scene-ready");
-    document.addEventListener("hackwarts:effects", wake);
-    document.addEventListener("visibilitychange", wake);
-    addEventListener("resize", wake);
-    new IntersectionObserver(
-      ([entry]) => {
-        visible = entry.isIntersecting;
-        wake();
-      },
-      { rootMargin: "80px" },
-    ).observe(world);
+    scope.listen(document, "hackwarts:effects", wake);
+    scope.listen(document, "visibilitychange", wake);
+    scope.listen(window, "resize", wake);
+    scope
+      .observe(
+        new IntersectionObserver(
+          ([entry]) => {
+            visible = entry.isIntersecting;
+            wake();
+          },
+          { rootMargin: "80px" },
+        ),
+      )
+      .observe(world);
   }
   start().catch((e) => console.warn("Landscape unavailable", e));
   // Atmospheric planes, water and foreground silhouettes
@@ -493,9 +420,9 @@
       }
     }
     function schedule() {
-      if (!frame) frame = requestAnimationFrame(draw);
+      if (!frame) frame = scope.frame(draw);
     }
-    const resize = new ResizeObserver(schedule);
+    const resize = scope.observe(new ResizeObserver(schedule));
     form.addEventListener("focusin", (e) => {
       if (!e.target.matches(match)) return;
       active = e.target;
@@ -531,21 +458,12 @@
       schedule();
     });
     form.addEventListener("scroll", schedule, true);
-    document.addEventListener("selectionchange", () => {
+    scope.listen(document, "selectionchange", () => {
       if (active) schedule();
     });
-    document.addEventListener("hackwarts:effects", schedule);
+    scope.listen(document, "hackwarts:effects", schedule);
   }
-  function lakeside(world) {
-    const hero = $(".home-hero"),
-      moon = $(".moon-switch"),
-      viewer = $("#lake-view"),
-      view = viewer.querySelector("canvas"),
-      zoom = view.getContext("2d");
-    const aim = { x: 0, y: 0 },
-      target = { x: 0, y: 0 };
-    let day = hero.classList.contains("lumos"),
-      transition;
+  function createPanorama(aim) {
     const scapes = new Map();
     function prepareSky(day) {
       if (scapes.has(day)) return scapes.get(day);
@@ -779,10 +697,23 @@
       rect(0, 0, W, H, stops(v, ["#03050800", "#02070b77"]));
     }
 
-    const lights = $("#scene-light");
+    return panorama;
+  }
+  function lakeside(world) {
+    const hero = $(".home-hero"),
+      moon = $(".moon-switch"),
+      viewer = $("#lake-view"),
+      view = viewer.querySelector("canvas"),
+      zoom = view.getContext("2d");
+    const aim = { x: 0, y: 0 },
+      target = { x: 0, y: 0 };
+    let day = hero.classList.contains("lumos"),
+      transition;
+    const panorama = createPanorama(aim);
+    const tower = $(".tower-door");
+    tower.hidden = false;
     function caption() {
-      lights.textContent = day ? "☾ Nox" : "☀ Lumos";
-      $("#lake-switch").textContent = lights.textContent;
+      $("#lake-switch").textContent = day ? "☾ Nox" : "☀ Lumos";
     }
     function move(e) {
       const b = e.currentTarget.getBoundingClientRect();
@@ -795,7 +726,7 @@
         target.x = target.y = 0;
       });
     }
-    $("#lake-open").onclick = () => {
+    tower.onclick = () => {
       viewer.showModal();
       zoom.drawImage(world, 0, 0);
       wake();
@@ -805,7 +736,7 @@
       target.x = target.y = 0;
       wake();
     };
-    lights.onclick = $("#lake-switch").onclick = () => moon.click();
+    $("#lake-switch").onclick = () => moon.click();
     function lighting() {
       if (day === hero.classList.contains("lumos")) return;
       day = !day;
@@ -813,10 +744,10 @@
       if (enabled()) transition = { before: off(W, H, () => g.drawImage(world, 0, 0)), start: time };
       wake();
     }
-    new MutationObserver(lighting).observe(hero, { attributeFilter: ["class"] });
+    scope.observe(new MutationObserver(lighting)).observe(hero, { attributeFilter: ["class"] });
     caption();
     hero.classList.add("lake-ready");
-    if (location.hash === "#lake") $("#lake-open").click();
+    if (location.hash === "#lake") tower.click();
     return (t, dt) => {
       const amount = 1 - exp(-5 * dt);
       aim.x += (target.x - aim.x) * amount;
@@ -843,347 +774,6 @@
       }
 
       if (viewer.open) zoom.drawImage(world, 0, 0);
-    };
-  }
-  function express(world) {
-    let routeMap,
-      trainBody,
-      coach,
-      distance = 0,
-      goal = 0,
-      run = false,
-      drag = null;
-    function metallic(x, y, w, h, colors) {
-      rect(x, y, w, h, linear(0, y, 0, y + h, ...colors));
-    }
-    const ruby = ["#350e0c", "#9f2422", "#ed5e3b", "#aa2520", "#670c0d", "#27090b"],
-      iron = ["#201a1a", "#7a7266", "#242221", "#0a0807", "#474037", "#140f0d"];
-    function ring(x, y, w, h) {
-      rect(x, y, w, h, brass(x + w / 2, w / 2));
-    }
-    function rivets(x, y, n, delta) {
-      for (let i = 0; i < n; i++) {
-        oval(x + i * delta, y, 2.6, 2.6, "#160e0a");
-        oval(x + i * delta - 0.5, y - 0.5, 1.6, 1.6, "#f6b45b");
-      }
-    }
-    function bogie(x, y, r, a) {
-      group(x, y, a, r / 40, () => {
-        oval(0, 0, 40, 40, "#100e0e", "#0b0807", 3);
-        oval(0, 0, 37, 37, "#241911", "#b5a58e", 4);
-        for (let k = 0; k < 14; k++)
-          group(0, 0, (k * TAU) / 14, 1, () => {
-            poly(
-              [
-                [-5, 0],
-                [-2, 34],
-                [2, 34],
-                [5, 0],
-              ],
-              "#ae4530",
-              "#5f1910",
-              1,
-            );
-            rect(0, 11, 1, 20, "#e58958");
-          });
-        oval(0, 0, 33, 33, null, "#c95333", 3);
-        oval(0, 0, 10, 10, brass(0, 10), "#180d09", 3);
-        path("M-24 -19 Q0 -43 24 -19 L15 -13 Q0 -20 -15 -13Z", "#a7703e");
-      });
-    }
-    function locomotive() {
-      trainBody = off(465, 245, () => {
-        rect(6, 150, 431, 38, "#181310");
-        for (let i = 0; i < 9; i++) ring(18 + 46 * i, 157, 16, 24);
-        rect(45, 58, 76, 100, "#691419");
-        rect(3, 34, 136, 130, "#6e1210");
-        metallic(4, 112, 128, 49, ruby);
-        bevel(3, 110, 124, 5);
-        for (let x of [14, 69]) {
-          ring(x, 45, 47, 61);
-          rect(x + 4, 49, 39, 53, linear(0, 45, 0, 105, "#3a2213", "#ec8030", "#ffda76"));
-          for (let i = 0; i < 2; i++) rect(x + 15 + i * 15, 48, 3, 55, "#201912");
-          rect(x + 2, 62, 42, 4, "#291613");
-        }
-        metallic(0, 23, 144, 16, iron);
-        bevel(2, 37, 140, 4);
-        for (const [x, y, w, h] of [
-          [164, 60, 45, 33],
-          [247, 66, 37, 22],
-          [323, 23, 31, 74],
-        ]) {
-          oval(x + w / 2, y, w / 2, w * 0.32, brass(x + w / 2, w / 2), "#180d0b", 2);
-          ring(x, y, w, h);
-          bevel(x - 4, y + h - 11, w + 8, 9);
-        }
-        poly(
-          [
-            [312, 14],
-            [366, 14],
-            [353, 44],
-            [324, 44],
-          ],
-          brass(339, 29),
-          "#36200b",
-          2,
-        );
-        metallic(310, 7, 58, 11, iron);
-        bevel(310, 5, 58, 6);
-        metallic(122, 80, 263, 83, ruby);
-        metallic(316, 80, 73, 84, iron);
-        for (let x of [125, 177, 231, 285, 313, 369, 381]) ring(x, 80, 9, 83);
-        bevel(115, 117, 258, 5);
-        bevel(117, 146, 245, 4);
-        for (let x = 130; x < 362; x += 28) {
-          oval(x, 120, 3.6, 3.6, "#4e2510", "#ffd275", 1);
-        }
-        for (let x of [61, 250]) {
-          oval(x, 132 - (x === 250 ? 12 : 0), x === 61 ? 32 : 46, 15, "#581815", gold, 2);
-          text(
-            x === 61 ? "27" : "HACKWARTS",
-            x,
-            x === 61 ? 138 : 124,
-            x === 61 ? 18 : 11,
-            cream,
-            "bold",
-            0.8,
-          );
-        }
-        oval(389, 122, 13, 44, "#1e1814", "#150d0a", 3);
-        ring(385, 96, 19, 19);
-        oval(405, 105, 6, 11, "#ffffb0", "#693715", 2);
-        bevel(0, 161, 430, 9);
-        rect(0, 169, 432, 14, "#501811");
-        rivets(10, 175, 23, 18);
-        for (let i = 0; i < 6; i++)
-          poly(
-            [
-              [371 + i * 8, 184],
-              [379 + i * 8, 184],
-              [410 + i * 8, 216],
-              [404 + i * 8, 216],
-            ],
-            "#422317",
-            "#1a100c",
-            2,
-          );
-        metallic(337, 183, 71, 25, iron);
-        ring(337, 182, 8, 27);
-        ring(401, 182, 7, 27);
-        bevel(398, 215, 55, 6);
-      });
-      coach = off(337, 245, () => {
-        rect(0, 152, 337, 36, "#171311");
-        metallic(8, 50, 321, 114, ruby);
-        metallic(1, 31, 333, 24, iron);
-        bevel(3, 53, 330, 4);
-        for (let x = 18; x < 316; x += 44) {
-          ring(x, 65, 37, 59);
-          rect(x + 3, 69, 31, 52, linear(0, 70, 0, 122, "#803112", "#ffce65", "#fff3a9"));
-          rect(x + 3, 81, 31, 3, "#402419");
-          rect(x + 17, 68, 3, 53, "#492819");
-          path("M" + (x + 3) + " 70h9l-7 29Z", "#74221a");
-        }
-        for (let y of [129, 156]) bevel(8, y, 321, 4);
-        text("THE  NIGHT  EXPRESS", 168, 149, 14, gold, "bold", 3);
-        rivets(22, 169, 17, 18);
-      });
-    }
-    function landscape() {
-      if (routeMap) return;
-      locomotive();
-      routeMap = off(3550, 720, () => {
-        for (let i = 0; i < 3; i++) g.drawImage(img.paper, i * 1440, 0, 1440, 720);
-        rect(0, 0, 3550, 720, "#fff0cc4c");
-        for (let i = 0; i < 120; i++) {
-          let x = rand(i) * 3550,
-            y = 380 + rand(60 + i) * 48,
-            h = rand(87 + i) * 215 + 58;
-          group(
-            x,
-            y,
-            0,
-            h / 240,
-            () => {
-              poly(
-                [
-                  [-205, 0],
-                  [-48, -193],
-                  [-26, -200],
-                  [0, -240],
-                  [85, -116],
-                  [99, -118],
-                  [196, 0],
-                ],
-                "#e3bc84",
-                "#754727",
-                2,
-              );
-              for (let j = 0; j < 25; j++) {
-                let u = j / 25;
-                path(
-                  "M" +
-                    -u * 163 +
-                    " " +
-                    (-226 + u * 218) +
-                    "l" +
-                    (46 + rand(j) * 40) +
-                    " " +
-                    43 * rand(j) +
-                    "l31 30",
-                  null,
-                  "#83491b94",
-                  1.6,
-                );
-              }
-              poly(
-                [
-                  [0, -240],
-                  [15, -174],
-                  [45, -149],
-                  [38, -153],
-                  [85, -90],
-                  [81, -134],
-                ],
-                "#73432680",
-              );
-            },
-            0.72,
-          );
-        }
-        for (let i = 0; i < 620; i++) {
-          let x = rand(i + 50) * 3550;
-          pine(x, 429 + rand(i) * 80, 30 + rand(i + 12) * 75, i % 2 ? "#6d4b2cbd" : "#51351ab3");
-        }
-        for (let x of [490, 1370, 2240, 3180]) castle(x, 390, 1.38);
-        compass(1040, 190, 102);
-        compass(2700, 190, 94);
-        for (let i = 0; i < 25; i++) {
-          const x = i * 150;
-          rect(x - 40, 493, 46, 230, linear(x - 40, 0, x + 6, 0, "#422615", "#ac7340", "#593318"));
-          path("M" + (x - 31) + " 493h151v112q-3 -77 -75 -77t-76 77Z", "#a57344", "#412714", 3);
-          path("M" + (x + 2) + " 612q0 -85 57 -85q55 0 55 85", null, "#4f2914", 8);
-          for (let k = 0; k < 14; k++) rect(x - 41, 511 + k * 16, 45, 1.6, "#583519");
-          for (let k = 0; k < 11; k++) {
-            let a = pi + (k * pi) / 10;
-            group(x + 58 + 63 * cos(a), 600 + 70 * sin(a), a, 0.97, () => rect(-9, 0, 19, 2, "#56331e"));
-          }
-        }
-        rect(0, 481, 3550, 29, "#714626");
-        rect(0, 474, 3550, 11, "#281913");
-        for (let x = 0; x < 3550; x += 21) rect(x, 486, 15, 9, "#23180f");
-        rect(0, 473, 3550, 2, "#d89f57");
-        for (let i = 0; i < 480; i++) pine(rand(i) * 3560, 767, 48 + rand(i + 43) * 112, "#3d2716");
-      });
-    }
-    function drawTrain(t) {
-      landscape();
-      const scroll = distance * 2010,
-        tx = 525 + distance * 408,
-        x = tx - 227,
-        ty = 474 - 237;
-      g.drawImage(routeMap, -scroll, 0);
-      const angle = -(tx + scroll) / 40;
-      for (let i = 1; i <= 2; i++) {
-        let bx = x - i * 335;
-        g.drawImage(coach, bx, ty + 3);
-        for (let dx of [45, 98, 235, 288]) bogie(bx + dx, 447, 26, (angle * 40) / 26);
-        metallic(bx + 23, 442, 99, 8, iron);
-        metallic(bx + 215, 442, 99, 8, iron);
-      }
-      g.drawImage(trainBody, x, ty + sin(angle * 2) * 0.9);
-      const ax = x + 119;
-      for (let i = 0; i < 3; i++) bogie(ax + i * 86, 434, 39, -angle);
-      for (let dx of [34, 364, 405]) bogie(x + dx, 453, 20, -angle * 2);
-      let px = ax + 20 * cos(angle),
-        py = 434 - 20 * sin(angle);
-      metallic(px - 10, py - 6, 194, 12, iron);
-      group(px + 172, py, Math.atan2(432 - py, x + 355 - px - 172), 1, () =>
-        metallic(0, -6, Math.hypot(x + 355 - px - 172, 432 - py), 12, iron),
-      );
-      for (let i = 0; i < 3; i++) oval(px + i * 86, py, 8, 8, brass(px + i * 86, 8), "#2e1e10", 2);
-      glow(x + 404, ty + 105, 85, 43, "#ffb428", 0.61);
-      for (let i = 0; i < 98; i++) {
-        const p = fract(i / 98 + t * 0.31),
-          xx = x + 340 - p * (280 + 70 * rand(i)) + sin(13 * p + i) * p * 44,
-          yy = ty + 8 - p ** 0.7 * 142 + cos(i * 6 + t * 3) * 12 * p;
-        glow(xx, yy, 18 + p * 51, 16 + p * 35, i % 3 ? "#513e30" : "#fcf3da", 0.36 * (1 - p), "source-over");
-      }
-      for (let i = 0; i < 19; i++)
-        pine(fract(rand(i) - scroll / 815) * 1680 - 120, 815, 113 + rand(i + 13) * 111, "#2b1b10");
-      const stop = Math.round(distance * 3);
-      group(720, 75, 0, 1, () => {
-        path("M-281 -37H281L261 0 281 37H-281L-261 0Z", "#531a1b", "#b4803c", 3);
-        text(
-          ["The departure", "Across the viaduct", "The final crossing", "Arrival at Hackwarts"][stop],
-          0,
-          11,
-          mobile() ? 37 : 33,
-          "#ffebbe",
-          "bold",
-        );
-        for (let s of [-1, 1]) star(232 * s, 0, 14, gold);
-      });
-      rect(0, 563, W, 157, linear(0, 563, 0, 710, "#180d0600", "#1b0e05a4", "#140904ed", "#150803"));
-      for (let i = 0; i < 4; i++) {
-        const xx = mobile() ? 342 + i * 252 : 292 + i * 285;
-        if (i < 3) {
-          rect(xx, 635, mobile() ? 252 : 285, 4, "#cd9f5c");
-          rect(xx, 635, clamp(distance * 3 - i) * (mobile() ? 252 : 285), 4, "#fff4ce");
-        }
-        oval(xx, 637, 13, 13, i <= Math.round(distance * 3) ? "#ae3126" : "#281810", gold, 3);
-        text(["Entries", "Round 1", "Final", "Results"][i], xx, 690, mobile() ? 33 : 25, "#ffe5a7", "bold");
-      }
-    }
-
-    const slider = $("#rail-progress"),
-      play = $("#rail-play");
-    function setRunning(v) {
-      run = v;
-      play.textContent = run ? "Pause train" : distance >= 0.999 ? "Replay ride" : "Play ride";
-    }
-    function scrub(v) {
-      goal = clamp(v);
-      distance = goal;
-      setRunning(false);
-      wake();
-    }
-    function scrollRide() {
-      const b = world.getBoundingClientRect();
-      if (run || drag || !enabled() || b.bottom < 0 || b.top > innerHeight) return;
-      goal = clamp((innerHeight * 0.89 - b.top) / (innerHeight * 0.78 + b.height * 0.28));
-    }
-    addEventListener("scroll", scrollRide, { passive: true });
-    scrollRide();
-    distance = goal;
-    slider.oninput = () => scrub(+slider.value / 1000);
-    play.onclick = () => {
-      if (distance >= 0.999) goal = distance = 0;
-      setRunning(!run);
-      wake();
-    };
-    world.onpointerdown = (e) => {
-      world.setPointerCapture(e.pointerId);
-      drag = { x: e.clientX, v: distance };
-    };
-    world.onlostpointercapture = () => (drag = null);
-    world.onpointermove = (e) => {
-      if (drag) scrub(drag.v + (e.clientX - drag.x) / world.clientWidth);
-    };
-    document.addEventListener("hackwarts:effects", () => {
-      setRunning(false);
-      play.hidden = !enabled();
-    });
-    play.hidden = !enabled();
-    return (t, dt) => {
-      if (run) {
-        goal = clamp(goal + dt * 0.064);
-      }
-      distance += (goal - distance) * (1 - exp(-10 * dt));
-      if (abs(goal - distance) < 0.001) distance = goal;
-      if (distance === 1) setRunning(false);
-      slider.value = Math.round(distance * 1000);
-      drawTrain(t);
     };
   }
   function lounge() {
@@ -1242,13 +832,36 @@
       fireButton.textContent = ["Embers", "Steady fire", "Roaring fire"][hearth];
       wake();
     };
-    const area = $(".room-illustration");
-    for (const link of area.querySelectorAll('a[href^="#"]')) {
-      link.addEventListener("click", () => {
-        const section = $(link.hash);
-        section.focus({ preventScroll: true });
-      });
-    }
-    return room;
+    // The window reuses the same landscape as the home page, inside the room.
+    const windowPanel = $("#window");
+    const view = windowPanel.querySelector("canvas");
+    let panorama;
+    windowPanel.addEventListener("reveal", async () => {
+      if (!panorama) {
+        const image = new Image();
+        image.src = "assets/img/lakeside-castle.webp";
+        try {
+          await image.decode();
+          if (scope.signal.aborted) return;
+          img.castle = image;
+          panorama = createPanorama({ x: 0, y: 0 });
+        } catch {
+          windowPanel.querySelector("p").textContent = "The lake view could not load.";
+          return;
+        }
+      }
+      windowPanel.querySelector("p").hidden = true;
+      view.hidden = false;
+      wake();
+    });
+    return (t) => {
+      room(t);
+      if (panorama && !windowPanel.hidden && $("#room-desk").open) {
+        const context = g;
+        g = view.getContext("2d");
+        panorama(t, false);
+        g = context;
+      }
+    };
   }
-})();
+};

@@ -1,7 +1,7 @@
 /* ==========================================================================
    HACKWARTS — INTERACTIVITY, SHARED SHELL, COUNTDOWN, REGISTRATION & MAGIC
    ========================================================================== */
-(function () {
+window.HWPages.main = function (scope) {
   "use strict";
 
   var C = window.HW_CONFIG || {};
@@ -149,13 +149,13 @@
     fxOn = scenesEnabled();
     applyFx();
   }
-  window.addEventListener("storage", function (ev) {
+  scope.listen(window, "storage", function (ev) {
     if (ev.key === "hw_fx" || ev.key === null) syncEffects();
   });
-  window.addEventListener("pageshow", function (ev) {
+  scope.listen(window, "pageshow", function (ev) {
     if (ev.persisted) syncEffects();
   });
-  motionPreference.addEventListener("change", function () {
+  scope.listen(motionPreference, "change", function () {
     reduced = motionPreference.matches;
     syncEffects();
   });
@@ -166,16 +166,16 @@
     var lx = null, ly = null, acc = 0, leftFoot = true, marks = [], busy = false, pending = null;
     var footSvg = '<svg viewBox="0 0 10 18"><ellipse cx="5" cy="6" rx="4" ry="5.8"/><ellipse cx="5" cy="15" rx="2.8" ry="2.5"/></svg>';
 
-    window.addEventListener("pointermove", function (ev) {
+    scope.listen(window, "pointermove", function (ev) {
       pending = ev;
-      if (!busy) { busy = true; requestAnimationFrame(renderPointer); }
+      if (!busy) { busy = true; scope.frame(renderPointer); }
     }, { passive: true });
-    window.addEventListener("pointerleave", function () { lx = null; });
-    document.addEventListener("visibilitychange", function () {
+    scope.listen(window, "pointerleave", function () { lx = null; });
+    scope.listen(document, "visibilitychange", function () {
       marks.splice(0).forEach(function (m) { m.remove(); });
       lx = null;
     });
-    window.addEventListener("click", function (ev) {
+    scope.listen(window, "click", function (ev) {
       if (!document.body.classList.contains("magic")) return;
       for (var k = 0; k < 6; k++) {
         var sp = document.createElement("span");
@@ -215,7 +215,7 @@
       m.style.transform = "rotate(" + (a * 57.3 + 90) + "deg)";
       document.body.appendChild(m);
       marks.push(m);
-      requestAnimationFrame(function () { m.classList.add("fade"); });
+      scope.frame(function () { m.classList.add("fade"); });
       setTimeout(function () {
         m.remove();
         var idx = marks.indexOf(m);
@@ -283,8 +283,9 @@
       });
     }
     updateCountdowns();
-    setInterval(updateCountdowns, 1000);
-    document.addEventListener("visibilitychange", function () { if (!document.hidden) updateCountdowns(); });
+    var countdownTimer = setInterval(updateCountdowns, 1000);
+    scope.disposeWith(function () { clearInterval(countdownTimer); });
+    scope.listen(document, "visibilitychange", function () { if (!document.hidden) updateCountdowns(); });
   }
 
   /* ---------- 7. FAQ Accordion (Keyboard Operable) ---------- */
@@ -508,7 +509,7 @@
         function finish(res) {
           sessionStorage.setItem("hw_receipt", JSON.stringify({ reference: res.reference, demo: res.demo, team: payload.team, track: payload.track }));
           sessionStorage.setItem("hw_anim", "1");
-          window.location.href = "event.html";
+          if (!scope.signal.aborted) HWPages.navigate("event.html");
         }
         function fail(err) {
           submitted = false;
@@ -604,11 +605,11 @@
     var targetX = 0, targetY = 0, curX = 0, curY = 0;
 
     if (fine) {
-      window.addEventListener("pointermove", function (ev) {
+      scope.listen(window, "pointermove", function (ev) {
         targetX = (ev.clientX / (window.innerWidth || 1) - 0.5) * 2;
         targetY = (ev.clientY / (window.innerHeight || 1) - 0.5) * 2;
       }, { passive: true });
-      window.addEventListener("pointerleave", function () {
+      scope.listen(window, "pointerleave", function () {
         targetX = 0;
         targetY = 0;
       });
@@ -648,7 +649,7 @@
     if (canvas && ctx) {
       resizeCanvas();
       seedParticles();
-      window.addEventListener("resize", resizeCanvas);
+      scope.listen(window, "resize", resizeCanvas);
     }
 
     function draw3DScene(time, active) {
@@ -743,13 +744,13 @@
       draw3DScene(time || 0, active);
 
       if (active) {
-        rafId = requestAnimationFrame(frame);
+        rafId = scope.frame(frame);
       }
     }
 
     function startLoop() {
       if (!rafId && !document.hidden) {
-        rafId = requestAnimationFrame(frame);
+        rafId = scope.frame(frame);
       }
     }
 
@@ -765,7 +766,7 @@
       }
     });
 
-    document.addEventListener("visibilitychange", function () {
+    scope.listen(document, "visibilitychange", function () {
       if (!document.hidden && fxOn && !reduced) startLoop();
     });
 
@@ -786,7 +787,7 @@
           io.disconnect();
         }
       }, { threshold: 0.08 });
-      io.observe(mapBand);
+      scope.observe(io).observe(mapBand);
     }
   }
-})();
+};

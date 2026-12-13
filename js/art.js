@@ -462,9 +462,5 @@
     });
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", hydrate);
-  } else {
-    hydrate();
-  }
+  window.hwHydrate = hydrate;
 })();

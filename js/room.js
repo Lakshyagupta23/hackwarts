@@ -1,4 +1,4 @@
-(() => {
+window.HWPages.room = function (scope) {
   "use strict";
   const $ = (s) => document.querySelector(s),
     C = HW_CONFIG;
@@ -37,6 +37,59 @@
     draftKey,
     photo,
     photoVersion = 0;
+  // Keep the native modal within the painted room, even when the viewport changes.
+  const room = $(".room-illustration");
+  const desk = $("#room-desk");
+  const sheet = $(".room-sheet");
+  const close = $(".sheet-close");
+  const panels = Array.from(desk.querySelectorAll(".sheet-content > section"));
+  function positionDesk() {
+    if (!desk.open) return;
+    const box = room.getBoundingClientRect();
+    const top = Math.max(box.top, $(".site-header").getBoundingClientRect().bottom, 0);
+    const height = Math.max(0, Math.min(innerHeight, box.bottom) - top);
+    desk.style.setProperty("--viewport-height", Math.max(0, height - 40) + "px");
+    Object.assign(desk.style, {
+      left: box.left + "px",
+      top: top + "px",
+      width: box.width + "px",
+      height: height + "px",
+    });
+  }
+  function openPanel(id) {
+    const panel = panels.find((el) => el.id === id);
+    if (!panel) return;
+    for (const item of panels) item.hidden = item !== panel;
+    desk.dataset.panel = id;
+    desk.setAttribute("aria-labelledby", panel.querySelector("h2").id);
+    if (!desk.open) desk.showModal();
+    positionDesk();
+    $(".sheet-content").scrollTop = 0;
+    close.focus({ preventScroll: true });
+    panel.dispatchEvent(new Event("reveal"));
+    if (document.body.classList.contains("magic")) {
+      sheet.animate(
+        [
+          { opacity: 0, transform: "translateY(8px) scale(.98)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 220, easing: "ease-out" },
+      );
+    }
+  }
+  for (const button of room.querySelectorAll("[data-panel]")) {
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-controls", "room-desk");
+    button.onclick = () => openPanel(button.dataset.panel);
+  }
+  close.onclick = () => desk.close();
+  desk.onclick = (event) => {
+    if (event.target === desk) desk.close();
+  };
+  scope.observe(new ResizeObserver(positionDesk)).observe(room);
+  scope.listen(window, "resize", positionDesk);
+  scope.listen(window, "scroll", positionDesk, { passive: true });
+  $("#return-to-team").onclick = () => openPanel("team");
   const paint = () => drawPass(entry, member, photo);
   function choose(i) {
     member = i;
@@ -63,7 +116,10 @@
           role = document.createElement("small");
         role.textContent = i ? "Member" : "Lead";
         button.append(name, role);
-        button.onclick = () => choose(i);
+        button.onclick = () => {
+          choose(i);
+          openPanel("pass");
+        };
         return button;
       }),
     );
@@ -189,4 +245,4 @@
     }
   };
   showTeam();
-})();
+};

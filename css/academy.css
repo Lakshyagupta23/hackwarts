@@ -363,12 +363,19 @@ body :focus-visible {
   margin: 0 0 10px;
   padding-bottom: 8px;
 }
-.music audio {
-  display: block;
-  width: 100%;
-  height: 42px;
-  margin: 8px auto 13px;
+.music-track {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font: 17px Georgia, serif;
 }
+.music-track .trim {
+  min-width: 79px;
+  min-height: 36px;
+  padding: 7px 10px;
+}
+.music audio { display: none; }
 .music label {
   display: flex;
   align-items: center;

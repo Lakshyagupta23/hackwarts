@@ -35,9 +35,7 @@
   }
 }
 /* Keep the original illustration until the interactive scene can draw. */
-[data-stage]:not(.scene-ready) :is(.lake-actions, .lake-scene),
-.room-illustration:not(.scene-ready),
-.railway:not(.scene-ready) {
+[data-stage]:not(.scene-ready) .lake-scene {
   visibility: hidden;
 }
 .lake-scene {
@@ -58,24 +56,13 @@
   z-index: 2;
   pointer-events: none;
 }
-.lake-actions,
-.lake-controls,
-.railway figcaption {
+.lake-controls {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
 }
-.lake-actions {
-  position: absolute;
-  top: 57%;
-  right: 5%;
-  z-index: 5;
-}
-.lake-actions button,
-.lake-controls :is(button, a),
-.railway button,
-.room-illustration :is(button, a) {
+.lake-controls :is(button, a) {
   appearance: none;
   cursor: pointer;
   min-height: 34px;
@@ -93,18 +80,14 @@
   text-decoration: none;
   white-space: nowrap;
 }
-:is(.lake-actions, .lake-controls, .railway, .room-illustration) :is(button, a):is(:hover, :focus-visible) {
+.lake-controls :is(button, a):is(:hover, :focus-visible) {
   color: white;
   border-color: #ffdf87;
   box-shadow: 0 0 16px #df9a3b8c;
   outline: 1px solid #f2c985;
   outline-offset: 2px;
 }
-.home-hero.lumos .lake-actions button {
-  color: #441e0a;
-  background: #ffe2ad;
-  box-shadow: 0 2px 8px #321709;
-}
+
 #lake-view {
   width: min(96vw, 166vh);
   max-width: 96vw;
@@ -120,9 +103,7 @@
   background: #010706cf;
   backdrop-filter: blur(5px);
 }
-#lake-view canvas,
-.room-illustration canvas,
-.railway canvas {
+#lake-view canvas {
   width: 100%;
   display: block;
   aspect-ratio: 2/1;
@@ -137,22 +118,7 @@
 body:has(#lake-view[open]) {
   overflow: hidden;
 }
-@media (max-width: 1050px) {
-  .lake-actions {
-    right: 2%;
-    gap: 4px;
-  }
-  .lake-actions button {
-    font-size: 13px;
-    padding: 6px 9px;
-  }
-}
 @media (max-width: 800px) {
-  .lake-actions {
-    top: 5px;
-    right: 50%;
-    transform: translateX(50%);
-  }
   body[data-page="home"] .home-hero.lake-ready .home-hero-inner {
     padding-top: 55px;
   }
@@ -179,13 +145,6 @@ body:has(#lake-view[open]) {
       0 1px 4px #04150e,
       0 2px 8px black;
   }
-  .lake-actions {
-    right: 54%;
-  }
-  .lake-actions button {
-    padding: 6px;
-    font-size: 12px;
-  }
   .home-hero.lake-ready .tower-door {
     top: 7%;
     right: 4%;
@@ -203,95 +162,424 @@ body:has(#lake-view[open]) {
     object-fit: cover;
   }
 }
-.railway,
+.header-inner .light-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 6px;
+  min-height: 36px;
+  min-width: 73px;
+  color: #f6d58f;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font:
+    15px Georgia,
+    serif;
+}
+.header-inner .light-switch span:first-child {
+  font-size: 20px;
+}
+.header-inner .light-switch:hover {
+  color: #fff7cb;
+}
+@media (max-width: 1180px) {
+  .header-inner .light-switch {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 0;
+    border: 1px solid #bd9454;
+    border-radius: 50%;
+    background: #132720;
+  }
+  .light-switch span:last-child {
+    display: none;
+  }
+}
+@media (max-width: 520px) {
+  .header-inner .light-switch {
+    min-width: 32px;
+    min-height: 32px;
+  }
+  body[data-page="home"] .header-inner .header-cta {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 400px) {
+  body[data-page="home"] .header-inner .header-cta svg {
+    display: none;
+  }
+  body[data-page="home"] .header-inner {
+    padding-inline: 6px;
+    gap: 4px;
+  }
+}
+@media (max-width: 350px) {
+  body[data-page="home"] .header-inner .brand-crest {
+    display: none;
+  }
+  body[data-page="home"] .header-inner .header-cta {
+    font-size: 11px;
+    min-width: 0;
+    padding-inline: 4px;
+  }
+}
+@media (min-width: 941px) and (max-width: 1220px) {
+  body[data-page="home"] .header-inner {
+    gap: 9px;
+    padding-inline: 10px;
+  }
+  body[data-page="home"] .header-inner .main-nav {
+    gap: clamp(10px, 1.35vw, 17px);
+  }
+  body[data-page="home"] .header-inner .brand {
+    font-size: 23px;
+    gap: 4px;
+  }
+}
+/* Keep controls close to the things they open. */
+.room .room-mast {
+  padding: 26px 14px 18px;
+}
+.room .room-mast h1 {
+  font-size: clamp(32px, 4vw, 53px);
+  margin: 3px auto 6px;
+}
+.room .room-wrap {
+  margin: 0 auto 24px;
+}
 .room-illustration {
   position: relative;
-  border: 1px solid #c79749;
-  box-shadow: 0 4px 16px #0006;
+  isolation: isolate;
   overflow: hidden;
-  border-radius: 6px;
-  background: #061911;
+  border: 1px solid #c89755;
+  border-radius: 5px;
+  width: 100%;
+  aspect-ratio: 2/1;
+  min-height: 400px;
+  background: #0e100e url("../assets/img/common-room.webp") center/cover;
+  box-shadow: 0 14px 40px #0008;
 }
-.railway {
-  margin: 0 auto 18px;
-  max-width: 880px;
+.room-illustration > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-.railway canvas {
-  touch-action: pan-y;
-  cursor: grab;
-}
-.railway canvas:active {
-  cursor: grabbing;
-}
-.railway figcaption {
-  padding: 9px 20px;
-  gap: 20px;
-  font:
-    600 18px/1.2 Georgia,
-    serif;
-  color: #ffda91;
-}
-.railway #rail-progress {
-  accent-color: #f8c26d;
-  flex: 1;
-  min-width: 60px;
-  cursor: pointer;
-  padding: 0;
-  height: 26px;
-}
-.railway button {
-  min-width: 107px;
-}
-.room-illustration {
-  margin: 0 auto 22px;
-  max-width: 1030px;
-  display: block;
-}
-.room-illustration :is(a, button) {
+.room-controls button {
   position: absolute;
   left: var(--x);
   top: var(--y);
   transform: translate(-50%, -50%);
-  border-radius: 22px;
-  background: #140d08d9;
+  padding: 8px 14px;
+  min-height: 36px;
+  white-space: nowrap;
+  border-radius: 4px;
+  border: 1px solid #d6a760aa;
+  background: #130e08db;
   backdrop-filter: blur(6px);
+  font:
+    16px/1.1 Georgia,
+    serif;
+  color: #ffe2a9;
+  box-shadow: 0 3px 12px #10090580;
 }
-.room-illustration :is(a, button)::before {
-  content: "✦";
-  color: #ffcd6e;
-  margin-right: 6px;
+.room-controls button:is(:focus-visible, :hover) {
+  color: #fff6e4;
+  border-color: #ffd38a;
+  background: #4b1821;
 }
-.room-card[tabindex] {
-  scroll-margin-top: 110px;
+.room-controls #hearth {
+  top: 25%;
 }
-.room-card[tabindex]:is(:target, :focus) {
-  outline: 2px solid #ffd780;
-  outline-offset: 2px;
+#entry-picker {
+  max-width: 400px;
+  margin-inline: auto;
 }
-@media (max-width: 660px) {
-  .railway figcaption {
-    padding: 8px 12px;
-    gap: 5px 12px;
-    flex-wrap: wrap;
-    font-size: 16px;
+html:has(#room-desk[open]) {
+  overflow: hidden;
+}
+#room-desk {
+  position: fixed;
+  inset: auto;
+  max-height: none;
+  max-width: none;
+  margin: 0;
+  border: none;
+  padding: clamp(7px, 1.5vw, 18px);
+  overflow: hidden;
+  background: #0c070750;
+  backdrop-filter: blur(3px);
+  color: #382113;
+}
+#room-desk[open] {
+  display: grid;
+  place-items: center;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+#room-desk::backdrop {
+  background: transparent;
+}
+.room-sheet {
+  position: relative;
+  max-height: 100%;
+  width: min(100%, 530px);
+  min-height: 0;
+  display: flex;
+  background:
+    linear-gradient(105deg, #f7e7c844, #fceac18a),
+    url("../assets/img/letter-stock.webp") center/cover;
+  border: 1px solid #bf9051;
+  outline: 1px solid #96653199;
+  outline-offset: -7px;
+  border-radius: 5px;
+  box-shadow:
+    0 12px 38px #090303aa,
+    inset 0 0 22px #7e431c66;
+}
+.sheet-content {
+  overflow: auto;
+  overscroll-behavior: contain;
+  width: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: #9b6a37 transparent;
+}
+.sheet-close {
+  position: absolute;
+  right: 13px;
+  top: 12px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: #ffe3a5;
+  font:
+    24px/1 Georgia,
+    serif;
+  border-radius: 50%;
+  border: 1px solid #c3904d;
+  background: radial-gradient(#8a3331, #53131c);
+  box-shadow:
+    0 2px 5px #4b26064d,
+    inset 0 0 0 3px #621522;
+}
+.sheet-close:hover {
+  filter: brightness(1.2);
+}
+#room-desk .room-card {
+  background: none;
+  color: #382113;
+  box-shadow: none;
+  border: none;
+  padding: 22px clamp(20px, 3vw, 34px) 24px;
+}
+#room-desk .room-heading {
+  margin: 0 0 12px;
+  border-color: #96663e88;
+  padding: 0 38px 12px 0;
+}
+#room-desk .room-heading h2 {
+  font:
+    600 clamp(22px, 2.2vw, 31px)/1.15 Georgia,
+    serif;
+  color: #381a10;
+}
+#room-desk :is(h3, p, small, .room-heading span, .small-cap, dd, .ink-link, label) {
+  color: #573216;
+}
+#room-desk .room-card h3 {
+  font-size: 21px;
+}
+#room-desk .room-card p {
+  font:
+    16px/1.35 Georgia,
+    serif;
+  margin: 7px 0;
+}
+#room-desk .ink-link:hover {
+  color: #781927;
+}
+#room-desk .trim {
+  padding: 8px 13px;
+  min-height: 36px;
+  font-size: 15px;
+}
+#room-desk .room-actions {
+  margin: 11px 0;
+  gap: 7px 12px;
+}
+#room-desk :focus-visible {
+  outline-color: #702032;
+}
+#room-dates {
+  gap: 0;
+  margin: 10px 0 16px;
+  color: #412312;
+}
+#room-dates :is(dt, dd) {
+  padding: 10px 0;
+  border-bottom: 1px solid #99683277;
+}
+#room-dates dd {
+  font-weight: bold;
+}
+#room-desk .notices h3 {
+  margin-top: 16px;
+}
+#team-roll {
+  margin: 12px 0;
+}
+#team-roll button {
+  background: #fff3d43b;
+  color: #32190e;
+  padding: 10px 13px;
+}
+#team-roll button:is(:hover, [aria-pressed="true"]) {
+  color: #fff1ca;
+  background: linear-gradient(100deg, #641827, #48131b);
+}
+#team-roll button:is(:hover, [aria-pressed="true"]) small {
+  color: #ffe5ad;
+}
+#team-roll button small::after {
+  content: "  →";
+}
+#room-desk[data-panel="pass"] .room-sheet {
+  width: min(100%, 590px);
+}
+#room-desk .pass-frame {
+  max-width: min(100%, 56vh);
+  margin: auto;
+}
+#room-desk .ticket-area .room-actions {
+  justify-content: center;
+}
+#return-to-team {
+  float: right;
+  font-size: 14px;
+  margin-left: 12px;
+}
+#room-desk #pass-help {
+  font-size: 14px;
+}
+#room-desk :is(input:not([type="file"]), textarea) {
+  background: #fff7dc7a;
+  border-color: #986c3c;
+  color: #2c140c;
+  padding: 7px 10px;
+  font:
+    16px/1.3 Georgia,
+    serif;
+}
+#room-desk label {
+  margin-bottom: 9px;
+  font:
+    600 15px Georgia,
+    serif;
+}
+#room-desk ::placeholder {
+  color: #785c40;
+}
+#room-desk[data-panel="window"] .room-sheet {
+  width: min(100%, 870px, calc(2 * var(--viewport-height, 50vh)));
+  background: #07140f;
+  color: #f8e7b7;
+  outline: 1px solid #e7b35d7a;
+  outline-offset: -5px;
+}
+#window {
+  text-align: center;
+}
+#window-title {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+#window canvas {
+  display: block;
+  width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+}
+@media (max-width: 800px) {
+  .room .room-wrap {
+    max-width: none;
   }
-  .railway figcaption span {
-    width: 100%;
-    text-align: center;
-  }
-  .railway canvas {
-    aspect-ratio: 1.53;
-    object-fit: cover;
-  }
-  .room-illustration :is(a, button) {
-    font-size: 13px;
-    padding: 6px 8px;
-    min-height: 33px;
-  }
-  .room-illustration :is(a, button)::before {
-    display: none;
+  .room .room-mast {
+    padding: 17px 10px 13px;
   }
   .room-illustration {
-    margin-bottom: 16px;
+    aspect-ratio: auto;
+    height: clamp(405px, 55svh, 510px);
+  }
+  .room-controls button {
+    padding: 8px 10px;
+    font-size: 15px;
+    min-height: 40px;
+  }
+  .room-controls [data-panel="window"] {
+    left: 16%;
+    top: 17%;
+  }
+  .room-controls [data-panel="notices"] {
+    left: 83%;
+    top: 17%;
+  }
+  .room-controls [data-panel="team"] {
+    left: 22%;
+    top: 53%;
+  }
+  .room-controls [data-panel="journal"] {
+    left: 76%;
+  }
+  .room-controls [data-panel="pass"] {
+    left: 22%;
+  }
+  .room-controls #hearth {
+    left: 56%;
+    top: 31%;
+  }
+  #room-desk .room-card {
+    padding: 18px 18px 20px;
+  }
+  #room-desk .room-heading {
+    padding-right: 40px;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  #room-desk .room-heading span {
+    max-width: 100%;
+    font-size: 10px;
+  }
+  #room-desk .room-card p {
+    font-size: 15px;
+  }
+  #room-desk .room-actions {
+    gap: 6px;
+  }
+  #room-desk .room-actions :is(.trim, .btn-primary) {
+    padding: 7px 10px;
+    font-size: 14px;
+  }
+  #room-desk #room-dates {
+    column-gap: 8px;
+    font-size: 15px;
+  }
+  #room-desk .pass-frame {
+    max-width: 420px;
+  }
+  #window canvas {
+    height: min(var(--viewport-height), clamp(265px, 45svh, 390px));
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  .room-illustration {
+    min-height: 300px;
   }
 }
