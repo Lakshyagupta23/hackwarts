@@ -1129,9 +1129,10 @@ window.HWArtifacts = async function ({
   function openMap() {
     preparePaper();
     const nav = actions(
-      '<button type="button" data-replay>Replay</button><a href="event.html#tracks">Houses</a><a href="event.html#journey">Timeline →</a><a href="event.html#prizes">Prize Vault</a>',
+      '<button type="button" data-replay>Replay</button><a href="register.html">Registration</a><a href="event.html#tracks">Houses</a><a href="event.html#journey">Timeline →</a><a href="event.html#prizes">Prize Vault</a>',
     );
 
+    nav.setAttribute("aria-label", "Map destinations");
     play(mapScene, Infinity, "Marauder’s Map — follow the footprints to Hackwarts", nav, 8);
     const scene = $(".artifact-film[open] > div");
     if (!scene) return;
@@ -1147,7 +1148,7 @@ window.HWArtifacts = async function ({
       const a = document.createElement("a");
       a.href = url;
       a.title = title;
-      a.setAttribute("aria-label", title);
+      a.setAttribute("aria-label", title + " · " + nav.querySelector('[href="' + url + '"]').textContent.replace(" →", ""));
       a.style.left = (x / W) * 100 + "%";
       a.style.top = (y / H) * 100 + "%";
       pins.append(a);

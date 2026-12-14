@@ -124,7 +124,7 @@ window.HWPages.academy = function (scope) {
       summary.dataset.house = track.house;
       summary.querySelector("img").src = "assets/img/banner-" + track.id + ".webp";
       summary.querySelector("strong").textContent = "Selected track · " + track.name;
-      summary.querySelector("p").textContent = "Project idea: " + track.example;
+      summary.querySelector("p").textContent = "Example project · " + track.example;
     }
     options.addEventListener("change", confirmTrack);
     confirmTrack();
@@ -137,22 +137,7 @@ window.HWPages.academy = function (scope) {
     // Dates without a published time mark a calendar day in IST. Do not infer
     // the judging or announcement time from the end of the build round.
     function markPhase() {
-      const now = Date.now();
-      const start = Date.parse(C.REG_START);
-      const deadline = Date.parse(C.REG_DEADLINE);
-      const results = Date.parse(C.ROUND1_RESULT_DAY);
-      const final = Date.parse(C.EVENT_START);
-      let index = -1,
-        label = "";
-      if (now >= Date.parse(C.WINNERS_AT)) [index, label] = [5, "Results"];
-      else if (now >= Date.parse(C.JUDGING_START)) [index, label] = [4, "Judging"];
-      else if (now >= Date.parse(C.EVENT_END)) [index, label] = [C.JUDGING_START ? 4 : -1, "Up next"];
-      else if (now >= final) [index, label] = [3, "Underway"];
-      else if (now >= results + 86400000) [index, label] = [3, "Up next"];
-      else if (now >= results) [index, label] = [2, "Today"];
-      else if (now >= deadline) [index, label] = [1, "Closed"];
-      else if (now >= start) [index, label] = [0, "Open now"];
-      else if (now < start) [index, label] = [0, "Up next"];
+      const { milestone: index, label } = C.schedule();
       if (!nodes[index] && !stamp.isConnected) return;
       if (stamp.parentElement === nodes[index]?.lastElementChild && stamp.textContent === label) return;
       stamp.remove();

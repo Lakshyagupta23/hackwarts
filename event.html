@@ -9,17 +9,24 @@
   <link rel="stylesheet" href="css/style.css?v=quiet1">
   <link rel="icon" href="assets/img/masthead-crest.webp">
   <meta name="theme-color" content="#071c17">
+  <link rel="canonical" href="https://hackwarts-cyan.vercel.app/event.html">
+  <meta property="og:url" content="https://hackwarts-cyan.vercel.app/event.html">
+  <meta property="og:site_name" content="Hackwarts">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Hackwarts — Event Details | The Goblet of Fire">
   <meta property="og:description" content="Official Event Details for Hackwarts, a 24-hour magical college hackathon by HackSphere at IPEC, Ghaziabad.">
-  <meta property="og:image" content="https://hackwarts-cyan.vercel.app/assets/img/hackwarts-map-scene.webp">
+  <meta property="og:image" content="https://hackwarts-cyan.vercel.app/assets/img/tournament-hall.webp">
+  <meta property="og:image:alt" content="The hall for the Hackwarts final">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/academy.css?v=quiet1">
   <link rel="stylesheet" href="css/nightfall.css?v=ticket1">
 </head>
 <body data-page="event">
   <script src="js/nightfall.js?v=ticket1"></script>
-  <div id="site-header"></div>
+  <div id="site-header"><noscript>
+    <nav class="basic-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="about.html">About</a><a href="event.html">Event Details</a><a href="privacy.html">Privacy</a></nav>
+    <p class="basic-help">Enable JavaScript for the registration preview, Common Room and interactive features.</p>
+  </noscript></div>
   <main id="main">
 
     <!-- 1. HERO -->
@@ -41,7 +48,7 @@
             <p class="eyebrow">THE HACKWARTS COLLEGE HACKATHON</p>
             <h1 class="illustrated-title"><img src="assets/img/tournament-lettering.webp" width="332" height="126" alt="The Goblet of Fire"></h1>
             <img class="title-ribbon" src="assets/img/event-ribbon.webp" width="299" height="37" alt="Event Details">
-            <p class="hero-tagline">A 24-hour magical hackathon where your ideas are chosen, tested, and brought to life.</p>
+            <p class="hero-tagline">Pitch your idea online. Shortlisted teams build and demo it in 24 hours at IPEC.</p>
           </div>
 
           <div class="hero-center">
@@ -54,46 +61,16 @@
 
           <div class="hero-right">
             <div class="countdown-frame">
-              <p class="cd-label">THE TRIAL BEGINS IN</p>
+              <p class="cd-label"><span id="countdown-heading">The final begins in</span></p>
               <div data-countdown></div>
-              <p class="cd-meta">Final Round: <span data-event-label="final">13–14 Feb 2027</span> (Tentative) • IST</p>
+              <p class="cd-meta"><span data-event-label="final">13–14 Feb 2027</span> (Tentative) • IST</p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. REGISTRATION FLOW STRIP -->
-
-    <section class="wrap" aria-label="Registration flow">
-      <div class="parchment-strip flow-strip">
-        <div class="flow-lead">YOUR REGISTRATION <br>ENTERS THE GOBLET</div>
-        <div class="flow-steps">
-          <div class="flow-step">
-            <img class="flow-art" width="80" height="80" src="assets/img/step-quill.webp" alt="">
-            <span>Submit Your Registration</span>
-          </div>
-          <span class="flow-arrow" aria-hidden="true">→</span>
-          <div class="flow-step">
-            <img class="flow-art" width="80" height="80" src="assets/img/step-envelope.webp" alt="">
-            <span>Your Entry is Sealed</span>
-          </div>
-          <span class="flow-arrow" aria-hidden="true">→</span>
-          <div class="flow-step">
-            <img class="flow-art" width="80" height="80" src="assets/img/step-chalice.webp" alt="">
-            <span>It is Delivered to the Goblet</span>
-          </div>
-          <span class="flow-arrow" aria-hidden="true">→</span>
-          <div class="flow-step">
-            <img class="flow-art" width="80" height="80" src="assets/img/step-towers.webp" alt="">
-            <span>Your Entry Awaits Shortlisting</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-
-    <!-- 3. EVENT INFORMATION (5 CARDS + FLANKING BRAZIERS) -->
+    <!-- EVENT INFORMATION (5 CARDS + FLANKING BRAZIERS) -->
     <section class="wrap" id="info" aria-labelledby="info-heading">
       <div class="sec-head">
         <div class="sec-head-row">
@@ -150,7 +127,7 @@
           <h2 id="journey-heading" class="sec-title">The Hackwarts Journey</h2>
           <span class="sec-diamond" aria-hidden="true">✦</span>
         </div>
-        <p class="sec-sub">A 24-HOUR QUEST OF IDEAS, BUILDING, AND INNOVATION</p>
+        <p class="sec-sub">Tentative schedule · All times in IST</p>
       </div>
 
       <div class="parchment-strip journey-wrap">
@@ -159,15 +136,15 @@
         <div class="journey-nodes" role="list" aria-label="Tentative milestones in Indian Standard Time">
           <div class="j-node" role="listitem">
             <div class="j-icon"><i data-ico="scroll"></i></div>
-            <div><h4>Registrations Open</h4><p><span data-event-label="opening">18 Dec 2026</span> (Tentative)</p></div>
+            <div><h4>Registrations Open</h4><p><span data-event-label="opening">18 Dec 2026</span></p></div>
           </div>
           <div class="j-node" role="listitem">
             <div class="j-icon"><i data-ico="glass"></i></div>
-            <div><h4>Registrations Close</h4><p><span data-event-label="deadline">30 Jan 2027</span> (Tentative)</p></div>
+            <div><h4>Registrations Close</h4><p><span data-event-label="deadline">30 Jan 2027</span></p></div>
           </div>
           <div class="j-node" role="listitem">
             <div class="j-icon"><i data-ico="map"></i></div>
-            <div><h4>Final Briefing (Online)</h4><p>Round 1 Results: <span data-event-label="results">7 Feb 2027</span></p></div>
+            <div><h4>Round 1 Results</h4><p><span data-event-label="results">7 Feb 2027</span></p></div>
           </div>
           <div class="j-node" role="listitem">
             <div class="j-icon"><i data-ico="spark"></i></div>
@@ -175,11 +152,11 @@
           </div>
           <div class="j-node" role="listitem">
             <div class="j-icon"><i data-ico="award"></i></div>
-            <div><h4>Judging &amp; Showcase</h4><p><span data-event-label="judging">14 Feb 2027</span> (Evening • TBD)</p></div>
+            <div><h4>Judging &amp; Showcase</h4><p><span data-event-label="judging">To be announced</span></p></div>
           </div>
           <div class="j-node" role="listitem">
             <div class="j-icon"><i data-ico="trophy"></i></div>
-            <div><h4>Winners Announcement</h4><p><span data-event-label="winners">14 Feb 2027</span> (Night • TBD)</p></div>
+            <div><h4>Winners Announcement</h4><p><span data-event-label="winners">To be announced</span></p></div>
           </div>
         </div>
       </div>
@@ -220,12 +197,7 @@
           
           <div class="vault-chest" data-art="treasureChest" data-img="assets/img/treasury.webp" data-alt="Glowing open treasure chest"></div>
           <div class="prize-pool-badge"><span data-event-label="prize">₹1.5 Lakh</span> prize pool + goodies</div>
-          <h4 class="award-label">Cash prizes</h4>
-          <ul class="prize-rows">
-            <li><i data-ico="trophy" class="ico-gold"></i><div><strong>Champion</strong><span>Prize amount to be announced</span></div></li>
-            <li><i data-ico="award" class="ico-gold"></i><div><strong>Runner Up</strong><span>Prize amount to be announced</span></div></li>
-            <li><i data-ico="star" class="ico-gold"></i><div><strong>People's Choice</strong><span>To be announced</span></div></li>
-          </ul>
+          <p class="prize-breakdown">The prize split for Champion, Runner-up and People’s Choice will be announced later.</p>
           <details id="extra-rewards">
             <summary>Track awards &amp; rewards</summary>
             <h4 class="award-label">Track awards</h4>
@@ -237,8 +209,8 @@
 
         <!-- Our Sponsors -->
         <article class="dark-panel" id="sponsors">
-          <div class="panel-head"><i data-ico="hands" class="ico-gold"></i><h3>Our Sponsors</h3></div>
-          <p class="sponsor-intro">Past HackSphere partners</p>
+          <div class="panel-head"><i data-ico="hands" class="ico-gold"></i><h3>Past Partners</h3></div>
+          <p class="sponsor-intro">Supporters of previous HackSphere events</p>
           <div class="sponsor-grid">
             <div class="sponsor-tile">
               <img class="sponsor-logo" src="assets/img/logo-smaaash.webp" width="360" height="152" alt="SMAAASH logo">
@@ -344,7 +316,7 @@
     <!-- 7. FINAL CTA -->
     <section class="final-cta">
       <div class="wrap">
-        <a class="btn-primary btn-lg" href="register.html"><i data-ico="quill"></i> Register for Hackwarts →</a>
+        <a class="btn-primary btn-lg" href="register.html"><i data-ico="quill"></i> Preview registration →</a>
       </div>
     </section>
 

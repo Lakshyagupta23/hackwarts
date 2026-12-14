@@ -169,7 +169,7 @@
       document.body.prepend(...doc.body.childNodes);
       document.title = doc.title;
       const metadata =
-        'meta[name="description"],meta[property^="og:"],meta[name^="twitter:"],meta[name="robots"]';
+        'link[rel="canonical"],meta[name="description"],meta[property^="og:"],meta[name^="twitter:"],meta[name="robots"]';
       document.head.querySelectorAll(metadata).forEach((tag) => tag.remove());
       document.head.append(...doc.head.querySelectorAll(metadata));
       mount();

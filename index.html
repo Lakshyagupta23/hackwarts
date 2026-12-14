@@ -9,10 +9,14 @@
   <link rel="stylesheet" href="css/style.css?v=quiet1">
   <link rel="icon" href="assets/img/masthead-crest.webp">
   <meta name="theme-color" content="#071c17">
+  <link rel="canonical" href="https://hackwarts-cyan.vercel.app/">
+  <meta property="og:url" content="https://hackwarts-cyan.vercel.app/">
+  <meta property="og:site_name" content="Hackwarts">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Hackwarts — Where Magic Meets Code | 24-Hour College Hackathon">
   <meta property="og:description" content="Hackwarts by HackSphere (IPEC Ghaziabad): a 24-hour Harry Potter-inspired college hackathon with a ₹1.5 Lakh prize pool.">
   <meta property="og:image" content="https://hackwarts-cyan.vercel.app/assets/img/hackwarts-map-scene.webp">
+  <meta property="og:image:alt" content="The Hackwarts map at dusk">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/academy.css?v=quiet1">
   <link rel="stylesheet" href="css/nightfall.css?v=ticket1">
@@ -20,7 +24,10 @@
 </head>
 <body data-page="home">
   <script src="js/nightfall.js?v=ticket1"></script>
-  <div id="site-header"></div>
+  <div id="site-header"><noscript>
+    <nav class="basic-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="about.html">About</a><a href="event.html">Event Details</a><a href="privacy.html">Privacy</a></nav>
+    <p class="basic-help">Enable JavaScript for the registration preview, Common Room and interactive features.</p>
+  </noscript></div>
   <main id="main">
 
     <!-- 1. CENTERED HOME HERO + MARAUDER'S MAP BASE -->
@@ -38,13 +45,14 @@
       <!-- Expanded Marauder's Map Horizon Base -->
       <div class="home-map-band" id="home-map-band">
         <div class="hero-actions">
-          <a class="btn-primary btn-lg-home" href="register.html"><i data-ico="quill"></i> Accept Your Invitation →</a>
+          <a class="btn-primary btn-lg-home" href="register.html"><i data-ico="quill"></i> Preview registration →</a>
           <a class="btn-secondary btn-emerald" id="explore-map" href="event.html#journey"><i data-ico="map"></i> Explore the Map</a>
         </div>
         <div class="wrap home-map-meta">
-          <div class="map-meta-item"><i data-ico="cal"></i><span><strong>24 Hours</strong></span></div>
-          <div class="map-meta-item"><i data-ico="people"></i><span><strong>For College Students</strong></span></div>
-          <div class="map-meta-item"><i data-ico="pin"></i><span><strong>On Campus</strong></span></div>
+          <div class="map-meta-item"><i data-ico="cal"></i><strong><span data-event-label="final">13–14 Feb 2027</span> (tentative)</strong></div>
+          <div class="map-meta-item"><i data-ico="pin"></i><strong>IPEC, Ghaziabad</strong></div>
+          <div class="map-meta-item"><i data-ico="people"></i><strong>Teams of <span data-event-label="team">3–5</span></strong></div>
+          <div class="map-meta-item"><strong>Free entry</strong></div>
         </div>
       </div>
     </section>

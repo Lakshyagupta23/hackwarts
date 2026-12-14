@@ -20,7 +20,7 @@ window.HW_CONFIG = {
   WINNERS_AT: null,
   REG_DEADLINE: "2027-01-30T23:59:00+05:30",
 
-  REG_OPEN: true, // false turns every Register button into "Registration closed"
+  REG_OPEN: true, // Emergency switch. False also disables local previews.
   TZ: "Asia/Kolkata",
 
   VENUE: "Inderprastha Engineering College (IPEC)",
@@ -75,7 +75,27 @@ window.HW_CONFIG = {
   c.labels = {
     opening: date(c.REG_START), deadline: date(c.REG_DEADLINE), time,
     results: date(c.ROUND1_RESULT_DAY), final: dates, end,
-    judging: date(c.JUDGING_START || c.EVENT_END), winners: date(c.WINNERS_AT || c.EVENT_END),
+    judging: date(c.JUDGING_START), winners: date(c.WINNERS_AT),
     team: c.MIN_TEAM + "–" + c.MAX_TEAM, prize: c.PRIZE_POOL,
+  };
+  // All boundaries are instants in IST. The results notice covers a whole
+  // calendar day. The demo remains available outside the submission window.
+  const opens = Date.parse(c.REG_START), closes = Date.parse(c.REG_DEADLINE);
+  const results = Date.parse(c.ROUND1_RESULT_DAY);
+  const begins = Date.parse(c.EVENT_START), ends = Date.parse(c.EVENT_END);
+  const judging = Date.parse(c.JUDGING_START), winners = Date.parse(c.WINNERS_AT);
+  c.schedule = (now = Date.now()) => {
+    let phase = "unscheduled", milestone = -1, label = "";
+    if (now >= winners) [phase, milestone, label] = ["concluded", 5, "Results"];
+    else if (now >= judging) [phase, milestone, label] = ["judging", 4, "Judging"];
+    else if (now >= ends) [phase, milestone, label] = ["concluded", c.JUDGING_START ? 4 : -1, "Up next"];
+    else if (now >= begins) [phase, milestone, label] = ["live", 3, "Underway"];
+    else if (now >= results + 86400000) [phase, milestone, label] = ["finals", 3, "Up next"];
+    else if (now >= results) [phase, milestone, label] = ["results", 2, "Today"];
+    else if (now >= closes) [phase, milestone, label] = ["closed", 1, "Closed"];
+    else if (now >= opens && now < closes)
+      [phase, milestone, label] = ["open", 0, !c.REG_OPEN ? "Paused" : c.API_URL ? "Open now" : "Preview only"];
+    else if (now < opens) [phase, milestone, label] = ["upcoming", 0, "Up next"];
+    return { phase, milestone, label, available: c.REG_OPEN && (!c.API_URL || phase === "open") };
   };
 })();

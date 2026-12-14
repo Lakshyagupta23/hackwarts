@@ -9,10 +9,14 @@
   <link rel="stylesheet" href="css/style.css?v=quiet1">
   <link rel="icon" href="assets/img/masthead-crest.webp">
   <meta name="theme-color" content="#071c17">
+  <link rel="canonical" href="https://hackwarts-cyan.vercel.app/dashboard.html">
+  <meta property="og:url" content="https://hackwarts-cyan.vercel.app/dashboard.html">
+  <meta property="og:site_name" content="Hackwarts">
   <meta property="og:type" content="website">
   <meta property="og:title" content="The Common Room — Hackwarts">
   <meta property="og:description" content="View your Hackwarts demo pass, team, project draft and key event dates.">
-  <meta property="og:image" content="https://hackwarts-cyan.vercel.app/assets/img/hackwarts-map-scene.webp">
+  <meta property="og:image" content="https://hackwarts-cyan.vercel.app/assets/img/common-room.webp">
+  <meta property="og:image:alt" content="The Hackwarts Common Room">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/academy.css?v=quiet1">
   <link rel="stylesheet" href="css/nightfall.css?v=ticket1">
@@ -20,13 +24,17 @@
 </head>
 <body data-page="room">
   <script src="js/nightfall.js?v=ticket1"></script>
-  <div id="site-header"></div>
+  <div id="site-header"><noscript>
+    <nav class="basic-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="about.html">About</a><a href="event.html">Event Details</a><a href="privacy.html">Privacy</a></nav>
+    <p class="basic-help">Enable JavaScript for the registration preview, Common Room and interactive features.</p>
+  </noscript></div>
   <main id="main" class="room">
     <header class="room-mast">
       <p class="small-cap">Hackwarts • Participant dashboard</p>
       <h1>The Common Room</h1>
       <p id="room-status" role="status"></p>
-      <a class="ink-link" id="room-register" href="register.html">Create a demo registration →</a>
+      <a class="ink-link" id="room-register" href="register.html">Preview registration →</a>
+      <button id="room-next" type="button" class="ink-link" aria-haspopup="dialog" aria-controls="room-desk" hidden>View team pass →</button>
     </header>
     <div class="room-wrap">
       <label id="entry-picker" hidden>Saved demo team <select id="entry-list"></select></label>
@@ -54,6 +62,7 @@
                   <canvas id="student-pass" width="1320" height="720" role="img" aria-describedby="pass-help"></canvas>
                 </div>
                 <button type="button" id="return-to-team" class="ink-link">← Team roll</button>
+                <p id="pass-summary"></p>
                 <p id="pass-help">The QR contains a demo reference only. Photos stay in this tab.</p>
                 <div class="room-actions">
                   <button class="btn-primary" id="download-pass">Download pass</button>

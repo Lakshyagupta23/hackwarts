@@ -36,9 +36,8 @@ window.HWPages.main = function (scope) {
   $$("[data-event-label]").forEach(function (el) {
     el.textContent = C.labels[el.dataset.eventLabel];
   });
-  var ctaHtml = C.REG_OPEN
-    ? '<a class="btn-primary header-cta" href="register.html">' + window.hwIco("quill") + (C.API_URL ? " Register Now" : " Try Demo") + "</a>"
-    : '<span class="btn-primary header-cta" aria-disabled="true">Registration Closed</span>';
+  var ctaHtml = '<a class="btn-primary header-cta" href="register.html">' + window.hwIco("quill") +
+    '<span class="cta-label"></span></a>';
 
   var headerEl = $("#site-header");
   if (headerEl) {
@@ -106,16 +105,43 @@ window.HWPages.main = function (scope) {
     if (el.tagName === "A") el.href = "mailto:" + C.EMAIL;
   });
 
-  if (!C.REG_OPEN) {
-    $$("main a.btn-primary[href='register.html'], .home-map-band a[href='register.html']").forEach(function (link) {
-      link.setAttribute("aria-disabled", "true");
-      link.removeAttribute("href");
-      link.lastChild.textContent = " Registration Closed";
+  // Keep the demo available before the proposed opening. A configured live
+  // endpoint must also be inside the entry window at the instant of submit.
+  var regLinks = $$(".header-cta, main a.btn-primary[href='register.html']");
+  var lastAvailability;
+  function updateAvailability() {
+    var state = C.schedule();
+    var availability = state.phase + '/' + state.available + '/' + Boolean(C.API_URL);
+    if (lastAvailability === availability) return;
+    lastAvailability = availability;
+    var caption = state.available ? (C.API_URL ? "Register now" : "Preview registration")
+      : state.phase === "upcoming" && C.REG_OPEN ? "Opens " + C.labels.opening : "Registration closed";
+    regLinks.forEach(function (link) {
+      if (state.available) {
+        link.href = "register.html";
+        link.removeAttribute("aria-disabled");
+      } else {
+        link.removeAttribute("href");
+        link.setAttribute("aria-disabled", "true");
+      }
+      var label = $(".cta-label", link);
+      if (label) {
+        label.textContent = caption;
+        link.setAttribute("aria-label", caption);
+      } else link.lastChild.textContent = " " + caption + (state.available ? " →" : "");
     });
-  } else if (!C.API_URL) {
-    var demoLink = $(".home-map-band a[href='register.html'], main a.btn-primary[href='register.html']");
-    if (demoLink) demoLink.lastChild.textContent = " Preview Registration →";
+    if ($("#reg-form-wrap")) {
+      $("#reg-form-wrap").hidden = $(".progress-chips").hidden = !state.available;
+      $("#reg-unavailable").hidden = state.available;
+      $("#reg-unavailable").textContent = state.available ? "" : caption + ". See Event Details for the schedule.";
+    }
   }
+  updateAvailability();
+  if (C.API_URL) {
+    var availabilityTimer = setInterval(updateAvailability, 15000);
+    scope.disposeWith(function () { clearInterval(availabilityTimer); });
+  }
+  scope.listen(document, "visibilitychange", updateAvailability);
 
   // The About page already includes the expanded Owl Post directory.
   if (page === "about") $(".owl-post-sheet").remove();
@@ -204,24 +230,27 @@ window.HWPages.main = function (scope) {
   var cdContainers = $$("[data-countdown]");
   if (cdContainers.length) {
     var startMs = C.EVENT_START ? new Date(C.EVENT_START).getTime() : null;
-    var endMs = C.EVENT_END ? new Date(C.EVENT_END).getTime() : null;
+    var clockState;
 
     function updateCountdowns() {
       var now = Date.now();
       cdContainers.forEach(function (box) {
-        if (!startMs || isNaN(startMs)) {
-          box.innerHTML = '<p class="cd-meta" style="font-size:14px;color:var(--ivory);">Date to be announced</p>';
+        var phase = C.schedule(now).phase;
+        var terminal = !Number.isFinite(startMs) || now >= startMs;
+        if (terminal) {
+          if (clockState === phase) return;
+          clockState = phase;
+          $("#countdown-heading").textContent = "Campus final";
+          box.textContent = !Number.isFinite(startMs) ? "Date to be announced"
+            : phase === "concluded" ? "Final concluded" : phase === "judging" ? "Judging underway" : "Hackwarts is live!";
           box._cdReady = false;
           return;
         }
-        var diff = startMs - now;
-        if (diff <= 0) {
-          var msg = (endMs && now > endMs) ? "Event concluded" : "Hackwarts is live!";
-          box.innerHTML = '<p style="font-family:var(--font-head);font-size:20px;color:var(--gold-highlight);margin:8px 0;">' + msg + '</p>';
-          box._cdReady = false;
-          return;
+        if (clockState !== "counting") {
+          $("#countdown-heading").textContent = "The final begins in";
+          clockState = "counting";
         }
-        var sec = Math.floor(diff / 1000);
+        var sec = Math.ceil((startMs - now) / 1000);
         var vals = [
           Math.floor(sec / 86400),
           Math.floor((sec % 86400) / 3600),
@@ -246,7 +275,7 @@ window.HWPages.main = function (scope) {
           var str = pad(v);
           if (box._cdPrev[idx] !== str && box._cdNums[idx]) {
             box._cdNums[idx].textContent = str;
-            if (box._cdPrev[idx] !== undefined && box._cdBoxes[idx] && !reduced) {
+            if (box._cdPrev[idx] !== undefined && box._cdBoxes[idx] && fxOn && !reduced) {
               var b = box._cdBoxes[idx];
               b.classList.remove("cd-tick");
               void b.offsetWidth;
@@ -355,7 +384,10 @@ window.HWPages.main = function (scope) {
   /* ---------- 11. Registration: Sealed Envelope + 3-Step Form ---------- */
   var regForm = $("#reg-form");
   if (regForm) {
-    if (C.API_URL) $("#demo-review").hidden = true;
+    if (C.API_URL) {
+      $("#demo-review").hidden = true;
+      $("#consent-copy").textContent = "I confirm the details are accurate and agree to the Hackwarts rules and code of conduct.";
+    }
     if (C.API_URL || !C.REG_OPEN) $(".reg-preview-note").hidden = true;
     var formWrap = $("#reg-form-wrap");
     var steps = $$(".reg-step", regForm);
@@ -363,15 +395,10 @@ window.HWPages.main = function (scope) {
     var errBox = $("#reg-errors");
     var subBtn = $("#reg-submit");
     var cur = 0;
+    var submitLabel = C.API_URL ? "Submit entry to the Goblet" : "Save demo entry";
+    subBtn.lastChild.textContent = " " + submitLabel;
 
-    if (!C.REG_OPEN) {
-      var progress = $(".progress-chips");
-      if (progress) progress.hidden = true;
-      if (formWrap) {
-        formWrap.hidden = false;
-        formWrap.innerHTML = '<h3>Registration Closed</h3><p>Entries are currently closed. Visit <a href="event.html" style="color:var(--burgundy);text-decoration:underline;">Event Details</a> or email ' + C.EMAIL + '.</p>';
-      }
-    } else {
+    if (C.REG_OPEN) {
       if (fxOn && !reduced) formWrap.classList.add("invitation-opening");
 
       // Populate Team Size (3-5 from config) & Tracks
@@ -425,7 +452,10 @@ window.HWPages.main = function (scope) {
           });
         });
       }
-      sizeSel.addEventListener("change", renderMembers);
+      sizeSel.addEventListener("change", function () {
+        renderMembers();
+        if (!errBox.hidden) updateErrors();
+      });
       renderMembers();
 
       function showStep(n, moveFocus) {
@@ -451,6 +481,22 @@ window.HWPages.main = function (scope) {
         el.removeAttribute("aria-invalid");
         el.removeAttribute("aria-describedby");
         el.setCustomValidity("");
+      }
+      function focusInvalid(input) {
+        input.focus({ preventScroll: true });
+        input.scrollIntoView({ block: "center", behavior: "instant" });
+      }
+      function updateErrors() {
+        var invalid = $$('[aria-invalid="true"]', steps[cur]);
+        errBox.hidden = !invalid.length;
+        if (!invalid.length) return;
+        var first = invalid[0];
+        var jump = document.createElement("button");
+        jump.type = "button";
+        jump.textContent = "Go to " + (first.labels[0]?.textContent.replace("*", "").trim() || "first error");
+        if (first === $("#r-consent")) jump.textContent = "Review consent";
+        jump.onclick = function () { focusInvalid(first); };
+        errBox.replaceChildren("Check " + invalid.length + (invalid.length === 1 ? " field. " : " fields. "), jump);
       }
       function validateStep(n, silent) {
         var bad = [];
@@ -478,10 +524,8 @@ window.HWPages.main = function (scope) {
           }
         });
         if (bad.length && !silent) {
-          errBox.hidden = false;
-          errBox.textContent = "Check " + bad.length + " field" + (bad.length > 1 ? "s" : "") + " before continuing.";
-          bad[0].focus({ preventScroll: true });
-          bad[0].scrollIntoView({ block: "center", behavior: "instant" });
+          updateErrors();
+          focusInvalid(bad[0]);
         }
         return !bad.length;
       }
@@ -590,7 +634,9 @@ window.HWPages.main = function (scope) {
         showStep(0, true);
       };
       regForm.addEventListener("input", function (ev) {
+        var hadError = ev.target.hasAttribute("aria-invalid");
         clearError(ev.target);
+        if (hadError) updateErrors();
         if (ev.target.name !== "consent") saveDraft();
       });
       regForm.addEventListener("change", function (ev) {
@@ -600,7 +646,8 @@ window.HWPages.main = function (scope) {
       showStep(restoreDraft(), false);
       regForm.addEventListener("submit", function (ev) {
         ev.preventDefault();
-        if (submitted || cur !== 2 || !validateStep(2)) return;
+        updateAvailability();
+        if (!C.schedule().available || submitted || cur !== 2 || !validateStep(2)) return;
         for (var index = 0; index < 2; index++) {
           if (!validateStep(index, true)) {
             showStep(index, true);
@@ -611,10 +658,8 @@ window.HWPages.main = function (scope) {
         submitted = true;
         discard.disabled = true;
         $$("[data-back]", regForm).forEach(function (button) { button.disabled = true; });
-        chips[2].removeAttribute("aria-current");
-        chips[3].setAttribute("aria-current", "step");
         subBtn.disabled = true;
-        subBtn.textContent = "Submitting Entry to the Goblet...";
+        subBtn.textContent = C.API_URL ? "Submitting entry…" : "Saving demo entry…";
         var payload = collectData();
         payload.clientToken = clientToken;
         function finish(res) {
@@ -627,16 +672,14 @@ window.HWPages.main = function (scope) {
           submitted = false;
           discard.disabled = false;
           $$("[data-back]", regForm).forEach(function (button) { button.disabled = false; });
-          chips[3].removeAttribute("aria-current");
-          chips[2].setAttribute("aria-current", "step");
           subBtn.disabled = false;
-          subBtn.textContent = "Submit Entry to the Goblet";
+          subBtn.textContent = submitLabel;
           if (errBox) {
             errBox.hidden = false;
             errBox.textContent = "Submission failed (" + (err && err.message ? err.message : "network error") + "). Please try again or email " + C.EMAIL + ".";
           }
         }
-        if (C.API_URL && window.fetch) {
+        if (C.API_URL) {
           fetch(C.API_URL, {
             method: "POST",
             headers: { "Content-Type": "application/json" },

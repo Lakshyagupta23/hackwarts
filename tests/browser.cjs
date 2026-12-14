@@ -1,4 +1,5 @@
 // Run with Playwright installed. All requests are served from the local site files.
+require("./schedule.cjs");
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 const path = require("node:path");
@@ -7,6 +8,7 @@ const site = path.resolve(process.argv[2] || ".");
 const origin = "https://hackwarts.test";
 const routes = ["index", "about", "register", "event", "dashboard", "privacy", "404"];
 const issues = [];
+const publicUrl = (file) => "https://hackwarts-cyan.vercel.app/" + (file === "index" ? "" : file + ".html");
 const local = (url) => path.join(site, url.pathname === "/" ? "index.html" : url.pathname);
 const captures = process.env.HW_SCREENSHOTS;
 async function check(browser, width) {
@@ -160,11 +162,10 @@ async function check(browser, width) {
       assert(fetched(castle + ".avif") && !fetched(castle + ".webp"));
       const hero = "/assets/img/" + (mobile ? "hackwarts-map-mobile" : "academy-at-dusk");
       assert(fetched(hero + ".avif") && !fetched(hero + ".webp"));
-      console.log(
-        width,
-        "home local bytes",
-        [...requests].reduce((n, s) => n + fs.statSync(path.join(site, s)).size, 0),
-      );
+      // Local asset bytes before any scroll or interaction, excluding the optional film.
+      const bytes = [...requests].reduce((n, s) => n + fs.statSync(path.join(site, s)).size, 0);
+      console.log(width, "home local bytes", bytes);
+      assert(bytes < (mobile ? 1050000 : 1250000), "Home exceeded its initial asset budget");
       // The castle and moon are scenery. Only the header toggles day and night.
       const landscape = tab.locator(".home-hero");
       const box = await landscape.boundingBox();
@@ -183,7 +184,10 @@ async function check(browser, width) {
       assert.equal(await light.getAttribute("title"), "Lumos");
       await tab.click("#explore-map");
       await tab.waitForSelector(".map-pins");
+      assert.deepEqual(await tab.locator(".artifact-actions a").evaluateAll(links => links.map(a => a.href).sort()),
+        await tab.locator(".map-pins a:not(.map-caption)").evaluateAll(links => links.map(a => a.href).sort()));
       await tab.keyboard.press("Escape");
+      assert(await tab.evaluate(() => document.activeElement.id === "explore-map"));
     }
     assert.equal(await tab.locator("#nightfall").count(), 0, "Intro repeated on " + file);
     assert.equal(await tab.locator("footer .replay-intro").count(), 1, "Missing replay on " + file);
@@ -200,6 +204,7 @@ async function check(browser, width) {
       await tab.waitForSelector(".scene-ready");
       await tab.click('[data-panel="pass"]');
       await tab.waitForSelector("#student-pass[aria-label]");
+      assert.match(await tab.innerText("#pass-summary"), /Midnight Makers/);
       await tab.keyboard.press("Escape");
       const fire = tab.locator("#hearth");
       await fire.click();
@@ -215,6 +220,26 @@ async function check(browser, width) {
       await egg.click();
       assert.equal(await egg.getAttribute("aria-expanded"), "true");
       await egg.click();
+      await tab.locator("#open-rules-modal").press("Enter");
+      await tab.waitForSelector("#rules-modal[open]");
+      await tab.keyboard.press("ArrowRight");
+      assert.match(await tab.innerText("#rules-modal .page-controls"), /Pages 3–4/);
+      await tab.keyboard.press("Escape");
+      assert(await tab.evaluate(() => document.activeElement.id === "open-rules-modal"));
+      const stages = await tab.evaluate(() => {
+        const now = Date.now;
+        try {
+          return ["EVENT_START", "EVENT_END"].map(key => {
+            Date.now = () => Date.parse(HW_CONFIG[key]);
+            document.dispatchEvent(new Event("visibilitychange"));
+            return document.querySelector("[data-countdown]").textContent;
+          });
+        } finally {
+          Date.now = now;
+          document.dispatchEvent(new Event("visibilitychange"));
+        }
+      });
+      assert.deepEqual(stages, ["Hackwarts is live!", "Final concluded"]);
     }
     assert(![...requests].some((x) => x.includes("/nightfall/")), "Intro reloaded on " + file);
     await tab.evaluate(() =>
@@ -243,9 +268,30 @@ async function check(browser, width) {
       h1: document.querySelectorAll("h1").length,
     }));
     assert.equal(info.h1, 1, file + " heading");
+    if (file !== "404") {
+      assert.equal(await tab.getAttribute('link[rel="canonical"]', "href"), publicUrl(file));
+      assert.equal(await tab.getAttribute('meta[property="og:url"]', "content"), publicUrl(file));
+      const image = new URL(await tab.getAttribute('meta[property="og:image"]', "content"));
+      assert(fs.existsSync(local(image)), "Missing share image for " + file);
+    }
     assert(info.overflow <= 1, file + " overflow " + info.overflow + " at " + width);
     links.set(file, info);
     await capture(file);
+    if (!mobile) {
+      for (const size of [320, 768, 1024, width]) {
+        await tab.setViewportSize({ width: size, height: size === 768 ? 390 : 820 });
+        const layout = await tab.evaluate(async () => {
+          await document.fonts.ready;
+          const header = [...document.querySelectorAll(".header-inner :is(a,button)")]
+            .map(el => el.getBoundingClientRect());
+          const overlaps = header.some((a, i) => header.slice(i + 1).some(b =>
+            Math.min(a.right,b.right) > Math.max(a.left,b.left) + 1 &&
+            Math.min(a.bottom,b.bottom) > Math.max(a.top,b.top) + 1));
+          return { overlaps, overflow: document.documentElement.scrollWidth > innerWidth + 1 };
+        });
+        assert.deepEqual(layout, { overlaps: false, overflow: false }, file + " layout at " + size);
+      }
+    }
   }
   for (const [file, info] of links)
     for (const href of info.links) {
@@ -260,6 +306,9 @@ async function check(browser, width) {
   const next = () => tab.click(".reg-step:visible [data-next]");
   await next();
   assert((await tab.locator("[aria-invalid=true]").count()) >= 5);
+  assert.equal(await tab.locator(".progress-chips li").count(), 3);
+  await tab.locator("#reg-errors button").press("Enter");
+  assert(await tab.evaluate(() => document.activeElement.id === "r-name"));
   for (const [name, value] of Object.entries({
     name: "Sample Leader",
     email: "lead@example.com",
@@ -388,6 +437,7 @@ async function check(browser, width) {
   await tab.reload();
   await tab.click('.main-nav a[href="about.html"]');
   await tab.waitForURL("**/about.html");
+  assert.equal(await tab.getAttribute('link[rel="canonical"]', "href"), publicUrl("about"));
   await replay(true);
   await tab.keyboard.press("Tab");
   assert(
@@ -396,6 +446,23 @@ async function check(browser, width) {
     ),
   );
   if (!mobile) {
+    // Simulate a live form left open across both boundaries. Never send data.
+    await go("register");
+    const access = await tab.evaluate(() => {
+      const now = Date.now;
+      HW_CONFIG.API_URL = "https://example.invalid/";
+      try {
+        return [["REG_START",-1], ["REG_START",0], ["REG_DEADLINE",0]].map(([key,delta]) => {
+          Date.now = () => Date.parse(HW_CONFIG[key]) + delta;
+          document.dispatchEvent(new Event("visibilitychange"));
+          return !document.querySelector("#reg-form-wrap").hidden;
+        });
+      } finally {
+        Date.now = now;
+        HW_CONFIG.API_URL = null;
+      }
+    });
+    assert.deepEqual(access,[false,true,false]);
     await tab.emulateMedia({ reducedMotion: "no-preference" });
     await tab.goto(origin + "/index.html?no-storage");
     await ticket.waitFor();
@@ -407,10 +474,27 @@ async function check(browser, width) {
   await tab.close();
   console.log(width, "motion, keyboard and music checks passed");
 }
+async function checkFallback(browser) {
+  const tab = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 660 } });
+  await tab.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    return route.fulfill({ path: local(url) });
+  });
+  for (const page of routes.filter(page => page !== "404")) {
+    await tab.goto(origin + "/" + page + ".html");
+    assert(await tab.isVisible(".basic-nav"));
+    assert.equal(await tab.locator("form:visible").count(), 0);
+    if (page === "event") assert(await tab.isVisible('#info [data-event-label="final"]'));
+  }
+  await tab.close();
+  console.log("JavaScript-disabled navigation and event details passed");
+}
 (async () => {
   const browser = await chromium.launch({ channel: "chrome", args: ["--mute-audio"] });
   try {
     for (const width of [1366, 390]) await check(browser, width);
+    await checkFallback(browser);
     assert.deepEqual(issues, []);
   } finally {
     await browser.close();

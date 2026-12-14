@@ -101,6 +101,7 @@ window.HWPages.room = function (scope) {
     if ($("#pass").hidden) return;
     drawPass ??= window.HWPass(canvas);
     drawPass(entry, member, photo);
+    $("#pass-summary").textContent = [people[member], member ? "Member" : "Team leader", entry.data.team, entry.data.track, entry.reference + "-" + (member + 1)].join(" · ");
   }
   function choose(i) {
     member = i;
@@ -145,9 +146,11 @@ window.HWPages.room = function (scope) {
       : "Save a draft on this device. It will stay private until you export it.";
   }
   $("#room-status").textContent = preview
-    ? "Sample team • Register a demo team to see your own pass."
+    ? "Sample team · Explore the room or create your own demo team."
     : "Demo registration saved in this browser • No entry has been sent.";
   $("#room-register").hidden = !preview;
+  $("#room-next").hidden = preview;
+  $("#room-next").onclick = () => openPanel("pass");
   list.forEach((item, i) => picker.add(new Option(item.data.team + " · " + item.reference, i)));
   $("#entry-picker").hidden = list.length < 2;
   picker.onchange = () => {
@@ -238,14 +241,15 @@ window.HWPages.room = function (scope) {
       "Hackwarts-project.json",
     );
   for (const [label, date] of [
-    ["Registration closes", C.labels.deadline + " (Tentative)"],
-    ["Round 1 results", C.labels.results + " (Tentative)"],
-    ["Campus final", C.labels.final + " (Tentative)"],
+    ["Registration opens", C.labels.opening],
+    ["Registration closes", C.labels.deadline + " · " + C.labels.time],
+    ["Round 1 results", C.labels.results],
+    ["Campus final", C.labels.final],
   ]) {
     const term = document.createElement("dt"),
       value = document.createElement("dd");
     term.textContent = label;
-    value.textContent = date.split(" (")[0];
+    value.textContent = date;
     $("#room-dates").append(term, value);
   }
   const forget = $("#forget-demo");

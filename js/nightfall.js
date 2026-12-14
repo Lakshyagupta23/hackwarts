@@ -6,12 +6,16 @@ window.replayNightfall = function (event) {
   const dialog = document.createElement("dialog");
   dialog.id = "nightfall";
   dialog.setAttribute("aria-label", "Nightfall — the train to Hackwarts");
+  dialog.setAttribute("aria-describedby", "ride-summary");
   dialog.innerHTML = `
     <div class="ride-screen">
       <div class="ride-dusk" aria-hidden="true"></div>
-      <video playsinline preload="none" aria-describedby="ride-summary"></video>
+      <video playsinline preload="none" aria-label="The Hackwarts Express"></video>
     </div>
-    <p id="ride-summary" hidden>A steam train leaves Platform 9¾. That idea you keep coming back to? Bring it with you. Golden rails lead across the lake to Hackwarts, a 24-hour college hackathon at IPEC, Ghaziabad.</p>
+    <p id="ride-summary" hidden>Orchestral music plays as the red Hackwarts Express leaves Platform 9¾.
+      Its wheels turn through steam. The train crosses a moonlit lake on golden rails.
+      “That idea you keep coming back to? Bring it with you.” The mist clears to reveal a castle lit from within.
+      “Welcome to Hackwarts. A 24-hour college hackathon. IPEC, Ghaziabad.”</p>
     <section class="station" aria-labelledby="platform-title" hidden>
       <div class="platform-view" aria-hidden="true">
         <i></i><i></i><i></i><i></i>

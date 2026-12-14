@@ -4,15 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Registration — Hackwarts | The Invitation</title>
-  <meta name="description" content="Register your 3–5 member team for Hackwarts, the 24-hour college hackathon by HackSphere at IPEC Ghaziabad.">
+  <meta name="description" content="Preview team registration for Hackwarts at IPEC, Ghaziabad. Demo entries stay in your browser.">
   <link rel="preload" href="js/nightfall.js?v=ticket1" as="script">
   <link rel="stylesheet" href="css/style.css?v=quiet1">
   <link rel="icon" href="assets/img/masthead-crest.webp">
   <meta name="theme-color" content="#071c17">
+  <link rel="canonical" href="https://hackwarts-cyan.vercel.app/register.html">
+  <meta property="og:url" content="https://hackwarts-cyan.vercel.app/register.html">
+  <meta property="og:site_name" content="Hackwarts">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Registration — Hackwarts | The Invitation">
-  <meta property="og:description" content="Register your 3–5 member team for Hackwarts, the 24-hour college hackathon by HackSphere at IPEC Ghaziabad.">
-  <meta property="og:image" content="https://hackwarts-cyan.vercel.app/assets/img/hackwarts-map-scene.webp">
+  <meta property="og:description" content="Preview team registration for Hackwarts at IPEC, Ghaziabad. Demo entries stay in your browser.">
+  <meta property="og:image" content="https://hackwarts-cyan.vercel.app/assets/img/bg-greathall.webp">
+  <meta property="og:image:alt" content="The great hall at Hackwarts">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="css/academy.css?v=quiet1">
   <link rel="stylesheet" href="css/nightfall.css?v=ticket1">
@@ -20,7 +24,10 @@
 </head>
 <body data-page="register">
   <script src="js/nightfall.js?v=ticket1"></script>
-  <div id="site-header"></div>
+  <div id="site-header"><noscript>
+    <nav class="basic-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="about.html">About</a><a href="event.html">Event Details</a><a href="privacy.html">Privacy</a></nav>
+    <p class="basic-help">Enable JavaScript for the registration preview, Common Room and interactive features.</p>
+  </noscript></div>
   <main id="main">
 
     <section class="hero-section reg-hero">
@@ -28,12 +35,11 @@
         <p class="eyebrow">THE HACKWARTS INVITATION</p>
         <h1 class="illustrated-title"><img src="assets/img/invitation-lettering.webp" width="623" height="87" alt="Accept Your Invitation"></h1>
         <img class="title-ribbon" src="assets/img/registration-ribbon.webp" width="460" height="40" alt="The Hackwarts Registration">
-        <p class="registration-intro">Assemble your team, choose your house, and send your entry to the Goblet.</p>
+        <p class="registration-intro">Choose a house and assemble your team.</p>
         <ol class="progress-chips invitation-progress" aria-label="Registration steps">
-          <li aria-current="step"><i data-ico="mail" aria-hidden="true"></i>1. Fill details</li>
-          <li><i data-ico="people" aria-hidden="true"></i>2. Confirm team</li>
+          <li aria-current="step"><i data-ico="mail" aria-hidden="true"></i>1. Leader</li>
+          <li><i data-ico="people" aria-hidden="true"></i>2. Team</li>
           <li><i data-ico="scroll" aria-hidden="true"></i>3. Review</li>
-          <li><i data-ico="trophy" aria-hidden="true"></i>4. Submit to the Goblet</li>
         </ol>
       </div>
     </section>
@@ -43,15 +49,16 @@
         <!-- Parchment Letter Panel inside Gold Frame -->
         <div class="reg-main invitation-sheet">
           <div class="parchment-strip">
+            <p id="reg-unavailable" role="status" hidden></p>
             <div id="reg-form-wrap">
               <img class="invitation-flap" src="assets/img/letter-seal.webp" width="672" height="107" alt="">
               <p class="letter-kicker">The Invitation</p>
               <h2 class="invitation-heading">Registration Form</h2>
-              <p class="reg-preview-note">Registration preview · Use sample details. Entries stay in this browser.</p>
+              <p class="reg-preview-note">Preview only · Use sample details.<br>Entries stay in this browser.</p>
 
 
               <div class="draft-tools">
-                <span id="draft-status" role="status">Drafts stay in this tab</span>
+                <span id="draft-status" role="status">* Required fields</span>
                 <button type="button" id="discard-draft" hidden>Discard draft</button>
               </div>
               <div id="reg-errors" class="err-summary" hidden role="alert"></div>
@@ -59,7 +66,7 @@
               <form id="reg-form" novalidate>
                 <!-- Step 1: Identity -->
                 <fieldset class="reg-step">
-                  <legend class="leader-details">Enter the team leader’s details. Fields marked * are required.</legend>
+                  <legend class="reg-step-legend">Step 1 of 3 · Leader details</legend>
                   <div class="form-grid">
                     <div class="field"><label for="r-name"><i data-ico="people"></i> Full Name *</label><input id="r-name" name="name" placeholder="Your full name" required autocomplete="name"></div>
                     <div class="field"><label for="r-email"><i data-ico="mail"></i> Email Address *</label><input id="r-email" name="email" type="email" placeholder="you@college.edu" required autocomplete="email"></div>
@@ -97,7 +104,7 @@
 
                 <!-- Step 2: Team -->
                 <fieldset class="reg-step" hidden>
-                  <legend class="reg-step-legend">Team details</legend>
+                  <legend class="reg-step-legend">Step 2 of 3 · Team details</legend>
                   <div class="form-grid">
                     <div class="field"><label for="r-team">Team Name *</label><input id="r-team" name="team" required></div>
                     <div class="field"><label for="team-size">Team Size (<span data-event-label="team">3–5</span> Members) *</label><select id="team-size" name="size" required></select></div>
@@ -112,11 +119,11 @@
 
                 <!-- Step 3: Review & Consent -->
                 <fieldset class="reg-step" hidden>
-                  <legend class="reg-step-legend">Review your entry</legend>
+                  <legend class="reg-step-legend">Step 3 of 3 · Review</legend>
                   <dl id="review-list" class="review-dl"></dl>
                   <div class="field full consent-row">
                     <input id="r-consent" name="consent" type="checkbox" required>
-                    <label for="r-consent">I confirm all details are accurate, agree to the Hackwarts Rules &amp; Code of Conduct, and have read the <a href="privacy.html">Privacy Notice</a>. *</label>
+                    <label for="r-consent"><span id="consent-copy">I understand this preview saves a demo entry on this device.</span> <a href="privacy.html">Privacy notice</a> *</label>
                   </div>
                   <p id="demo-review" class="reg-preview-note">This saves a demo entry on this device. The organizers will not receive it.</p>
                   <div class="step-actions">
@@ -144,7 +151,7 @@
             <div class="panel-head"><i data-ico="cal" class="ico-gold"></i><h3>Key Dates (Tentative)</h3></div>
             <ul class="rules-list registration-dates">
               <li><strong>Reg Opens</strong> <span data-event-label="opening">18 Dec 2026</span></li>
-              <li><strong>Deadline</strong> <mark><span data-event-label="deadline">30 Jan 2027</span></mark></li>
+              <li><strong>Deadline</strong> <mark><span data-event-label="deadline">30 Jan 2027</span> · <span data-event-label="time">11:59 PM IST</span></mark></li>
               <li><strong>Round 1 Results</strong> <span data-event-label="results">7 Feb 2027</span></li>
               <li><strong>Final Round</strong> <span data-event-label="final">13–14 Feb 2027</span></li>
             </ul>
@@ -152,7 +159,7 @@
           <div class="dark-panel">
             <div class="panel-head"><i data-ico="scroll" class="ico-gold"></i><h3>Instructions</h3></div>
             <ul class="rules-list">
-              <li>Submit one entry per team.</li>
+              <li>Use sample details in this preview.</li>
               <li>Save your reference ID from the receipt on Event Details.</li>
               <li>Shortlisted teams will receive campus check-in instructions.</li>
             </ul>
@@ -176,7 +183,7 @@
         <div class="flow-steps">
           <div class="flow-step">
             <img class="flow-art" width="80" height="80" src="assets/img/step-quill.webp" alt="">
-            <span>Submit Your Registration</span>
+            <span>Review your team</span>
           </div>
           <span class="flow-arrow" aria-hidden="true">→</span>
           <div class="flow-step">
@@ -191,7 +198,7 @@
           <span class="flow-arrow" aria-hidden="true">→</span>
           <div class="flow-step">
             <img class="flow-art" width="80" height="80" src="assets/img/step-towers.webp" alt="">
-            <span>Your Entry Awaits Shortlisting</span>
+            <span>View your pass in the Common Room</span>
           </div>
         </div>
       </div>
