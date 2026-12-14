@@ -55,68 +55,6 @@
   z-index: 2;
   pointer-events: none;
 }
-.lake-controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-.lake-controls :is(button, a) {
-  appearance: none;
-  cursor: pointer;
-  min-height: 34px;
-  border: 1px solid #cb994e;
-  border-radius: 4px;
-  padding: 7px 13px;
-  color: #ffe7b5;
-  font:
-    600 15px/1.1 Georgia,
-    serif;
-  background: linear-gradient(160deg, #18342ced, #061716f7);
-  box-shadow:
-    0 2px 9px #100a07a8,
-    inset 0 0 0 2px #0c1c1999;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.lake-controls :is(button, a):is(:hover, :focus-visible) {
-  color: white;
-  border-color: #ffdf87;
-  box-shadow: 0 0 16px #df9a3b8c;
-  outline: 1px solid #f2c985;
-  outline-offset: 2px;
-}
-
-#lake-view {
-  width: min(96vw, 166vh);
-  max-width: 96vw;
-  max-height: 96dvh;
-  padding: 0;
-  margin: auto;
-  border: 1px solid #dcad62;
-  background: #061811;
-  color: #ffe5ae;
-  box-shadow: 0 0 42px #030908;
-}
-#lake-view::backdrop {
-  background: #010706cf;
-  backdrop-filter: blur(5px);
-}
-#lake-view canvas {
-  width: 100%;
-  display: block;
-  aspect-ratio: 2/1;
-  height: auto;
-}
-#lake-view canvas {
-  touch-action: none;
-}
-.lake-controls {
-  padding: 10px;
-}
-body:has(#lake-view[open]) {
-  overflow: hidden;
-}
 @media (min-width: 641px) and (max-width: 1060px) {
   body[data-page="home"] .home-hero .eyebrow {
     max-width: 42%;
@@ -160,22 +98,6 @@ body:has(#lake-view[open]) {
     text-shadow:
       0 1px 4px #04150e,
       0 2px 8px black;
-  }
-  .home-hero[data-stage] .tower-door {
-    top: 7%;
-    right: 4%;
-  }
-  .home-hero[data-stage] .moon-switch {
-    right: 2%;
-    top: 0;
-  }
-  .lake-controls :is(button, a) {
-    padding: 7px 9px;
-    font-size: 13px;
-  }
-  #lake-view canvas {
-    aspect-ratio: 1.25;
-    object-fit: cover;
   }
 }
 .header-inner .light-switch {

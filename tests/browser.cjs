@@ -127,6 +127,22 @@ async function check(browser, width) {
         "home local bytes",
         [...requests].reduce((n, s) => n + fs.statSync(path.join(site, s)).size, 0),
       );
+      // The castle and moon are scenery. Only the header toggles day and night.
+      const landscape = tab.locator(".home-hero");
+      const box = await landscape.boundingBox();
+      for (const [x, y] of (mobile ? [[0.91, 0.11], [0.93, 0.04]] : [[0.85, 0.38], [0.9, 0.16]])) {
+        const point = [box.x + box.width * x, box.y + box.height * y];
+        if (mobile) await tab.touchscreen.tap(...point);
+        else await tab.mouse.click(...point);
+        assert.equal(await tab.locator("dialog[open], .home-hero.lumos").count(), 0);
+      }
+      const light = tab.locator(".site-header .light-switch");
+      await light.click();
+      assert.equal(await tab.locator(".home-hero.lumos").count(), 1);
+      assert.equal(await light.getAttribute("title"), "Nox");
+      await light.click();
+      assert.equal(await tab.locator(".home-hero.lumos").count(), 0);
+      assert.equal(await light.getAttribute("title"), "Lumos");
     }
     assert.equal(await tab.locator("#nightfall").count(), 0, "Intro repeated on " + file);
     assert.equal(await tab.locator("footer .replay-intro").count(), 1, "Missing replay on " + file);

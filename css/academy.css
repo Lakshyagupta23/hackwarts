@@ -735,36 +735,6 @@ body .chronicle-turn {
     transform-origin: top;
   }
 }
-.scene-motion .moon-switch,
-.scene-motion .tower-door,
-.moon-switch,
-.tower-door {
-  border: 0;
-  cursor: pointer;
-  position: absolute;
-  z-index: 4;
-  background: transparent;
-  border-radius: 50%;
-  padding: 0;
-}
-.moon-switch {
-  width: 7%;
-  aspect-ratio: 1;
-  top: 9%;
-  right: 6%;
-}
-.tower-door {
-  top: 29%;
-  right: 8%;
-  width: 13%;
-  height: 19%;
-}
-.moon-switch:hover,
-.lumos .moon-switch,
-.tower-door:hover {
-  background: radial-gradient(closest-side, #fff9bd72, transparent);
-  box-shadow: 0 0 35px #ffe19924;
-}
 .home-hero.lumos {
   box-shadow: inset 0 0 130px 25px #ffc35c52;
 }
@@ -811,16 +781,6 @@ body .chronicle-turn {
   }
   .page-controls button {
     font-size: 14px;
-  }
-  .moon-switch {
-    top: 0;
-    right: 12%;
-    width: 11%;
-  }
-  .tower-door {
-    top: 5%;
-    right: 1%;
-    height: 9%;
   }
 }
 /* Reserve navigation space while the shared header initializes. */

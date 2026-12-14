@@ -375,32 +375,19 @@ window.HWPages.academy = function (scope) {
   }
   if ($(".home-hero")) {
     const hero = $(".home-hero");
-    const moon = make("button", "moon-switch");
-    moon.title = "Change the moonlight";
-    moon.setAttribute("aria-label", moon.title);
-    moon.setAttribute("aria-pressed", "false");
-    hero.append(moon);
-    const tower = make("button", "tower-door");
-    tower.title = "Look across the lake";
-    tower.setAttribute("aria-haspopup", "dialog");
-    tower.setAttribute("aria-label", tower.title);
-    hero.append(tower);
-    tower.hidden = true;
     const light = make("button", "light-switch", "<span aria-hidden='true'>☀</span><span>Lumos</span>");
     light.type = "button";
     light.title = "Lumos";
     light.setAttribute("aria-label", "Lumos — switch to daylight");
     $(".sound-toggle").before(light);
-    light.onclick = () => moon.click();
     const setLight = (v) => {
       hero.classList.toggle("lumos", v);
-      moon.setAttribute("aria-pressed", v);
       light.firstElementChild.textContent = v ? "☾" : "☀";
       light.lastElementChild.textContent = light.title = v ? "Nox" : "Lumos";
       light.setAttribute("aria-label", v ? "Nox — switch to moonlight" : "Lumos — switch to daylight");
       chime("bell");
     };
-    moon.onclick = () => setLight(!hero.classList.contains("lumos"));
+    light.onclick = () => setLight(!hero.classList.contains("lumos"));
     let spell = "";
     scope.listen(document, "keydown", (e) => {
       if (

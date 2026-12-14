@@ -237,7 +237,7 @@ window.HWPages.scenes = function (scope) {
     if (document.hidden || scope.signal.aborted) return false;
     const modal = $("dialog[open]");
     if (!modal) return visible;
-    return modal.id === "lake-view" || (modal.id === "room-desk" && !$("#window")?.hidden);
+    return modal.id === "room-desk" && !$("#window")?.hidden;
   }
   function wake() {
     if (!pending && render && canDraw()) {
@@ -274,7 +274,7 @@ window.HWPages.scenes = function (scope) {
     }
     if (!world) return;
     // The opening frame is already present. Yield the main thread to the first paint.
-    if ($(".home-hero") && location.hash !== "#lake") {
+    if ($(".home-hero")) {
       await new Promise((resolve) => {
         if ("requestIdleCallback" in window) requestIdleCallback(() => resolve(), { timeout: 600 });
         else setTimeout(resolve, 60);
@@ -298,12 +298,10 @@ window.HWPages.scenes = function (scope) {
     await image.decode();
     if (scope.signal.aborted) return;
     img[key] = image;
-    // Render the embedded lake at its displayed size. The expanded panorama
-    // always gets the full resolution of its canvas.
+    // Size the decorative lake to the space it occupies on the homepage.
     if (key === "castle") {
       function fit() {
-        const width = $("#lake-view").open ? W :
-          Math.min(W, Math.max(480, Math.ceil(world.clientWidth * Math.min(devicePixelRatio, 2) / 2) * 2));
+        const width = Math.min(W, Math.max(480, Math.ceil(world.clientWidth * Math.min(devicePixelRatio, 2) / 2) * 2));
         if (world.width !== width) {
           world.width = width;
           world.height = width / 2;
@@ -312,11 +310,9 @@ window.HWPages.scenes = function (scope) {
       }
       fit();
       scope.observe(new ResizeObserver(fit)).observe(world);
-      scope.observe(new MutationObserver(fit)).observe($("#lake-view"), { attributeFilter: ["open"] });
     }
     g = world.getContext("2d");
     render = init(world);
-    // Paint before exposing the interactive controls, also for a direct #lake visit.
     g.save();
     g.scale(world.width / W, world.height / H);
     render(0, 0);
@@ -817,53 +813,28 @@ window.HWPages.scenes = function (scope) {
     return panorama;
   }
   function lakeside(world) {
-    const hero = $(".home-hero"),
-      moon = $(".moon-switch"),
-      viewer = $("#lake-view"),
-      view = viewer.querySelector("canvas"),
-      zoom = view.getContext("2d");
+    const hero = $(".home-hero");
     const aim = { x: 0, y: 0 },
       target = { x: 0, y: 0 };
     let day = hero.classList.contains("lumos"),
       transition;
     const panorama = createPanorama(aim);
-    const tower = $(".tower-door");
-    tower.hidden = false;
-    function caption() {
-      $("#lake-switch").textContent = day ? "☾ Nox" : "☀ Lumos";
-    }
     function move(e) {
       const b = e.currentTarget.getBoundingClientRect();
       target.x = clamp(1 - (2 * (e.clientX - b.left)) / b.width, -1, 1);
       target.y = clamp(1 - (2 * (e.clientY - b.top)) / b.height, -1, 1);
     }
-    for (const box of [hero, view]) {
-      box.addEventListener("pointermove", move);
-      box.addEventListener("pointerleave", () => {
-        target.x = target.y = 0;
-      });
-    }
-    tower.onclick = () => {
-      viewer.showModal();
-      zoom.drawImage(world, 0, 0, W, H);
-      wake();
-    };
-    $("#lake-close").onclick = () => viewer.close();
-    viewer.onclose = () => {
+    scope.listen(hero, "pointermove", move);
+    scope.listen(hero, "pointerleave", () => {
       target.x = target.y = 0;
-      wake();
-    };
-    $("#lake-switch").onclick = () => moon.click();
+    });
     function lighting() {
       if (day === hero.classList.contains("lumos")) return;
       day = !day;
-      caption();
       if (enabled()) transition = { before: off(W, H, () => g.drawImage(world, 0, 0, W, H)), start: time };
       wake();
     }
     scope.observe(new MutationObserver(lighting)).observe(hero, { attributeFilter: ["class"] });
-    caption();
-    if (location.hash === "#lake") tower.click();
     return (t, dt) => {
       const amount = 1 - exp(-5 * dt);
       aim.x += (target.x - aim.x) * amount;
@@ -889,7 +860,6 @@ window.HWPages.scenes = function (scope) {
         if (u >= 1) transition = null;
       }
 
-      if (viewer.open) zoom.drawImage(world, 0, 0, W, H);
     };
   }
   function lounge() {
