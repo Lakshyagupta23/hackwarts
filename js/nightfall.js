@@ -3,17 +3,44 @@ window.replayNightfall = function (event) {
   "use strict";
   if (!window.HTMLDialogElement || document.getElementById("nightfall")) return;
   const trigger = event?.currentTarget;
-  const portrait = innerHeight > innerWidth;
   const dialog = document.createElement("dialog");
   dialog.id = "nightfall";
   dialog.setAttribute("aria-label", "Nightfall — the train to Hackwarts");
   dialog.innerHTML = `
     <video playsinline preload="none" aria-describedby="ride-summary"></video>
     <p id="ride-summary" hidden>A steam train leaves Platform 9¾. That idea you keep coming back to? Bring it with you. Golden rails lead across the lake to Hackwarts, a 24-hour college hackathon at IPEC, Ghaziabad.</p>
-    <button type="button" class="ride-skip" autofocus>Skip intro →</button>
-    <button type="button" class="ride-volume">Mute</button>
-    <button type="button" class="ride-board" hidden>Board the train <span aria-hidden="true">→</span></button>
-    <div class="ride-tools">
+    <section class="station" aria-labelledby="platform-title" hidden>
+      <div class="platform-view" aria-hidden="true">
+        <i></i><i></i><i></i><i></i>
+        <div class="platform-mist"></div>
+      </div>
+      <div class="station-brand" aria-hidden="true">Hackwarts</div>
+      <div class="platform-copy">
+        <div class="platform-service">Night Service</div>
+        <h2 id="platform-title">Platform 9¾</h2>
+        <p>Your journey to Hackwarts awaits.</p>
+        <button type="button" class="ride-board">
+          <svg class="ticket-engine" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 21V10h32v11M5 10Q24 0 43 10ZM12 20v-6h6l-1 6zm24 0v-6h-6l1 6zM21 16l-1-6h8l-1 6"/>
+            <circle cx="24" cy="26" r="10"/><circle cx="24" cy="26" r="7"/>
+            <path fill="currentColor" stroke="none" d="m24 20 1.4 4.6L30 26l-4.6 1.4L24 32l-1.4-4.6L18 26l4.6-1.4Z"/>
+            <circle cx="9" cy="28" r="3"/><circle cx="39" cy="28" r="3"/>
+            <path d="M15 33H4v4h40v-4H33M12 37l-6 7h36l-6-7m-17 0-3 7m13-7 3 7m-8-7v7"/>
+          </svg>
+          <span>Board the Express</span>
+          <svg width="24" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 8h21m-7-7 7 7-7 7"/></svg>
+        </button>
+        <button type="button" class="platform-audio">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M3 16v-4a9 9 0 1 1 18 0v4"/><rect x="3" y="13" width="5" height="8" rx="2"/><rect x="16" y="13" width="5" height="8" rx="2"/>
+          </svg>
+          <span></span><span class="platform-hint">Headphones recommended</span>
+        </button>
+      </div>
+    </section>
+    <button type="button" class="ride-skip">Skip intro →</button>
+    <button type="button" class="ride-volume" hidden>Mute</button>
+    <div class="ride-tools" hidden>
       <button type="button" class="ride-pause">Pause</button>
       <input type="range" min="0" max="33" step="0.1" value="0" aria-label="Journey position">
       <button type="button" class="ride-full" hidden aria-label="Enter fullscreen">⛶</button>
@@ -23,6 +50,8 @@ window.replayNightfall = function (event) {
   const resumeMusic = window.HWSound?.pauseForIntro();
   const skip = dialog.querySelector(".ride-skip");
   const sound = dialog.querySelector(".ride-volume");
+  const station = dialog.querySelector(".station");
+  const audioChoice = dialog.querySelector(".platform-audio");
   const board = dialog.querySelector(".ride-board");
   const controls = dialog.querySelector(".ride-tools");
   const pause = dialog.querySelector(".ride-pause");
@@ -47,6 +76,8 @@ window.replayNightfall = function (event) {
     film.muted = muted;
     sound.textContent = muted ? "Enable sound" : "Mute";
     sound.classList.toggle("is-muted", muted);
+    audioChoice.querySelector("span").textContent = muted ? "Sound off" : "Sound on";
+    audioChoice.setAttribute("aria-label", muted ? "Enable intro sound" : "Mute intro sound");
   }
 
   function finish(reason) {
@@ -76,16 +107,18 @@ window.replayNightfall = function (event) {
         dialog.classList.add("quiet");
     }, 2800);
   }
+  function showStation() {
+    station.hidden = false;
+    sound.hidden = controls.hidden = true;
+    board.disabled = false;
+    board.querySelector("span").textContent = "Board the Express";
+    if (dialog.open) board.focus({ preventScroll: true });
+  }
   function offerPlayback() {
     clearTimeout(stall);
     film.pause();
     pause.textContent = "Play";
-    if (!started) {
-      setMuted(preferMuted);
-      controls.hidden = true;
-      board.hidden = false;
-      board.focus({ preventScroll: true });
-    }
+    if (!started) showStation();
     wake();
   }
   function waiting() {
@@ -93,21 +126,17 @@ window.replayNightfall = function (event) {
     // Never dismiss a slow-loading train behind the visitor's back.
     stall = setTimeout(offerPlayback, 20000);
   }
-  function play(tryMuted = false) {
-    if (!board.hidden) {
-      board.hidden = true;
-      controls.hidden = false;
-      skip.focus({ preventScroll: true });
+  function play() {
+    if (!film.src) {
+      const portrait = innerHeight > innerWidth;
+      if (station.hidden) film.poster = "assets/nightfall/" + (portrait ? "phone" : "wide") + "-platform.jpg?v=fast1";
+      film.src = "assets/nightfall/Nightfall" + (portrait ? "-portrait" : "") + ".mp4?v=fast1";
     }
     waiting();
+    // Keep play() in the original click/keypress, before any animation or await.
     film.play().catch((error) => {
       if (signal.aborted || error.name === "AbortError") return;
       if (error.name !== "NotAllowedError") return finish();
-      // Start the film without a click when only audible autoplay is blocked.
-      if (tryMuted && !film.muted) {
-        setMuted(true);
-        return play(false);
-      }
       offerPlayback();
     });
   }
@@ -119,7 +148,12 @@ window.replayNightfall = function (event) {
     rememberVisit();
     finish();
   };
-  board.onclick = () => play();
+  audioChoice.onclick = () => setMuted(!film.muted);
+  board.onclick = () => {
+    board.disabled = true;
+    board.querySelector("span").textContent = "Departing…";
+    play();
+  };
   dialog.oncancel = (event) => {
     event.preventDefault();
     skip.onclick();
@@ -129,6 +163,11 @@ window.replayNightfall = function (event) {
   film.onwaiting = () => { if (!film.paused) waiting(); };
   film.onplaying = () => {
     if (signal.aborted) return;
+    if (!station.hidden) {
+      station.hidden = true;
+      skip.focus({ preventScroll: true });
+    }
+    sound.hidden = controls.hidden = false;
     rememberVisit();
     clearTimeout(stall);
     pause.textContent = "Pause";
@@ -167,27 +206,21 @@ window.replayNightfall = function (event) {
   }
   for (const type of ["pointermove", "pointerdown", "focusin", "keydown"]) dialog.addEventListener(type, wake);
   dialog.addEventListener("keydown", (event) => {
-    if (!board.hidden || event.target === seek) return;
+    if (!station.hidden || event.target === seek) return;
     if (["ArrowRight", "ArrowLeft"].includes(event.key)) {
       event.preventDefault();
       film.currentTime = Math.max(0, Math.min(33, film.currentTime + (event.key === "ArrowRight" ? 4 : -4)));
     }
   });
-  let startOnReturn = document.hidden;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
-      startOnReturn = !started && board.hidden && !film.paused;
       clearTimeout(stall);
       film.pause();
-    } else if (startOnReturn) {
-      startOnReturn = false;
-      play(true);
+      if (!started && (board.disabled || station.hidden)) showStation();
     }
   }, { signal });
   window.addEventListener("pagehide", finish, { signal });
   window.addEventListener("popstate", finish, { signal });
-  document.body.append(dialog);
-  dialog.showModal();
   let preferMuted = false;
   try {
     preferMuted = localStorage.getItem("hw_music") === "off";
@@ -195,9 +228,12 @@ window.replayNightfall = function (event) {
     // A manual replay still works with browser storage disabled.
   }
   setMuted(preferMuted);
-  film.poster = "assets/nightfall/" + (portrait ? "phone" : "wide") + "-platform.jpg?v=fast1";
-  film.src = "assets/nightfall/Nightfall" + (portrait ? "-portrait" : "") + ".mp4?v=fast1";
-  if (!startOnReturn) play(true);
+  // Replay is already a user gesture. Only a new arrival needs a ticket.
+  if (!trigger) showStation();
+  (trigger ? skip : board).autofocus = true;
+  document.body.append(dialog);
+  dialog.showModal();
+  if (trigger) play();
 };
 
 // Privacy and error pages are replay-only. Never mark a skipped eligibility check as seen.

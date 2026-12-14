@@ -43,22 +43,149 @@ html:has(#nightfall[open]) { overflow: hidden; }
 }
 #nightfall .ride-skip { right: max(env(safe-area-inset-right), 1rem); }
 #nightfall [hidden] { display: none !important; }
-#nightfall .ride-board {
-  position: absolute;
-  left: 50%;
-  bottom: max(env(safe-area-inset-bottom), 5%);
-  transform: translateX(-50%);
-  font: 700 clamp(19px, 1.7vw, 30px)/1 "Cormorant Garamond", Georgia, serif;
-  padding: .62em 1.4em;
-  color: #291707;
-  background: linear-gradient(115deg, #e5ab59, #ffebb8 38%, #efbd73);
-  border: 4px double #895920;
-  box-shadow: 0 4px 20px #000a;
+/* Platform 9¾. Lamp positions follow the two station renders. */
+#nightfall .station {
+  position:absolute; inset:0; overflow:hidden; isolation:isolate;
+  background:#050b14; color:#fff1d5; text-align:center;
+  font-family:"Cormorant Garamond",Georgia,serif;
 }
-#nightfall .ride-board:hover { filter: brightness(1.1); }
-#nightfall .ride-board span { border-left: 1px dashed #88572488; padding-left: .8em; margin-left: .8em; }
-@media (orientation: landscape) and (max-height: 480px) {
-  #nightfall .ride-board { bottom: 2%; min-height: 36px; padding-block: .28em; }
+.station .platform-view {
+  position:absolute; z-index:-2; top:33%; left:50%;
+  width:max(100%,145vh); aspect-ratio:16/9;
+  transform:translate(-50%,-44%);
+  background:url("../assets/nightfall/station.webp") center / cover;
+}
+.station .platform-view i {
+  position:absolute; width:19%; aspect-ratio:1; transform:translate(-50%,-50%);
+  background:radial-gradient(circle,#fffccab3,#ffc04565 22%,#ff87331c 44%,transparent 70%);
+  animation:station-light 2.6s ease-in-out infinite alternate;
+}
+.platform-view i:first-child { left:36.6%; top:13%; }
+.platform-view i:nth-child(2) { left:78%; top:22%; animation-delay:-1.3s; }
+.platform-view i:nth-child(3) { left:32.5%; top:33%; animation-delay:-.6s; }
+.platform-view i:nth-child(4) { left:87.5%; top:9%; animation-delay:-2s; }
+.platform-mist, .platform-mist::after {
+  position:absolute; inset:46% -16% 16%;
+  background:
+    radial-gradient(ellipse 24% 40% at 50% 57%,#c3d6ee75,transparent),
+    radial-gradient(ellipse 19% 23% at 63% 54%,#a9bddb5c,transparent),
+    radial-gradient(ellipse 35% 28% at 33% 65%,#dae3ff4a,transparent);
+  animation:station-steam 13s ease-in-out infinite alternate;
+}
+.platform-mist::after {
+  content:""; inset:-12% 4% 6%; animation-duration:8s; animation-direction:alternate-reverse;
+}
+@keyframes station-light {
+  0%,39%,64% {opacity:.35} 35%,47%,100% {opacity:.88} 73% {opacity:.62}
+}
+@keyframes station-steam {
+  from {transform:translate3d(-9%,6%,0); opacity:.45}
+  to {transform:translate3d(8%,-9%,0); opacity:.88}
+}
+.station::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:
+    linear-gradient(#02071099,transparent 21%,transparent 39%,#050b1480 55%,#050b14ef 75%,#050b14 84%),
+    radial-gradient(ellipse 75% 67% at 52% 37%,transparent 36%,#02071192 93%,#020711);
+}
+.station-brand {
+  position:absolute; top:max(1rem,env(safe-area-inset-top)); left:clamp(16px,3vw,60px);
+  display:flex; align-items:center; gap:9px; height:44px;
+  color:#ffdea1; text-shadow:0 2px 6px #030711; font:650 clamp(18px,2vw,28px)/1 Cinzel,Georgia,serif;
+}
+.station-brand::before {
+  content:""; width:1.75em; height:1.75em;
+  background:url("../assets/img/masthead-crest.webp") center / contain no-repeat;
+}
+#nightfall:has(.station:not([hidden])) .ride-skip {
+  right:clamp(16px,3vw,60px); border-color:#eac58373; background:#040c18a6; font-size:14px;
+}
+.platform-copy {
+  position:absolute; bottom:max(4.5%,env(safe-area-inset-bottom)); width:100%;
+  display:flex; flex-direction:column; align-items:center; text-shadow:0 2px 14px #030711;
+}
+.platform-service {
+  display:flex; align-items:center; gap:15px; color:#ffd68c;
+  text-transform:uppercase; font:600 clamp(10px,1.5vh,15px)/1.4 Inter,sans-serif;
+  letter-spacing:.36em; padding-left:.36em;
+}
+.platform-service::before, .platform-service::after {
+  content:""; width:clamp(42px,7vw,110px); height:8px;
+  background:linear-gradient(90deg,transparent,#f4c57d);
+  clip-path:polygon(0 44%,calc(100% - 8px) 44%,calc(100% - 4px) 0,100% 50%,calc(100% - 4px) 100%,calc(100% - 8px) 56%,0 56%);
+}
+.platform-service::after { transform:scaleX(-1); }
+#nightfall #platform-title {
+  margin:.08em 0 .06em; color:#fff2d2; text-transform:none;
+  font:600 clamp(50px,min(13.7vw,10.6vh),126px)/1 "Cormorant Garamond",Georgia,serif;
+  letter-spacing:-.025em;
+}
+#nightfall .platform-copy p {
+  font:italic 500 clamp(19px,min(5.1vw,3.15vh),33px)/1.2 "Cormorant Garamond",Georgia,serif;
+  margin:0 0 clamp(17px,3.4vh,42px); color:#f1dfbd;
+}
+#nightfall .ride-board {
+  position:relative; padding:0 .95em 0 .8em;
+  display:flex; align-items:center; justify-content:center; gap:.7em;
+  height:3.05em; color:#411c0b;
+  font:700 clamp(19px,min(5.65vw,3.25vh),31px)/1 "Cormorant Garamond",Georgia,serif;
+  background:
+    repeating-linear-gradient(58deg,#52200008 0 1px,transparent 1px 3px),
+    linear-gradient(105deg,#d08b36,#f9d888 18%,#ffeeb9 46%,#f2c66e 80%,#d88f3a);
+  border:1px solid #ffdd8c; border-radius:5px;
+  box-shadow:inset 0 0 0 2px #bd7525,inset 0 0 13px #fff8c1;
+  mask:radial-gradient(circle at 0 50%,transparent 7px,black 8px) left / 51% 100% no-repeat,
+       radial-gradient(circle at 100% 50%,transparent 7px,black 8px) right / 51% 100% no-repeat;
+  transition:transform .22s;
+}
+#nightfall .ride-board::before {
+  content:""; position:absolute; inset:5px; border:1px solid #8d4e1ab5; border-radius:3px;
+}
+#nightfall .ticket-engine { width:2.36em; height:2.5em; padding-right:.55em; border-right:1px dashed #6c3b1dbd; }
+.platform-copy::before {
+  content:""; position:absolute; z-index:-1; bottom:8%; width:min(90%,510px); height:50%;
+  background:radial-gradient(ellipse,#ffb63738,transparent 70%);
+}
+#nightfall .ride-board:hover { transform:translateY(-2px); color:#5f2206; }
+#nightfall .ride-board:focus-visible::before { border:2px solid #5c2a09; }
+#nightfall .ride-board:disabled { cursor:progress; }
+#nightfall .platform-audio {
+  display:flex; align-items:center; gap:.65em; margin-top:clamp(4px,1vh,14px);
+  background:transparent; color:#dfcfb1; font:450 clamp(12px,1.52vh,15px)/1.2 Inter,sans-serif; border:0;
+}
+#nightfall .platform-audio svg { color:#f9ce81; }
+#nightfall .platform-hint { border-left:1px solid #dfcfb166; padding-left:.65em; }
+#nightfall .platform-audio:hover { color:white; }
+@media (prefers-reduced-motion:no-preference) {
+  #nightfall .station { transition:opacity .42s ease-out, display .42s allow-discrete; }
+  #nightfall .station[hidden] { opacity:0; pointer-events:none; }
+}
+@media (orientation:portrait) {
+  .station .platform-view {
+    width:max(100%,56vh); aspect-ratio:3/5; top:34%; transform:translate(-50%,-48%);
+    background-image:url("../assets/nightfall/station-portrait.webp");
+  }
+  .platform-view i:first-child { left:6%; top:25%; }
+  .platform-view i:nth-child(2) { left:85%; top:33%; }
+  .platform-view i:nth-child(3) { left:65%; top:39%; }
+  .platform-view i:nth-child(4) { display:none; }
+  .platform-copy { bottom:max(7%,env(safe-area-inset-bottom)); }
+}
+@media (max-height:600px) {
+  .platform-copy { bottom:max(1%,env(safe-area-inset-bottom)); }
+  #nightfall #platform-title {font-size:clamp(32px,9vh,52px);}
+  #nightfall .platform-copy p {font-size:18px;margin-bottom:12px;}
+  #nightfall .ride-board {height:2.65em;}
+  #nightfall .platform-audio {margin-top:0;}
+}
+@media (max-height:420px) {
+  .station .platform-service, #nightfall .platform-copy p {display:none;}
+  .station .platform-copy {gap:4px;}
+  .station .platform-view {top:26%;}
+}
+@media (prefers-reduced-motion:reduce) {
+  .station .platform-view i, .platform-mist, .platform-mist::after { animation:none; }
+  #nightfall .ride-board:hover {transform:none;}
 }
 #nightfall .ride-tools {
   position: absolute;

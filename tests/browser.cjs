@@ -71,10 +71,22 @@ async function check(browser, width) {
     } else localStorage.setItem("hw_nightfall_seen", "1");
   });
   const links = new Map();
+  const ticket = tab.getByRole("button", { name: "Board the Express" });
+  async function checkPlatform() {
+    await ticket.waitFor();
+    assert(await tab.locator("#nightfall video").evaluate((v) => v.paused && !v.src && v.currentTime === 0));
+    assert(await tab.isHidden(".ride-tools"));
+    assert.equal(await tab.evaluate(() => sessionStorage.getItem("hw_nightfall_seen")), null);
+    assert(![...requests].some((file) => file.endsWith(".mp4")), "Downloaded the film before boarding");
+    const rect = await ticket.boundingBox();
+    assert(rect.x >= 0 && rect.x + rect.width <= width && rect.y >= 0 && rect.y + rect.height <= 820);
+  }
   if (!mobile) {
     // A request failure must release the page and leave the next visit eligible.
     await tab.route("**/*.mp4*", (route) => route.abort("failed"), { times: 1 });
     await go("index");
+    await checkPlatform();
+    await ticket.click();
     await tab.waitForSelector(".scene-ready");
     assert.equal(await tab.locator("#nightfall").count(), 0);
     assert.equal(await tab.evaluate(() => sessionStorage.getItem("hw_nightfall_seen")), null);
@@ -84,17 +96,16 @@ async function check(browser, width) {
     await go(file);
     if (file === "index") {
       const movie = tab.locator("#nightfall video");
-      await movie.waitFor();
-      // A first visit must advance without any click, even when sound is blocked.
+      await checkPlatform();
+      if (mobile) await ticket.tap();
+      else await ticket.press("Enter");
       await tab.waitForFunction(() => document.querySelector("#nightfall video")?.currentTime > 0, null, { timeout: 15000 });
-      assert(await tab.isHidden(".ride-board"));
-      assert(await movie.evaluate((v) => !v.paused && v.volume > 0 && document.querySelector("#ost").paused));
+      await ticket.waitFor({ state: "hidden" });
+      assert(await movie.evaluate((v) => !v.paused && !v.muted && v.volume > 0 && document.querySelector("#ost").paused));
       assert.equal(await movie.evaluate((v) => new URL(v.src).pathname.endsWith("-portrait.mp4")), mobile);
       assert.deepEqual(await movie.evaluate((v) => [v.videoWidth, v.videoHeight]), mobile ? [1080, 1800] : [1920, 1080]);
       assert.equal(await tab.evaluate(() => sessionStorage.getItem("hw_nightfall_seen")), "1");
       assert.equal([...requests].filter((x) => x.endsWith(".mp4")).length, 1);
-      if (await movie.evaluate((v) => v.muted)) await tab.click(".ride-volume");
-      assert(await movie.evaluate((v) => !v.muted && v.currentTime > 0));
       await tab.click(".ride-volume");
       assert(await movie.evaluate((v) => v.muted));
       await tab.click(".ride-volume");
@@ -227,15 +238,20 @@ async function check(browser, width) {
   assert.equal(await tab.inputValue("#r-name"), "");
   console.log(width, "registration, preview and draft checks passed");
   await tab.emulateMedia({ reducedMotion: "reduce" });
-  // Chrome may inherit reduced motion even in an entirely new Incognito
-  // window. The film must advance at the bare domain without a user gesture.
+  // Reduced motion keeps the station still, with the ticket available at /.
   await tab.evaluate(() => {
     sessionStorage.removeItem("hw_nightfall_seen");
     localStorage.removeItem("hw_fx");
   });
+  requests.clear();
   await tab.goto(origin + "/", { waitUntil: "domcontentloaded" });
+  await checkPlatform();
+  assert.equal(await tab.locator(".station").evaluate(el => el.getAnimations({ subtree: true }).length), 0);
+  await tab.click(".platform-audio");
+  await ticket.click();
   await tab.waitForFunction(() => document.querySelector("#nightfall video")?.currentTime > 0, null, { timeout: 15000 });
-  assert(await tab.isHidden(".ride-board"));
+  assert(await tab.locator("#nightfall video").evaluate(v => v.muted));
+  await ticket.waitFor({ state: "hidden" });
   assert.equal(await tab.locator("body.scene-motion").count(), 0);
   await tab.click(".ride-skip");
   await tab.reload();
@@ -277,7 +293,8 @@ async function check(browser, width) {
   if (!mobile) {
     await tab.emulateMedia({ reducedMotion: "no-preference" });
     await tab.goto(origin + "/index.html?no-storage");
-    await tab.waitForFunction(() => document.querySelector("#nightfall video")?.currentTime > 0);
+    await ticket.waitFor();
+    assert(await tab.locator("#nightfall video").evaluate(v => !v.src));
     await tab.click(".ride-skip");
     await tab.reload();
     assert.equal(await tab.locator("#nightfall").count(), 0, "Blocked storage repeated the intro on refresh");
