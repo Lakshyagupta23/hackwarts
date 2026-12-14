@@ -161,7 +161,7 @@ window.HWPages.main = function (scope) {
   });
   applyFx();
 
-  if (fine && !reduced) {
+  if (fine) {
     var wand = $("#wand-cursor");
     var lx = null, ly = null, acc = 0, leftFoot = true, marks = [], busy = false, pending = null;
     var footSvg = '<svg viewBox="0 0 10 18"><ellipse cx="5" cy="6" rx="4" ry="5.8"/><ellipse cx="5" cy="15" rx="2.8" ry="2.5"/></svg>';
@@ -170,13 +170,24 @@ window.HWPages.main = function (scope) {
       pending = ev;
       if (!busy) { busy = true; scope.frame(renderPointer); }
     }, { passive: true });
-    scope.listen(window, "pointerleave", function () { lx = null; });
+    function hideWand() {
+      pending = null;
+      lx = null;
+      if (wand) wand.classList.remove("visible");
+    }
+    function nativePointer(ev) {
+      return ev.pointerType === "touch" || !ev.target.closest ||
+        ev.target.closest("input, textarea, select, [contenteditable], [disabled]");
+    }
+    scope.listen(document.documentElement, "pointerleave", hideWand);
+    scope.listen(window, "blur", hideWand);
+    scope.listen(document, "hackwarts:effects", hideWand);
     scope.listen(document, "visibilitychange", function () {
       marks.splice(0).forEach(function (m) { m.remove(); });
       lx = null;
     });
     scope.listen(window, "click", function (ev) {
-      if (!document.body.classList.contains("magic")) return;
+      if (!ev.detail || nativePointer(ev) || !document.body.classList.contains("magic")) return;
       for (var k = 0; k < 6; k++) {
         var sp = document.createElement("span");
         sp.className = "spark-burst";
@@ -194,14 +205,14 @@ window.HWPages.main = function (scope) {
       busy = false;
       var ev = pending;
       if (!ev || !wand) return;
-      wand.style.transform = "translate(" + ev.clientX + "px," + ev.clientY + "px) rotate(135deg)";
-      var t = ev.target;
-      wand.classList.toggle("hot", !!(t && t.closest && t.closest("a,button,summary,.seal-trigger")));
-      if (!document.body.classList.contains("magic")) { lx = null; return; }
+      if (nativePointer(ev) || !document.body.classList.contains("magic")) return hideWand();
+      wand.style.transform = "translate3d(" + ev.clientX + "px," + ev.clientY + "px,0) translate(-50%,-50%)";
+      wand.classList.add("visible");
+      wand.classList.toggle("hot", !!ev.target.closest("a,button,label,summary,[role=button],.seal-trigger"));
       if (lx === null) { lx = ev.clientX; ly = ev.clientY; return; }
       var dx = ev.clientX - lx, dy = ev.clientY - ly, d = Math.hypot(dx, dy);
       lx = ev.clientX; ly = ev.clientY; acc += d;
-      if (acc < 24 || (t && t.closest && t.closest("input,textarea,select"))) return;
+      if (acc < 24) return;
       acc = 0;
       var a = Math.atan2(dy, dx), off = (leftFoot ? -1 : 1) * 7;
       leftFoot = !leftFoot;
@@ -330,16 +341,52 @@ window.HWPages.main = function (scope) {
   /* ---------- 10. About Contact Form (mailto fallback, honest delivery) ---------- */
   var cForm = $("#contact-form");
   if (cForm) {
+    var postOptions = $("#post-options");
+    var draft = $("#post-draft");
+    var statusText = $("#contact-status");
+    var copyAddress = $("#copy-address");
+    var postTimer;
+    scope.disposeWith(function () { clearTimeout(postTimer); });
+
+    cForm.addEventListener("input", function () {
+      postOptions.hidden = true;
+      draft.removeAttribute("href");
+    });
+    copyAddress.onclick = async function () {
+      try {
+        await navigator.clipboard.writeText(C.EMAIL);
+        copyAddress.textContent = "Copied!";
+      } catch {
+        statusText.textContent = "Select the address to copy it manually: " + C.EMAIL;
+      }
+    };
     cForm.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var fd = new FormData(cForm);
       var subj = encodeURIComponent("[Hackwarts] " + fd.get("topic") + " — " + fd.get("name"));
       var body = encodeURIComponent(fd.get("message") + "\n\nFrom: " + fd.get("name") + " (" + fd.get("email") + ")");
-      window.location.href = "mailto:" + C.EMAIL + "?subject=" + subj + "&body=" + body;
-      var st = $("#contact-status");
-      if (st) st.textContent = "Your email client should open. If it doesn't, write directly to " + C.EMAIL + ".";
+      draft.href = "mailto:" + C.EMAIL + "?subject=" + subj + "&body=" + body;
+      postOptions.hidden = false;
+      copyAddress.textContent = "Copy address";
+      statusText.textContent = "Send the draft in your email app. If it didn’t open, try again or email " + C.EMAIL + ".";
+      var button = $("button[type=submit]", cForm);
+      var originalLabel = button.innerHTML;
+      button.disabled = true;
+      button.textContent = "Opening email…";
+      cForm.setAttribute("aria-busy","true");
+      var owl = $("#contact .post-owl");
+      if (owl && document.body.classList.contains("magic")) {
+        owl.animate([{transform:"rotate(0)"},{transform:"translateY(-7px) rotate(-3deg)"},{transform:"rotate(0)"}],{duration:550});
+      }
+      postTimer = setTimeout(function () {
+        cForm.removeAttribute("aria-busy");
+        button.disabled = false;
+        button.innerHTML = originalLabel;
+      }, 850);
+      draft.click();
     });
   }
+
 
   /* ---------- 11. Registration: Sealed Envelope + 3-Step Form ---------- */
   var regForm = $("#reg-form");

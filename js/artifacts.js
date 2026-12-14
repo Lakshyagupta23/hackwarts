@@ -36,6 +36,7 @@ window.HWArtifacts = async function ({
   load,
   img,
   play,
+  closeFilm,
   houseNames,
 }) {
   const gold = "#ffda81",
@@ -1279,12 +1280,16 @@ window.HWArtifacts = async function ({
   }
   function openChest() {
     prepareHall();
-    play(
-      (t) => chest(t % 8),
-      Infinity,
-      "The Prize Vault",
-      actions('<span>The Prize Vault</span><button type="button" data-replay>Replay</button>'),
+    const controls = actions(
+      '<span>The Prize Vault</span><button type="button" data-rewards>Reward details</button><button type="button" data-replay>Replay</button>',
     );
+    controls.querySelector("[data-rewards]").onclick = () => {
+      closeFilm();
+      const extras = $("#extra-rewards");
+      extras.open = true;
+      extras.querySelector("summary").focus();
+    };
+    play((t) => chest(t % 8), Infinity, "The Prize Vault", controls);
   }
   function openHouses() {
     prepareHall();

@@ -110,6 +110,106 @@ window.HWPages.academy = function (scope) {
       });
     };
 
+  const summary = $("#track-summary");
+  if (summary) {
+    const options = $("#track-options");
+    function confirmTrack() {
+      const selection = options.querySelector("input:checked")?.value;
+      const track = C.TRACKS.find((item) => item.name === selection);
+      if (!track) return;
+      summary.hidden = false;
+      summary.dataset.house = track.house;
+      summary.querySelector("img").src = "assets/img/banner-" + track.id + ".webp";
+      summary.querySelector("strong").textContent = "Selected track · " + track.name;
+      summary.querySelector("p").textContent = "Project idea: " + track.example;
+    }
+    options.addEventListener("change", confirmTrack);
+    confirmTrack();
+  }
+
+  const route = $("#journey .journey-nodes");
+  if (route) {
+    const nodes = [...route.querySelectorAll(".j-node")];
+    const stamp = make("span", "journey-stamp");
+    // Dates without a published time mark a calendar day in IST. Do not infer
+    // the judging or announcement time from the end of the build round.
+    function markPhase() {
+      const now = Date.now();
+      const start = Date.parse(C.REG_START);
+      const deadline = Date.parse(C.REG_DEADLINE);
+      const results = Date.parse(C.ROUND1_RESULT_DAY);
+      const final = Date.parse(C.EVENT_START);
+      let index = -1,
+        label = "";
+      if (now >= Date.parse(C.WINNERS_AT)) [index, label] = [5, "Results"];
+      else if (now >= Date.parse(C.JUDGING_START)) [index, label] = [4, "Judging"];
+      else if (now >= Date.parse(C.EVENT_END)) [index, label] = [C.JUDGING_START ? 4 : -1, "Up next"];
+      else if (now >= final) [index, label] = [3, "Underway"];
+      else if (now >= results + 86400000) [index, label] = [3, "Up next"];
+      else if (now >= results) [index, label] = [2, "Today"];
+      else if (now >= deadline) [index, label] = [1, "Closed"];
+      else if (now >= start) [index, label] = [0, "Open now"];
+      else if (now < start) [index, label] = [0, "Up next"];
+      if (!nodes[index] && !stamp.isConnected) return;
+      if (stamp.parentElement === nodes[index]?.lastElementChild && stamp.textContent === label) return;
+      stamp.remove();
+      for (const item of nodes) {
+        item.classList.remove("highlight");
+        item.removeAttribute("aria-current");
+      }
+      if (!nodes[index]) return;
+      const active = nodes[index];
+      active.classList.add("highlight");
+      if (label !== "Up next") active.setAttribute("aria-current", "step");
+      stamp.textContent = label;
+      active.lastElementChild.append(stamp);
+    }
+    markPhase();
+    const timer = setInterval(markPhase, 15000);
+    scope.disposeWith(() => clearInterval(timer));
+    scope.listen(document, "visibilitychange", markPhase);
+
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "journey-ink");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("pathLength", "1");
+    svg.append(path);
+    route.prepend(svg);
+    function plot() {
+      const points = nodes.map((node) => {
+        const icon = node.querySelector(".j-icon");
+        return [
+          node.offsetLeft + icon.offsetLeft + icon.offsetWidth / 2,
+          node.offsetTop + icon.offsetTop + icon.offsetHeight / 2,
+        ];
+      });
+      const vertical = points[1][1] > points[0][1] + 30;
+      let d = "M" + points[0];
+      for (let i = 1; i < points.length; i++) {
+        const [x, y] = points[i - 1],
+          [X, Y] = points[i];
+        const bend = (i % 2 ? 1 : -1) * (vertical ? 6 : 14);
+        d += vertical ? ` Q${x + bend} ${(y + Y) / 2} ${X} ${Y}` : ` Q${(x + X) / 2} ${y + bend} ${X} ${Y}`;
+      }
+      path.setAttribute("d", d);
+    }
+    plot();
+    scope.observe(new ResizeObserver(plot)).observe(route);
+    const reveal = scope.observe(
+      new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          route.classList.add("ink-drawn");
+          reveal.disconnect();
+        },
+        { threshold: 0.15 },
+      ),
+    );
+    reveal.observe(route);
+  }
+
   const book = $("#rules-modal");
   if (book) {
     const rules = [...book.querySelectorAll("li")],

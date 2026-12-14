@@ -368,14 +368,18 @@ body :focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font: 17px Georgia, serif;
+  font:
+    17px Georgia,
+    serif;
 }
 .music-track .trim {
   min-width: 79px;
   min-height: 36px;
   padding: 7px 10px;
 }
-.music audio { display: none; }
+.music audio {
+  display: none;
+}
 .music label {
   display: flex;
   align-items: center;
@@ -689,7 +693,18 @@ body .chronicle-turn {
   position: absolute;
   inset: 7% 0 18%;
   background: #fff4a7;
-  clip-path: polygon(44% 15%, 53% 37%, 45% 43%, 56% 57%, 47% 68%, 53% 94%, 44% 68%, 53% 57%, 42% 43%, 50% 37%);
+  clip-path: polygon(
+    44% 15%,
+    53% 37%,
+    45% 43%,
+    56% 57%,
+    47% 68%,
+    53% 94%,
+    44% 68%,
+    53% 57%,
+    42% 43%,
+    50% 37%
+  );
   opacity: 0;
 }
 .opened .egg-slot:after {
@@ -993,5 +1008,136 @@ body:not(.scene-motion) .repeat-invite {
   color: #672918;
   font:
     600 14px/1.5 Georgia,
+    serif;
+}
+
+/* Track confirmation, Owl Post and event details */
+#track-summary:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 9px 12px;
+  background: #fff3d769;
+  border-left: 3px solid #245542;
+  font:
+    16px/1.3 Georgia,
+    serif;
+}
+#track-summary[data-house="burgundy"] {
+  border-color: #832939;
+}
+#track-summary[data-house="teal"] {
+  border-color: #11505b;
+}
+#track-summary[data-house="navy"] {
+  border-color: #253657;
+}
+#track-summary img {
+  flex: none;
+  clip-path: polygon(0 0, 88% 0, 88% 94%, 43% 74%, 0 94%);
+}
+#track-summary p {
+  margin: 3px 0 0;
+  font:
+    italic 15px/1.35 Georgia,
+    serif;
+}
+#contact-form > div:has(button[type="submit"]) {
+  justify-content: center;
+}
+#post-options:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 12px;
+  padding-top: 10px;
+  text-align: center;
+  border-top: 1px solid #87522270;
+}
+#contact-status {
+  width: 100%;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font:
+    15px/1.4 Georgia,
+    serif;
+}
+#post-draft,
+#copy-address {
+  background: none;
+  border: none;
+  padding: 8px 0;
+  color: #6b1723;
+  font:
+    bold 15px Georgia,
+    serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#prizes .award-label {
+  margin: 10px 0 4px;
+  color: var(--gold-highlight);
+  font:
+    bold 16px/1.2 Georgia,
+    serif;
+}
+#extra-rewards {
+  clear: both;
+  margin-top: 9px;
+  border-top: 1px solid #bf955573;
+}
+#extra-rewards summary {
+  padding: 10px 0;
+  color: #f8dea2;
+  font:
+    bold 16px Georgia,
+    serif;
+}
+#extra-rewards p {
+  font:
+    15px/1.4 Georgia,
+    serif;
+  margin: 0;
+}
+.journey-nodes:has(.journey-ink) .j-node::after {
+  display: none;
+}
+.journey-ink {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.journey-ink path {
+  fill: none;
+  stroke: #784521;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+.magic .ink-drawn .journey-ink path {
+  animation: drawJourney 1.65s ease-in-out both;
+}
+@keyframes drawJourney {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.journey-stamp {
+  display: inline-block;
+  align-self: center;
+  padding: 3px 9px;
+  margin-top: 6px;
+  border-radius: 3px;
+  color: #fff2ce;
+  background: #702031;
+  font:
+    bold 13px/1.2 Georgia,
     serif;
 }

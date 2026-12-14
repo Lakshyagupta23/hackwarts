@@ -465,6 +465,41 @@ window.HWPages.scenes = function (scope) {
   }
   function createPanorama(aim) {
     const scapes = new Map();
+    // Paint the mist once per palette. Crossfade the ends of the noise
+    // field so each bank can drift without a visible seam.
+    function mistBank(day) {
+      const w = 480,
+        h = 88;
+      const layer = surface(w, h);
+      const ctx = layer.getContext("2d");
+      const pixels = ctx.createImageData(w, h);
+      const [r, g, b] = day ? [255, 224, 178] : [184, 218, 241];
+      for (let row = 0; row < h; row++) {
+        const v = row / h;
+        for (let col = 0; col < w; col++) {
+          const u = col / w;
+          function field(x) {
+            return 0.55 * n2(x * 6, v * 3) + 0.3 * n2(x * 16, v * 7) + 0.15 * n2(x * 51, v * 12);
+          }
+          const cloud = mix(field(u), field(u - 1), step(0.67, 1, u));
+          const density = step(0.22, 0.78, cloud) * sin(v * pi) ** 2;
+          const index = 4 * (row * w + col);
+          pixels.data[index] = r;
+          pixels.data[index + 1] = g;
+          pixels.data[index + 2] = b;
+          pixels.data[index + 3] = 184 * density;
+        }
+      }
+      ctx.putImageData(pixels, 0, 0);
+      return layer;
+    }
+    function drift(layer, offset, top, width, height, alpha) {
+      g.save();
+      g.globalAlpha *= alpha;
+      for (let left = fract(offset / width) * width - width; left < W; left += width)
+        g.drawImage(layer, Math.round(left), top, width + 1, height);
+      g.restore();
+    }
     function prepareSky(day) {
       if (scapes.has(day)) return scapes.get(day);
       const sky = off(1640, 690, () => {
@@ -571,13 +606,13 @@ window.HWPages.scenes = function (scope) {
             }
           });
       });
-      const result = { sky, cloud, ranges, trees, moon };
+      const result = { sky, cloud, ranges, trees, moon, mist: mistBank(day) };
       scapes.set(day, result);
       return result;
     }
     const water = surface(W, H);
     function panorama(t, day) {
-      const { sky, cloud, ranges, trees, moon } = prepareSky(day);
+      const { sky, cloud, ranges, trees, moon, mist } = prepareSky(day);
       const x = aim.x * 1.28 + 0.36 * sin(t * 0.32),
         y = aim.y + 0.28 * cos(t * 0.39);
       const level = 549 + 9 * y;
@@ -628,6 +663,8 @@ window.HWPages.scenes = function (scope) {
           },
         );
       }
+      const breeze = document.body.classList.contains("magic") ? t : 0;
+      drift(mist, breeze * 9 + x * 20, level - 185, 1860, 224, 0.68);
       const scale = 0.497;
       group(339 + x * 32, level - 983 * scale, 0, scale, () => {
         g.drawImage(img.castle, 0, 0);
@@ -676,15 +713,8 @@ window.HWPages.scenes = function (scope) {
         const px = (i % 3 ? moonX : 820) + (rand(i + 15) - 0.5) * (55 + 330 * f) + sin(i + t) * 12;
         rect(px, py, rand(i + 46) * 31 + 3, 0.8, day ? "#ffce7b77" : i % 3 ? "#c4e9ff65" : "#ffbd643b");
       }
-      for (let i = 0; i < 10; i++)
-        glow(
-          1640 * fract(rand(i) + 0.009 * t) - 90,
-          level - 20 + sin(i) * 14,
-          260,
-          34,
-          day ? "#ffe78f" : "#a8d9ff",
-          0.105,
-        );
+      drift(mist, 470 - breeze * 14 + x * 43, level - 118, 1550, 172, 0.55);
+      drift(mist, 840 + breeze * 21 + x * 57, level - 42, 1330, 112, 0.32);
       g.drawImage(trees, -140 + 72 * x, -9 + 23 * y);
       for (let i = 0; i < 58; i++) {
         const f = fract(rand(i) + t * 0.065);

@@ -13,6 +13,11 @@ window.HW_CONFIG = {
   COUNTDOWN_FROM: "2026-12-13T00:00:00+05:30",
   EVENT_START: "2027-02-13T09:00:00+05:30",
   EVENT_END: "2027-02-14T09:00:00+05:30",
+  REG_START: "2026-12-18T00:00:00+05:30",
+  ROUND1_RESULT_DAY: "2027-02-07T00:00:00+05:30",
+  // Leave these unset until the organizers confirm the times.
+  JUDGING_START: null,
+  WINNERS_AT: null,
   REG_OPEN_DATE: "18 Dec 2026 (Tentative)",
   REG_DEADLINE: "2027-01-30T23:59:00+05:30",
   REG_DEADLINE_LABEL: "30 Jan 2027 (Tentative)",
@@ -47,10 +52,10 @@ window.HW_CONFIG = {
   CORE_THEME: "Open Innovation",
   PREFERRED_DOMAIN: "Web3",
   TRACKS: [
-    { id: "innovate", name: "Innovate", house: "green", desc: "Open Innovation for real-world impact" },
-    { id: "create",   name: "Create",   house: "burgundy", desc: "Design, Web3 & digital experiences" },
-    { id: "automate", name: "Automate", house: "teal", desc: "AI agents, tools & productivity" },
-    { id: "beyond",   name: "Beyond",   house: "navy", desc: "Bold ideas & decentralized futures" }
+    { id: "innovate", name: "Innovate", house: "green", desc: "Open Innovation for real-world impact", example: "Map step-free routes between campus buildings." },
+    { id: "create",   name: "Create",   house: "burgundy", desc: "Design, Web3 & digital experiences", example: "Build a gallery where students can exhibit digital art." },
+    { id: "automate", name: "Automate", house: "teal", desc: "AI agents, tools & productivity", example: "Turn meeting notes into tasks with owners and deadlines." },
+    { id: "beyond",   name: "Beyond",   house: "navy", desc: "Bold ideas & decentralized futures", example: "Build a peer-to-peer message board that works offline." }
   ],
 
   // Backend endpoint: set to your API URL accepting POST JSON and returning {"reference":"HW-XXXX"}.

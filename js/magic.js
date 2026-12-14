@@ -1368,6 +1368,7 @@ window.HWPages.magic = function (scope) {
         load,
         img,
         play,
+        closeFilm,
         houseNames,
       })
       .catch((error) => !scope.signal.aborted && console.warn("Artifact animation unavailable.", error));
