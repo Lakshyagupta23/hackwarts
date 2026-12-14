@@ -22,9 +22,7 @@ window.HWPages.main = function (scope) {
   var sceneHtml =
     '<div class="scene-bg" aria-hidden="true">' +
       '<div class="scene-layer scene-vignette"></div>' +
-    '</div>' +
-    '<canvas id="magic-3d-canvas" aria-hidden="true"></canvas>' +
-    '<div id="embers" aria-hidden="true"></div>';
+    '</div>';
   document.body.insertAdjacentHTML("afterbegin", sceneHtml);
 
   /* ---------- 2. Sticky Header ---------- */
@@ -55,7 +53,7 @@ window.HWPages.main = function (scope) {
             }).join("") +
           '</nav>' +
           '<button class="sound-toggle" type="button" aria-expanded="false" aria-controls="music" title="Music and sound" aria-label="Music and sound">♫</button>' +
-          ctaHtml +
+          (page === "register" ? "" : ctaHtml) +
         '</div>' +
       '</header>';
   }
@@ -92,52 +90,26 @@ window.HWPages.main = function (scope) {
             '</div>' +
           '</div>' +
         '</div>' +
-      '</footer>' +
-      '<div id="wand-cursor" aria-hidden="true"></div>';
+      '</footer>';
   }
 
   // The About page already includes the expanded Owl Post directory.
   if (page === "about") $(".owl-post-sheet").remove();
 
-  /* ---------- 4. Floating Embers ---------- */
-  var embersBox = $("#embers");
-  if (embersBox && !reduced) {
-    var isPhone = window.innerWidth <= 640;
-    var count = isPhone ? 8 : 22;
-    for (var i = 0; i < count; i++) {
-      var e = document.createElement("span");
-      e.className = "ember " + (i % 2 === 0 ? "blue" : "gold");
-      var sz = 2.5 + (i % 4);
-      e.style.width = sz + "px";
-      e.style.height = sz + "px";
-      e.style.left = ((i * 37) % 98) + "%";
-      e.style.animationDuration = (9 + (i % 7) * 2) + "s";
-      e.style.animationDelay = "-" + (i * 1.3) + "s";
-      embersBox.appendChild(e);
-    }
-  }
-
-  /* ---------- 5. Magic effects ---------- */
-  // Start the canvas scenes unless the visitor opted out. Cursor and parallax
-  // effects continue to follow the device's reduced-motion preference.
+  /* ---------- 4. Animation preferences and mouse trail ---------- */
   function scenesEnabled() {
     return ls("hw_fx") !== "off";
   }
   var fxOn = scenesEnabled();
-  var fine = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-
-  var fxCallbacks = [];
   function applyFx() {
     document.body.classList.toggle("scene-motion", fxOn);
     document.body.classList.toggle("magic", fxOn && !reduced);
-    document.body.classList.toggle("fine", !!fine);
     var btn = $("#fx-toggle");
     if (btn) {
       btn.textContent = fxOn ? "Animations on" : "Animations off";
       btn.setAttribute("aria-pressed", String(fxOn));
     }
     document.dispatchEvent(new CustomEvent("hackwarts:effects"));
-    fxCallbacks.forEach(function (fn) { fn(fxOn && !reduced); });
   }
   function setEffects(on) {
     fxOn = on;
@@ -161,80 +133,81 @@ window.HWPages.main = function (scope) {
   });
   applyFx();
 
-  if (fine) {
-    var wand = $("#wand-cursor");
-    var lx = null, ly = null, acc = 0, leftFoot = true, marks = [], busy = false, pending = null;
-    var footSvg = '<svg viewBox="0 0 10 18"><ellipse cx="5" cy="6" rx="4" ry="5.8"/><ellipse cx="5" cy="15" rx="2.8" ry="2.5"/></svg>';
-
-    scope.listen(window, "pointermove", function (ev) {
-      pending = ev;
-      if (!busy) { busy = true; scope.frame(renderPointer); }
-    }, { passive: true });
-    function hideWand() {
-      pending = null;
-      lx = null;
-      if (wand) wand.classList.remove("visible");
-    }
-    function nativePointer(ev) {
-      return ev.pointerType === "touch" || !ev.target.closest ||
-        ev.target.closest("input, textarea, select, [contenteditable], [disabled]");
-    }
-    scope.listen(document.documentElement, "pointerleave", hideWand);
-    scope.listen(window, "blur", hideWand);
-    scope.listen(document, "hackwarts:effects", hideWand);
-    scope.listen(document, "visibilitychange", function () {
-      marks.splice(0).forEach(function (m) { m.remove(); });
-      lx = null;
-    });
-    scope.listen(window, "click", function (ev) {
-      if (!ev.detail || nativePointer(ev) || !document.body.classList.contains("magic")) return;
-      for (var k = 0; k < 6; k++) {
-        var sp = document.createElement("span");
-        sp.className = "spark-burst";
-        sp.style.left = ev.clientX + "px";
-        sp.style.top = ev.clientY + "px";
-        var ang = (k * Math.PI * 2) / 6;
-        sp.style.setProperty("--bx", Math.cos(ang) * 20 + "px");
-        sp.style.setProperty("--by", Math.sin(ang) * 20 + "px");
-        document.body.appendChild(sp);
-        setTimeout(function (node) { node.remove(); }, 520, sp);
-      }
-    });
-
-    function renderPointer() {
-      busy = false;
-      var ev = pending;
-      if (!ev || !wand) return;
-      if (nativePointer(ev) || !document.body.classList.contains("magic")) return hideWand();
-      wand.style.transform = "translate3d(" + ev.clientX + "px," + ev.clientY + "px,0) translate(-50%,-50%)";
-      wand.classList.add("visible");
-      wand.classList.toggle("hot", !!ev.target.closest("a,button,label,summary,[role=button],.seal-trigger"));
-      if (lx === null) { lx = ev.clientX; ly = ev.clientY; return; }
-      var dx = ev.clientX - lx, dy = ev.clientY - ly, d = Math.hypot(dx, dy);
-      lx = ev.clientX; ly = ev.clientY; acc += d;
-      if (acc < 24) return;
-      acc = 0;
-      var a = Math.atan2(dy, dx), off = (leftFoot ? -1 : 1) * 7;
-      leftFoot = !leftFoot;
-      var wrap = document.createElement("div");
-      wrap.innerHTML = footSvg;
-      var m = wrap.firstChild;
-      m.setAttribute("class", "fp-mark");
-      m.setAttribute("aria-hidden", "true");
-      m.style.left = (ev.clientX - 5 + Math.cos(a + 1.57) * off) + "px";
-      m.style.top = (ev.clientY - 9 + Math.sin(a + 1.57) * off) + "px";
-      m.style.transform = "rotate(" + (a * 57.3 + 90) + "deg)";
-      document.body.appendChild(m);
-      marks.push(m);
-      scope.frame(function () { m.classList.add("fade"); });
-      setTimeout(function () {
-        m.remove();
-        var idx = marks.indexOf(m);
-        if (idx > -1) marks.splice(idx, 1);
-      }, 1200);
-      if (marks.length > 26) marks.shift().remove();
-    }
+  // The wand is a real foreground element, including inside native modal dialogs.
+  // Leave the OS pointer in place until the SVG is ready and a mouse has moved.
+  var layer = document.createElement("span");
+  layer.id = "wand-layer";
+  layer.setAttribute("aria-hidden", "true");
+  var wand = new Image();
+  wand.id = "wand-cursor";
+  wand.alt = "";
+  wand.src = "assets/img/wand-cursor.svg";
+  layer.append(wand);
+  var last = null, traveled = 0, side = 1;
+  var stride = 27;
+  function clearTrail() {
+    last = null;
+    traveled = 0;
+    while (layer.firstChild !== wand) layer.firstChild.remove();
   }
+  function hideWand() {
+    document.body.classList.remove("wand-active");
+    clearTrail();
+    layer.remove();
+  }
+  function footprint(x, y, angle) {
+    var print = document.createElement("span");
+    print.className = "fp-mark";
+    side *= -1;
+    print.style.transform = "translate3d(" + x + "px," + y + "px,0) rotate(" +
+      (angle + Math.PI / 2) + "rad) translateX(" + side * 6 + "px) scaleX(" + side + ")";
+    if (layer.childElementCount > 13) layer.firstChild.remove();
+    layer.insertBefore(print, wand);
+    print.addEventListener("animationend", function () { print.remove(); }, { once: true });
+  }
+  function followMouse(ev) {
+    if (!fxOn || ev.pointerType !== "mouse" || !wand.naturalWidth ||
+        ev.target.closest("input,textarea,select,[contenteditable],[disabled]")) {
+      hideWand();
+      return;
+    }
+    var root = ev.target.closest("dialog[open]") || document.body;
+    if (layer.parentNode !== root) {
+      clearTrail();
+      root.append(layer);
+    }
+    var x = ev.clientX, y = ev.clientY;
+    wand.style.transform = "translate3d(" + (x - 10) + "px," + (y - 10) + "px,0)";
+    wand.classList.toggle("hot", !!ev.target.closest("a,button,label,summary,[role=button]"));
+    if (!document.body.classList.contains("wand-active")) document.body.classList.add("wand-active");
+
+    // Interpolate long movements so each stride is independent of mouse polling rate.
+    if (last && !reduced) {
+      var dx = x - last.x, dy = y - last.y;
+      var distance = Math.hypot(dx, dy);
+      var angle = Math.atan2(dy, dx);
+      for (var d = stride - traveled; d <= distance; d += stride) {
+        footprint(last.x + dx * d / distance, last.y + dy * d / distance, angle);
+      }
+      traveled = (traveled + distance) % stride;
+    }
+    last = { x: x, y: y };
+  }
+  scope.listen(document, "pointermove", followMouse, { capture: true, passive: true });
+  scope.listen(document, "pointerover", followMouse, { capture: true, passive: true });
+  scope.listen(document, "pointerdown", function (ev) {
+    if (ev.pointerType !== "mouse") hideWand();
+  }, { capture: true });
+  scope.listen(document, "keydown", hideWand);
+  scope.listen(document, "focusin", function (ev) {
+    if (ev.target.closest("dialog[open]") && !ev.target.closest("dialog").contains(layer)) hideWand();
+  });
+  scope.listen(document, "close", hideWand, { capture: true });
+  scope.listen(document.documentElement, "pointerleave", hideWand);
+  scope.listen(window, "blur", hideWand);
+  scope.listen(document, "visibilitychange", hideWand);
+  scope.listen(document, "hackwarts:effects", hideWand);
+  scope.disposeWith(hideWand);
 
   /* ---------- 6. Live Countdown (Home & Event Details) ---------- */
   var cdContainers = $$("[data-countdown]");
@@ -594,247 +567,6 @@ window.HWPages.main = function (scope) {
           }, 550);
         }
       });
-    }
-  }
-
-  /* ---------- 12. 3D Depth Engine: Card Tilt, Parallax & Volumetric Particle Field ---------- */
-  (function init3DEngine() {
-    if (reduced) return;
-
-    var tiltSelectors = [
-      ".feature-card", ".stat-card", ".portrait-card",
-      ".countdown-frame", ".col-tracks", ".col-faq", ".col-egg",
-      "#stages", "#rules", "#prizes", "#sponsors", ".reg-side .dark-panel"
-    ];
-    var tiltCards = $$(tiltSelectors.join(","));
-
-    function resetCard(card) {
-      card.classList.remove("is-tilting");
-      card.style.setProperty("--rx", "0deg");
-      card.style.setProperty("--ry", "0deg");
-      card.style.setProperty("--tz", "0px");
-    }
-
-    if (fine) {
-      tiltCards.forEach(function (card) {
-        card.classList.add("tilt-3d");
-        if (!card.querySelector(":scope > .hw-glare")) {
-          var glare = document.createElement("span");
-          glare.className = "hw-glare";
-          glare.setAttribute("aria-hidden", "true");
-          card.appendChild(glare);
-        }
-
-        card.addEventListener("pointermove", function (ev) {
-          if (!fxOn || reduced) return;
-          var rect = card.getBoundingClientRect();
-          if (!rect.width || !rect.height) return;
-          var nx = (ev.clientX - rect.left) / rect.width - 0.5;
-          var ny = (ev.clientY - rect.top) / rect.height - 0.5;
-          var maxDeg = rect.width > 520 ? 3.5 : 7.5;
-          card.classList.add("is-tilting");
-          card.style.setProperty("--rx", (-ny * maxDeg * 2).toFixed(2) + "deg");
-          card.style.setProperty("--ry", (nx * maxDeg * 2).toFixed(2) + "deg");
-          card.style.setProperty("--tz", rect.width > 520 ? "6px" : "12px");
-          card.style.setProperty("--mx", ((nx + 0.5) * 100).toFixed(1) + "%");
-          card.style.setProperty("--my", ((ny + 0.5) * 100).toFixed(1) + "%");
-        });
-
-        card.addEventListener("pointerleave", function () {
-          resetCard(card);
-        });
-      });
-    }
-
-    /* Multi-plane 3D Background Parallax + Hero Goblet Depth */
-    var heroCenter = $(".hero-center");
-    var homeHeroInner = $(".home-hero-inner");
-    var targetX = 0, targetY = 0, curX = 0, curY = 0;
-
-    if (fine) {
-      scope.listen(window, "pointermove", function (ev) {
-        targetX = (ev.clientX / (window.innerWidth || 1) - 0.5) * 2;
-        targetY = (ev.clientY / (window.innerHeight || 1) - 0.5) * 2;
-      }, { passive: true });
-      scope.listen(window, "pointerleave", function () {
-        targetX = 0;
-        targetY = 0;
-      });
-    }
-
-    /* 3D Volumetric Particle Starfield & Rotating Arcane Astrolabe Canvas */
-    var canvas = $("#magic-3d-canvas");
-    var ctx = canvas ? canvas.getContext("2d") : null;
-    var cw = 0, ch = 0, dpr = 1;
-    var particles = [];
-    var pCount = window.innerWidth <= 640 ? 28 : 68;
-
-    function seedParticles() {
-      particles = [];
-      for (var i = 0; i < pCount; i++) {
-        particles.push({
-          x: (Math.random() - 0.5) * 2.2,
-          y: (Math.random() - 0.5) * 2.2,
-          z: 0.2 + Math.random() * 1.4,
-          vz: 0.0018 + Math.random() * 0.0024,
-          size: 1.2 + Math.random() * 2.1,
-          blue: i % 3 === 0
-        });
-      }
-    }
-
-    function resizeCanvas() {
-      if (!canvas) return;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      cw = window.innerWidth || 1280;
-      ch = window.innerHeight || 720;
-      canvas.width = Math.floor(cw * dpr);
-      canvas.height = Math.floor(ch * dpr);
-      if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-
-    if (canvas && ctx) {
-      resizeCanvas();
-      seedParticles();
-      scope.listen(window, "resize", resizeCanvas);
-    }
-
-    function draw3DScene(time, active) {
-      if (!ctx || !cw || !ch) return;
-      ctx.clearRect(0, 0, cw, ch);
-
-      var cx = cw * 0.5 + curX * 26;
-      var cy = ch * 0.45 + curY * 18;
-      var fov = Math.min(cw, ch) * 0.72;
-      var scrollShift = (window.scrollY || 0) * 0.00045;
-
-      // Subtle 3D projected arcane astrolabe rings behind the hero
-      if (window.scrollY < ch * 1.1) {
-        var ringY = ch * 0.34 - (window.scrollY || 0) * 0.28;
-        var tiltX = 0.62 + curY * 0.14;
-        var yaw = curX * 0.25;
-        var radii = [Math.min(cw, ch) * 0.26, Math.min(cw, ch) * 0.34];
-        radii.forEach(function (rad, idx) {
-          var rot = time * (idx === 0 ? 0.00022 : -0.00016);
-          ctx.save();
-          ctx.translate(cw * 0.5 + curX * (idx === 0 ? 14 : 22), ringY + curY * 12);
-          ctx.rotate(yaw * (idx === 0 ? 0.6 : -0.4));
-          ctx.scale(1, tiltX);
-          ctx.beginPath();
-          ctx.arc(0, 0, rad, 0, Math.PI * 2);
-          ctx.strokeStyle = idx === 0 ? "rgba(118, 217, 245, 0.11)" : "rgba(201, 164, 92, 0.11)";
-          ctx.lineWidth = idx === 0 ? 1.2 : 1;
-          if (idx === 1) ctx.setLineDash([6, 12]);
-          ctx.stroke();
-          ctx.setLineDash([]);
-          for (var n = 0; n < 8; n++) {
-            var a = rot + (n * Math.PI) / 4;
-            var rx = Math.cos(a) * rad;
-            var ry = Math.sin(a) * rad;
-            ctx.beginPath();
-            ctx.arc(rx, ry, idx === 0 ? 2 : 1.6, 0, Math.PI * 2);
-            ctx.fillStyle = idx === 0 ? "rgba(118, 217, 245, 0.35)" : "rgba(248, 227, 166, 0.32)";
-            ctx.fill();
-          }
-          ctx.restore();
-        });
-      }
-
-      // 3D Starfield / Arcane Particles
-      for (var i = 0; i < particles.length; i++) {
-        var p = particles[i];
-        if (active) {
-          p.z -= p.vz;
-          if (p.z <= 0.12) {
-            p.z = 1.55;
-            p.x = (Math.random() - 0.5) * 2.2;
-            p.y = (Math.random() - 0.5) * 2.2;
-          }
-        }
-        var py = ((((p.y - scrollShift + 1.1) % 2.2) + 2.2) % 2.2) - 1.1;
-        var scale = fov / (p.z * 700 + 220);
-        var sx = cx + p.x * fov * scale;
-        var sy = cy + py * fov * scale;
-        if (sx < -20 || sx > cw + 20 || sy < -20 || sy > ch + 20) continue;
-
-        var alpha = Math.max(0.08, Math.min(0.85, (1.6 - p.z) * 0.6));
-        var r = Math.max(0.7, p.size * scale * 1.4);
-        ctx.beginPath();
-        ctx.arc(sx, sy, r, 0, Math.PI * 2);
-        ctx.fillStyle = p.blue
-          ? "rgba(118, 217, 245, " + alpha.toFixed(2) + ")"
-          : "rgba(248, 227, 166, " + alpha.toFixed(2) + ")";
-        ctx.fill();
-      }
-    }
-
-    var rafId = null;
-    function frame(time) {
-      rafId = null;
-      if (document.hidden) return;
-      var active = fxOn && !reduced;
-
-      curX += (targetX - curX) * 0.08;
-      curY += (targetY - curY) * 0.08;
-
-      if (active && fine) {
-        if (heroCenter) {
-          heroCenter.style.transform =
-            "rotateX(" + (-curY * 4.5).toFixed(2) + "deg) rotateY(" + (curX * 5.5).toFixed(2) + "deg)";
-        }
-        if (homeHeroInner) {
-          homeHeroInner.style.transform =
-            "rotateX(" + (-curY * 2.2).toFixed(2) + "deg) rotateY(" + (curX * 2.8).toFixed(2) + "deg)";
-        }
-      }
-
-      draw3DScene(time || 0, active);
-
-      if (active) {
-        rafId = scope.frame(frame);
-      }
-    }
-
-    function startLoop() {
-      if (!rafId && !document.hidden) {
-        rafId = scope.frame(frame);
-      }
-    }
-
-    fxCallbacks.push(function (enabled) {
-      if (!enabled) {
-        if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-        tiltCards.forEach(resetCard);
-        if (heroCenter) heroCenter.style.transform = "";
-        if (homeHeroInner) homeHeroInner.style.transform = "";
-        draw3DScene(0, false);
-      } else {
-        startLoop();
-      }
-    });
-
-    scope.listen(document, "visibilitychange", function () {
-      if (!document.hidden && fxOn && !reduced) startLoop();
-    });
-
-    if (fxOn) startLoop();
-    else draw3DScene(0, false);
-  })();
-
-  /* ---------- 14. Home Marauder's Map Step-by-Step Footprints Reveal ---------- */
-  var mapBand = $("#home-map-band");
-  if (page === "home" && mapBand) {
-    var revealMap = function () { mapBand.classList.add("is-revealed"); };
-    if (reduced || !("IntersectionObserver" in window)) {
-      revealMap();
-    } else {
-      var io = new IntersectionObserver(function (entries) {
-        if (entries[0] && entries[0].isIntersecting) {
-          revealMap();
-          io.disconnect();
-        }
-      }, { threshold: 0.08 });
-      scope.observe(io).observe(mapBand);
     }
   }
 };

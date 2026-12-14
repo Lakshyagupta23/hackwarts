@@ -263,6 +263,10 @@ window.HWPages.scenes = function (scope) {
     img[key] = image;
     g = world.getContext("2d");
     render = init(world);
+    // Paint before exposing the interactive controls, also for a direct #lake visit.
+    g.save();
+    render(0, 0);
+    g.restore();
     world.closest("[data-stage]").classList.add("scene-ready");
     scope.listen(document, "hackwarts:effects", wake);
     scope.listen(document, "visibilitychange", wake);
@@ -776,7 +780,6 @@ window.HWPages.scenes = function (scope) {
     }
     scope.observe(new MutationObserver(lighting)).observe(hero, { attributeFilter: ["class"] });
     caption();
-    hero.classList.add("lake-ready");
     if (location.hash === "#lake") tower.click();
     return (t, dt) => {
       const amount = 1 - exp(-5 * dt);

@@ -423,7 +423,6 @@ window.HWArtifacts = async function ({
     });
   }
 
-  let cursorSteps = [];
   function mapScene(t) {
     brush.ctx.drawImage(atlas, 0, 0);
     const L = route.getTotalLength(),
@@ -461,21 +460,6 @@ window.HWArtifacts = async function ({
       );
     }
 
-    const now = performance.now();
-    cursorSteps = cursorSteps.filter((mark) => now - mark.time < 1550);
-    for (const mark of cursorSteps) {
-      group(
-        mark.x,
-        mark.y,
-        mark.angle,
-        1,
-        () => {
-          brush.ctx.translate(mark.offset, 0);
-          path("M-5 1C-8 -8 -3 -15 0 -15C7 -15 8 -6 5 1Z M-4 4H4V10H-4Z", "#77291c");
-        },
-        0.85 * (1 - (now - mark.time) / 1550),
-      );
-    }
     let v = pt(end);
     glow(v.x, v.y, 49, 49, "#ff8611", 0.51);
     gleam(v.x, v.y, 14 + 3 * sin(t * 8));
@@ -1246,37 +1230,7 @@ window.HWArtifacts = async function ({
       pins.append(caption);
     }
     scene.append(pins);
-    let last = null,
-      side = 1;
-    cursorSteps = [];
-    pins.onpointermove = (e) => {
-      const bounds = pins.getBoundingClientRect();
-      const x = ((e.clientX - bounds.left) * W) / bounds.width,
-        y = ((e.clientY - bounds.top) * H) / bounds.height;
-      if (!last) {
-        last = { x, y };
-        return;
-      }
-      const dx = x - last.x,
-        dy = y - last.y;
-      if (Math.hypot(dx, dy) < 34) return;
-      cursorSteps.push({
-        x,
-        y,
-        offset: 8 * (side *= -1),
-        angle: Math.atan2(dy, dx) + pi / 2,
-        time: performance.now(),
-      });
-      last = { x, y };
-    };
-    scene.closest("dialog").addEventListener(
-      "close",
-      () => {
-        pins.remove();
-        cursorSteps = [];
-      },
-      { once: true },
-    );
+    scene.closest("dialog").addEventListener("close", () => pins.remove(), { once: true });
   }
   function openChest() {
     prepareHall();

@@ -398,26 +398,6 @@
       '</svg>';
   };
 
-  ART.mapFootprints = function () {
-    var steps = [
-      [130, 82, 74, 0], [180, 96, 82, 1], [235, 80, 76, 0], [292, 92, 85, 1],
-      [350, 74, 78, 0], [412, 84, 88, 1], [472, 68, 82, 0], [534, 82, 94, 1],
-      [598, 70, 86, 0], [662, 86, 92, 1], [726, 74, 80, 0], [790, 88, 88, 1],
-      [854, 72, 76, 0], [918, 86, 84, 1], [982, 70, 78, 0], [1046, 84, 86, 1]
-    ];
-    var prints = steps.map(function (s, idx) {
-      var x = s[0], y = s[1], rot = s[2], side = s[3];
-      var oy = side ? 5 : -5;
-      return '<g class="map-fp" style="--d:' + (idx * 0.11).toFixed(2) + 's" transform="translate(' + x + ',' + (y + oy) + ') rotate(' + rot + ')">' +
-        '<ellipse cx="0" cy="-4" rx="3.4" ry="5.5" fill="#2A1B10"/>' +
-        '<ellipse cx="0" cy="5" rx="2.4" ry="2.2" fill="#2A1B10"/>' +
-        '</g>';
-    }).join("");
-    return '<svg class="svg-art map-fp-svg" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">' +
-      '<path class="map-trail-line" d="M95 82 Q240 105 380 76 T690 82 T1070 76" fill="none" stroke="#5A3E1B" stroke-width="1.6" stroke-dasharray="5 6" stroke-opacity=".45"/>' +
-      prints + '</svg>';
-  };
-
   ART.portraitSilhouette = function () {
     return '<svg class="svg-art portrait-svg" viewBox="0 0 140 160" aria-hidden="true">' +
       '<defs><radialGradient id="ptG" cx="50%" cy="35%" r="60%"><stop offset="0" stop-color="#1E3242"/><stop offset="1" stop-color="#09141c"/></radialGradient></defs>' +

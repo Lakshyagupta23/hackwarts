@@ -932,16 +932,13 @@ body:not(.scene-motion) .repeat-invite {
     margin-bottom: 8px;
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .magic main {
-    animation: arrive 0.42s ease-out;
-  }
-  @keyframes arrive {
-    from {
-      opacity: 0.25;
-      transform: translateY(6px);
-    }
-  }
+/* Reserve navigation space while the shared header initializes. */
+#site-header { height: 55px; }
+@media (max-width: 940px) {
+  #site-header { height: 93px; }
+}
+@media (max-width: 520px) {
+  .hat-help { text-wrap: balance; }
 }
 
 .map-pins {

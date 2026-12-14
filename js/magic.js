@@ -896,6 +896,11 @@ window.HWPages.magic = function (scope) {
       interval: fps ? 1 / fps : 0,
       nextDraw: 0,
     };
+    // Keep a first frame on all artwork, including items outside the viewport.
+    // Defer until the caller has finished initializing the drawing closure.
+    queueMicrotask(() => {
+      if (!scope.signal.aborted && !item.elapsed) render(item);
+    });
     layers.push(item);
     visibility.observe(target);
     return item;
@@ -1009,114 +1014,6 @@ window.HWPages.magic = function (scope) {
     );
   }
 
-  // The castle's lit windows and the printed path use the hero artwork's coordinates.
-  function horizon(target, w, h, t, mobile) {
-    const width = target.clientWidth;
-    const unit = Math.min(w / 850, h / 347);
-    const lumos = target.parentElement.classList.contains("lumos");
-    const hour = new Date().getHours();
-    const night = hour < 6 || hour >= 18;
-    const sky = night && !lumos ? "#92bcf9" : "#ffce74";
-    const x = mobile ? 0.825 : 0.905,
-      y = mobile ? 0.039 : 0.164;
-    glow(w * x, h * y, w * 0.105, h * 0.2, sky, (lumos ? 0.55 : 0.13) + 0.05 * sin(t));
-    // Faint drifting clouds and snow. Keep the wordmark and CTAs clear.
-    for (let i = 0; i < 8; i++) {
-      const p = fract(t * 0.023 + rand(25 + i));
-      glow(
-        w * (0.61 + 0.48 * p),
-        h * ((mobile ? 0.03 : 0.12) + rand(i + 1) * 0.17),
-        w * 0.075,
-        h * 0.046,
-        sky,
-        0.1 * sin(pi * p),
-      );
-    }
-    for (let i = 0; i < 50; i++) {
-      const p = fract(t * (0.045 + 0.065 * rand(i + 55)) + rand(i + 1));
-      const px = (0.66 + 0.34 * rand(i + 84)) * w + sin(i + t * 0.6) * 9 * unit;
-      oval(
-        px,
-        p * h * (mobile ? 0.2 : 0.63),
-        unit * (0.35 + rand(3 + i)),
-        unit * 0.95,
-        "rgba(255,235,190," + 0.6 * sin(p * pi) + ")",
-      );
-    }
-    if (mobile) {
-      for (let i = 0; i < 5; i++)
-        glow(
-          w * (0.84 + i * 0.022),
-          h * 0.103,
-          w * 0.009,
-          h * 0.011,
-          "#ff981e",
-          0.55 + 0.38 * sin(i * 3 + t * 2),
-        );
-      return;
-    }
-    if (width <= 1024) return;
-    g.save();
-    g.scale(w / 850, h / 347);
-    for (const [i, wx] of [649, 655, 661, 668, 675, 682, 690, 698, 706, 725, 731, 737, 749, 759].entries()) {
-      const wy = wx < 720 ? 134 - (wx - 649) * 0.23 : 134 + (wx - 725) * 0.23;
-      const power = 0.52 + 0.27 * sin(t * 2 + i * 9) + 0.2 * cos(0.84 * t + i);
-      glow(wx, wy, 7, 12, "#ff871c", power);
-      glow(wx, wy, 2.6, 6, "#ffe995", power);
-    }
-    // A distant bird crosses the moon, alternating flaps with gliding.
-    const p = fract((t + 1) / 22);
-    if (p < 0.45) {
-      const u = p / 0.45;
-      group(
-        864 - u * 300,
-        67 - 44 * sin(pi * u) + 4 * cos(t),
-        -0.09,
-        1 - 0.39 * u,
-        () => {
-          const lift = sin(t * 6) * 9 * clamp(1.5 + 2 * cos(t * 1.5)) - 3;
-          oval(0, 0, 3.2, 4, "#171615");
-          for (const side of [-1, 1]) {
-            g.save();
-            g.scale(side, 1);
-            path("M0 1 Q9 " + (lift - 5) + " 19 " + lift + " Q10 " + (lift + 2) + " 3 4Z", "#171615");
-            g.restore();
-          }
-        },
-        step(0, 0.05, u) * (1 - step(0.77, 1, u)),
-      );
-    }
-    const progress = fract(t / 12);
-    for (const [i, [px, py]] of [
-      [165, 277],
-      [184, 287],
-      [202, 292],
-      [225, 310],
-      [249, 314],
-      [268, 325],
-      [302, 320],
-      [336, 321],
-      [366, 324],
-      [396, 332],
-      [427, 325],
-      [459, 321],
-      [496, 316],
-      [530, 310],
-      [560, 309],
-      [588, 315],
-      [620, 312],
-      [649, 302],
-      [665, 297],
-      [688, 278],
-    ].entries()) {
-      const strength = clamp(1 - abs(progress - (i + 1) / 22) * 12);
-      if (strength > 0) {
-        glow(px, py, 18, 10, "#ff920c", strength * 0.9);
-        star(px - 1, py - 4, 3 * strength, "#fff0b6");
-      }
-    }
-    g.restore();
-  }
   function home() {
     const target = $(".candlelight");
     const resize = new ResizeObserver(() => {
@@ -1128,7 +1025,6 @@ window.HWPages.magic = function (scope) {
       const w = target.width,
         h = target.height;
       const mobile = window.matchMedia("(max-width: 640px)").matches;
-      if (!target.parentElement.classList.contains("lake-ready")) horizon(target, w, h, t, mobile);
       const scale = Math.min(w / 1440, h / 610);
       if (mobile) {
         glow(w * 0.11, h * 0.07, w * 0.1, w * 0.13, "#ffb33b", 0.42 + 0.17 * sin(t * 5));
@@ -1150,11 +1046,10 @@ window.HWPages.magic = function (scope) {
             [0.898, 0.223, 70, 12],
           ]
         : [
-            [0.268, 0.194, 80, 14],
+            [0.262, 0.19, 80, 14],
             [0.098, 0.14, 74, 12],
             [0.983, 0.079, 108, 17],
             [0.952, 0.275, 83, 13],
-            [0.916, 0.227, 67, 11],
           ];
       for (const [x, y, len, r] of positions) {
         group(w * x, h * y, 0, scale * (mobile ? 1.24 : 0.72), () =>

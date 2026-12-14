@@ -34,11 +34,10 @@
     opacity: 0;
   }
 }
-/* Keep the original illustration until the interactive scene can draw. */
-[data-stage]:not(.scene-ready) .lake-scene {
-  visibility: hidden;
-}
+/* The poster is the panorama's own frame at t = 0. It stays behind
+   the transparent canvas until the first complete frame is painted. */
 .lake-scene {
+  background: url("../assets/img/lake-opening.webp") center / 100% 100% no-repeat;
   position: absolute;
   top: -3%;
   right: -12%;
@@ -48,10 +47,10 @@
   pointer-events: none;
   mask-image: radial-gradient(ellipse 45% 62% at 54% 37%, black 51%, transparent 99%);
 }
-.home-hero.lake-ready {
+.home-hero[data-stage] {
   overflow: hidden;
 }
-.home-hero.lake-ready .home-hero-inner {
+.home-hero[data-stage] .home-hero-inner {
   position: relative;
   z-index: 2;
   pointer-events: none;
@@ -118,15 +117,31 @@
 body:has(#lake-view[open]) {
   overflow: hidden;
 }
+@media (min-width: 641px) and (max-width: 1060px) {
+  body[data-page="home"] .home-hero .eyebrow {
+    max-width: 42%;
+    margin-inline: auto;
+    text-align: center;
+    line-height: 1.4;
+    text-wrap: balance;
+    text-shadow: 0 1px 4px #030d09;
+  }
+  body[data-page="home"] .home-map-meta {
+    padding: 5px 10px;
+    background: #f4d9abde;
+  }
+  .home-hero .title-ribbon { width: 46vw; }
+  .home-hero .home-hero-tagline { width: 52vw; }
+}
 @media (max-width: 800px) {
-  body[data-page="home"] .home-hero.lake-ready .home-hero-inner {
+  body[data-page="home"] .home-hero[data-stage] .home-hero-inner {
     padding-top: 55px;
   }
   .lake-scene {
     right: -17%;
-    top: -4%;
+    top: -2%;
     width: 69%;
-    height: 47%;
+    height: 56%;
     mask-image: radial-gradient(ellipse 43% 53% at 53% 39%, black 51%, transparent);
   }
 }
@@ -138,18 +153,18 @@ body:has(#lake-view[open]) {
     top: 0;
     mask-image: radial-gradient(ellipse 49% 58% at 53% 34%, black 54%, transparent);
   }
-  body[data-page="home"] .home-hero.lake-ready .eyebrow {
+  body[data-page="home"] .home-hero[data-stage] .eyebrow {
     max-width: 54%;
     margin-inline: auto;
     text-shadow:
       0 1px 4px #04150e,
       0 2px 8px black;
   }
-  .home-hero.lake-ready .tower-door {
+  .home-hero[data-stage] .tower-door {
     top: 7%;
     right: 4%;
   }
-  .home-hero.lake-ready .moon-switch {
+  .home-hero[data-stage] .moon-switch {
     right: 2%;
     top: 0;
   }
@@ -506,6 +521,22 @@ html:has(#room-desk[open]) {
   width: 100%;
   max-height: 100%;
   object-fit: cover;
+}
+@media (min-width: 641px) and (max-width: 1060px) {
+  body[data-page="home"] .home-hero .eyebrow {
+    max-width: 42%;
+    margin-inline: auto;
+    text-align: center;
+    line-height: 1.4;
+    text-wrap: balance;
+    text-shadow: 0 1px 4px #030d09;
+  }
+  body[data-page="home"] .home-map-meta {
+    padding: 5px 10px;
+    background: #f4d9abde;
+  }
+  .home-hero .title-ribbon { width: 46vw; }
+  .home-hero .home-hero-tagline { width: 52vw; }
 }
 @media (max-width: 800px) {
   .room .room-wrap {
