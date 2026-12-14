@@ -1131,28 +1131,25 @@ body.wand-active :is(input, textarea, select, [contenteditable], :disabled) { cu
   margin: 0; padding: 0; border: none; will-change: transform;
 }
 #wand-cursor {
-  width: 64px; height: 64px; max-width: none; max-height: none;
-  filter: drop-shadow(1px 2px 1px #170d08b3) drop-shadow(0 0 2px #ffd88d99);
+  width: 40px; height: 40px; max-width: none; max-height: none;
+  filter: drop-shadow(0 1px 1px #170d08bb) drop-shadow(0 0 1px #ffdf9ecc);
 }
 #wand-cursor.hot {
-  filter: drop-shadow(1px 2px 1px #150904) drop-shadow(0 0 4px #ffcd76);
+  filter: drop-shadow(0 1px 1px #150904) drop-shadow(0 0 2px #ffcd76);
 }
 #wand-layer .fp-mark {
-  margin: -10px 0 0 -5px;
-  width: 10px; height: 20px;
-  filter: drop-shadow(0 1px 1px #180c03) drop-shadow(0 0 2px #e6943c85);
-  animation: fading-step 1.2s ease-in forwards;
+  margin: -10px 0 0 -6px;
+  width: 12px; height: 20px;
+  background: url("../assets/img/wand-footprint.svg") center / contain no-repeat;
+  filter: drop-shadow(0 1px 1px #180c0399);
 }
-#wand-layer .fp-mark:nth-last-child(n+10) { filter: opacity(.55) drop-shadow(0 1px 1px #180c03); }
-#wand-layer .fp-mark:nth-last-child(n+13) { filter: opacity(.25); }
-.fp-mark::before {
-  content: ""; display: block; width: 100%; height: 100%;
-  background: linear-gradient(105deg,#fff1bd,#d99744);
-  clip-path: path("M1 11 C-1 5 1 0 5 0 C10 0 11 6 8 12 Z M1 14 L8 15 L8 18 Q4 22 1 18 Z");
+#wand-layer .fp-mark:nth-last-child(n+10) { filter: opacity(.65); }
+#wand-layer .fp-mark:nth-last-child(n+13) { filter: opacity(.38); }
+@media (prefers-reduced-motion: no-preference) {
+  #wand-layer .fp-mark { animation: fading-step var(--step-life) linear forwards; }
 }
 @keyframes fading-step {
-  0% { opacity: 0; }
-  10%, 38% { opacity: .95; }
+  0%, 40% { opacity: 1; }
   100% { opacity: 0; }
 }
 
@@ -1266,7 +1263,6 @@ body.wand-active :is(input, textarea, select, [contenteditable], :disabled) { cu
 /* ---------- Reduced Motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
-  #wand-layer .fp-mark { display:none; }
 
 }
 

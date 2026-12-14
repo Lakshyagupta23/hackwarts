@@ -141,13 +141,14 @@ window.HWPages.main = function (scope) {
   var wand = new Image();
   wand.id = "wand-cursor";
   wand.alt = "";
-  wand.src = "assets/img/wand-cursor.svg";
+  wand.src = "assets/img/wand-cursor.svg?v=elder1";
   layer.append(wand);
   var last = null, traveled = 0, side = 1;
-  var stride = 27;
+  var stride = 23, stepLife = 1800;
+  layer.style.setProperty("--step-life", stepLife + "ms");
   function clearTrail() {
     last = null;
-    traveled = 0;
+    traveled = stride / 2;
     while (layer.firstChild !== wand) layer.firstChild.remove();
   }
   function hideWand() {
@@ -161,9 +162,10 @@ window.HWPages.main = function (scope) {
     side *= -1;
     print.style.transform = "translate3d(" + x + "px," + y + "px,0) rotate(" +
       (angle + Math.PI / 2) + "rad) translateX(" + side * 6 + "px) scaleX(" + side + ")";
-    if (layer.childElementCount > 13) layer.firstChild.remove();
+    if (layer.childElementCount > (reduced ? 8 : 13)) layer.firstChild.remove();
     layer.insertBefore(print, wand);
-    print.addEventListener("animationend", function () { print.remove(); }, { once: true });
+    // Stationary prints also expire when CSS animations are disabled.
+    setTimeout(function () { print.remove(); }, stepLife);
   }
   function followMouse(ev) {
     if (!fxOn || ev.pointerType !== "mouse" || !wand.naturalWidth ||
@@ -177,12 +179,12 @@ window.HWPages.main = function (scope) {
       root.append(layer);
     }
     var x = ev.clientX, y = ev.clientY;
-    wand.style.transform = "translate3d(" + (x - 10) + "px," + (y - 10) + "px,0)";
+    wand.style.transform = "translate3d(" + (x - 6) + "px," + (y - 6) + "px,0)";
     wand.classList.toggle("hot", !!ev.target.closest("a,button,label,summary,[role=button]"));
     if (!document.body.classList.contains("wand-active")) document.body.classList.add("wand-active");
 
     // Interpolate long movements so each stride is independent of mouse polling rate.
-    if (last && !reduced) {
+    if (last) {
       var dx = x - last.x, dy = y - last.y;
       var distance = Math.hypot(dx, dy);
       var angle = Math.atan2(dy, dx);

@@ -1,55 +1,45 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="48" height="48">
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 80 80">
   <defs>
-    <radialGradient id="tipGlow" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/>
-      <stop offset="28%" stop-color="#8de6ff" stop-opacity="0.7"/>
-      <stop offset="62%" stop-color="#2798f8" stop-opacity="0.26"/>
-      <stop offset="100%" stop-color="#2798f8" stop-opacity="0"/>
+    <linearGradient id="bark">
+      <stop stop-color="#251812"/>
+      <stop offset=".28" stop-color="#654335"/>
+      <stop offset=".57" stop-color="#b08b66"/>
+      <stop offset=".75" stop-color="#705347"/>
+      <stop offset="1" stop-color="#30211a"/>
+    </linearGradient>
+    <radialGradient id="knot" cx="67%" cy="26%" r="72%">
+      <stop stop-color="#d5b48a"/>
+      <stop offset=".45" stop-color="#89624a"/>
+      <stop offset="1" stop-color="#31201b"/>
     </radialGradient>
-    <linearGradient id="crystalGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#f2fcff"/>
-      <stop offset="48%" stop-color="#76d9f5"/>
-      <stop offset="100%" stop-color="#1c7ed6"/>
+    <linearGradient id="bone">
+      <stop stop-color="#725443"/>
+      <stop offset=".55" stop-color="#fff3c8"/>
+      <stop offset="1" stop-color="#b89464"/>
     </linearGradient>
-    <linearGradient id="woodGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#241107"/>
-      <stop offset="32%" stop-color="#61371b"/>
-      <stop offset="56%" stop-color="#8b522a"/>
-      <stop offset="82%" stop-color="#4b2711"/>
-      <stop offset="100%" stop-color="#1e0e05"/>
-    </linearGradient>
-    <linearGradient id="gripGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#190b04"/>
-      <stop offset="40%" stop-color="#412210"/>
-      <stop offset="65%" stop-color="#5a3118"/>
-      <stop offset="100%" stop-color="#1c0d05"/>
-    </linearGradient>
-    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#754f19"/>
-      <stop offset="28%" stop-color="#c9a45c"/>
-      <stop offset="52%" stop-color="#fff0b4"/>
-      <stop offset="76%" stop-color="#b68838"/>
-      <stop offset="100%" stop-color="#5c3c10"/>
-    </linearGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fffef2"/>
+      <stop offset=".35" stop-color="#ffe49e" stop-opacity=".92"/>
+      <stop offset="1" stop-color="#ffc04c" stop-opacity="0"/>
+    </radialGradient>
+    <g id="burl">
+      <path d="M-2-5Q-6-3-5 1T0 5Q5 5 5 0T1-5Z" fill="url(#knot)" stroke="#2b1c15" stroke-width="1"/>
+      <path d="M-2.9-1.5l.6.5M.3 1l.4.8M2.4-2.5l.3.6M-2 2.3l.5.3" fill="none" stroke="#2b1910" stroke-width="1.7" stroke-linecap="round"/>
+    </g>
   </defs>
-  <g transform="translate(10 10) rotate(-45)">
-    <circle cx="0" cy="0" r="9.5" fill="url(#tipGlow)"/>
-    <path d="M-1.1 5.8 L1.1 5.8 L2.15 36.5 L-2.15 36.5 Z" fill="url(#woodGrad)" stroke="#180a03" stroke-width="0.45"/>
-    <path d="M-0.25 8 L0.2 35" stroke="#a66a3d" stroke-width="0.45" stroke-opacity="0.55" stroke-linecap="round"/>
-    <path d="M-2.2 4.6 L0 7 L2.2 4.6 L1.65 8.2 L-1.65 8.2 Z" fill="url(#goldGrad)" stroke="#4b2f0b" stroke-width="0.38"/>
-    <rect x="-2" y="7.5" width="4" height="1.6" rx="0.75" fill="url(#goldGrad)" stroke="#4b2f0b" stroke-width="0.35"/>
-    <path d="M0 -6 L1.65 -1.65 L6 0 L1.65 1.65 L0 6 L-1.65 1.65 L-6 0 L-1.65 -1.65 Z" fill="url(#crystalGrad)" stroke="#dff8ff" stroke-width="0.45" stroke-linejoin="round"/>
-    <path d="M0 -3.1 L1.65 0 L0 3.1 L-1.65 0 Z" fill="#ebfbff" fill-opacity="0.92"/>
-    <circle cx="0" cy="0" r="1" fill="#ffffff"/>
-    <circle cx="-5" cy="-3" r="0.65" fill="#beefff" opacity="0.85"/>
-    <circle cx="4.6" cy="-4" r="0.55" fill="#e6faff" opacity="0.8"/>
-    <path d="M-3.3 36.6 Q0 35.3 3.3 36.6 L2.95 38.9 Q0 39.8 -2.95 38.9 Z" fill="url(#goldGrad)" stroke="#4b2f0b" stroke-width="0.42"/>
-    <path d="M-2.4 38.8 L2.4 38.8 L3 53.2 L-3 53.2 Z" fill="url(#gripGrad)" stroke="#160903" stroke-width="0.45"/>
-    <path d="M-2.4 40.3 C0.6 41.3 1.7 42.5 2.5 43.7 M-2.5 43.9 C0.6 44.9 1.7 46.1 2.7 47.4 M-2.7 47.6 C0.6 48.7 1.7 49.9 2.8 51.2" fill="none" stroke="url(#goldGrad)" stroke-width="1" stroke-linecap="round"/>
-    <path d="M2.4 40.8 C-0.5 41.8 -1.5 43 -2.5 44.2 M2.6 44.5 C-0.5 45.5 -1.5 46.7 -2.7 48 M2.8 48.3 C-0.5 49.3 -1.5 50.5 -2.8 51.8" fill="none" stroke="#f8e3a6" stroke-width="0.52" stroke-opacity="0.75" stroke-linecap="round"/>
-    <rect x="-2.95" y="45.5" width="5.9" height="1.4" rx="0.65" fill="url(#goldGrad)" stroke="#4b2f0b" stroke-width="0.35"/>
-    <rect x="-3.4" y="52.4" width="6.8" height="1.9" rx="0.85" fill="url(#goldGrad)" stroke="#4b2f0b" stroke-width="0.4"/>
-    <path d="M-2.6 54.3 L2.6 54.3 L1.4 56.9 Q0 58.2 -1.4 56.9 Z" fill="url(#goldGrad)" stroke="#4b2f0b" stroke-width="0.4"/>
-    <circle cx="0" cy="55.8" r="0.75" fill="#fff3c8" opacity="0.85"/>
+  <!-- The glowing point is the mouse hotspot at (6, 6) CSS pixels. -->
+  <g transform="translate(12 12) rotate(-45)">
+    <path d="M0 0Q-1.8 5-1.6 16L-2 31L-2.7 51L-3.5 64Q-5 78-2 80H2.3Q4 76 3.5 66L2.6 57L2 36L1 10Z" fill="url(#bark)" stroke="#261912" stroke-width="1"/>
+    <path d="M.5 6L1.2 45M2 60L2.2 77" stroke="#d4b88e" stroke-width=".85" fill="none"/>
+    <use href="#burl" transform="translate(0 16) scale(.58)"/>
+    <use href="#burl" transform="translate(0 29) scale(.72)"/>
+    <use href="#burl" transform="translate(0 42) scale(.84)"/>
+    <use href="#burl" transform="translate(0 54) scale(1.05)"/>
+    <path d="M-3.7 59H3.7L4.2 66H-4.2Z" fill="url(#bone)" stroke="#38231d"/>
+    <path d="M-2 61L1 64L2 61M-1 60V65" stroke="#644734" stroke-width=".85" fill="none"/>
+    <use href="#burl" transform="translate(0 70) scale(1.02 1.12)"/>
+    <use href="#burl" transform="translate(0 80) scale(1.13 1.06)"/>
   </g>
+  <circle cx="12" cy="12" r="12" fill="url(#light)"/>
+  <path d="M12 3L13.8 10.2L21 12L13.8 13.8L12 21L10.2 13.8L3 12L10.2 10.2Z" fill="#fffde0" stroke="#cb8c38" stroke-width=".8"/>
 </svg>
