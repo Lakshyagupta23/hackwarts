@@ -96,7 +96,7 @@ window.HWPages.main = function (scope) {
   // The About page already includes the expanded Owl Post directory.
   if (page === "about") $(".owl-post-sheet").remove();
 
-  /* ---------- 4. Animation preferences and mouse trail ---------- */
+  /* ---------- 4. Animation preferences and wand cursor ---------- */
   function scenesEnabled() {
     return ls("hw_fx") !== "off";
   }
@@ -143,29 +143,9 @@ window.HWPages.main = function (scope) {
   wand.alt = "";
   wand.src = "assets/img/wand-cursor.svg?v=elder1";
   layer.append(wand);
-  var last = null, traveled = 0, side = 1;
-  var stride = 23, stepLife = 1800;
-  layer.style.setProperty("--step-life", stepLife + "ms");
-  function clearTrail() {
-    last = null;
-    traveled = stride / 2;
-    while (layer.firstChild !== wand) layer.firstChild.remove();
-  }
   function hideWand() {
     document.body.classList.remove("wand-active");
-    clearTrail();
     layer.remove();
-  }
-  function footprint(x, y, angle) {
-    var print = document.createElement("span");
-    print.className = "fp-mark";
-    side *= -1;
-    print.style.transform = "translate3d(" + x + "px," + y + "px,0) rotate(" +
-      (angle + Math.PI / 2) + "rad) translateX(" + side * 6 + "px) scaleX(" + side + ")";
-    if (layer.childElementCount > (reduced ? 8 : 13)) layer.firstChild.remove();
-    layer.insertBefore(print, wand);
-    // Stationary prints also expire when CSS animations are disabled.
-    setTimeout(function () { print.remove(); }, stepLife);
   }
   function followMouse(ev) {
     if (!fxOn || ev.pointerType !== "mouse" || !wand.naturalWidth ||
@@ -174,26 +154,11 @@ window.HWPages.main = function (scope) {
       return;
     }
     var root = ev.target.closest("dialog[open]") || document.body;
-    if (layer.parentNode !== root) {
-      clearTrail();
-      root.append(layer);
-    }
+    if (layer.parentNode !== root) root.append(layer);
     var x = ev.clientX, y = ev.clientY;
     wand.style.transform = "translate3d(" + (x - 6) + "px," + (y - 6) + "px,0)";
     wand.classList.toggle("hot", !!ev.target.closest("a,button,label,summary,[role=button]"));
     if (!document.body.classList.contains("wand-active")) document.body.classList.add("wand-active");
-
-    // Interpolate long movements so each stride is independent of mouse polling rate.
-    if (last) {
-      var dx = x - last.x, dy = y - last.y;
-      var distance = Math.hypot(dx, dy);
-      var angle = Math.atan2(dy, dx);
-      for (var d = stride - traveled; d <= distance; d += stride) {
-        footprint(last.x + dx * d / distance, last.y + dy * d / distance, angle);
-      }
-      traveled = (traveled + distance) % stride;
-    }
-    last = { x: x, y: y };
   }
   scope.listen(document, "pointermove", followMouse, { capture: true, passive: true });
   scope.listen(document, "pointerover", followMouse, { capture: true, passive: true });

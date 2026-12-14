@@ -1126,33 +1126,15 @@ body.wand-active :is(input, textarea, select, [contenteditable], :disabled) { cu
   position: fixed; inset: 0; overflow: hidden; pointer-events: none;
   z-index: 2147483647; display: block; padding: 0; border: none;
 }
-#wand-cursor, #wand-layer .fp-mark {
+#wand-cursor {
   position: absolute; top: 0; left: 0; display: block; pointer-events: none;
   margin: 0; padding: 0; border: none; will-change: transform;
-}
-#wand-cursor {
   width: 40px; height: 40px; max-width: none; max-height: none;
   filter: drop-shadow(0 1px 1px #170d08bb) drop-shadow(0 0 1px #ffdf9ecc);
 }
 #wand-cursor.hot {
   filter: drop-shadow(0 1px 1px #150904) drop-shadow(0 0 2px #ffcd76);
 }
-#wand-layer .fp-mark {
-  margin: -10px 0 0 -6px;
-  width: 12px; height: 20px;
-  background: url("../assets/img/wand-footprint.svg") center / contain no-repeat;
-  filter: drop-shadow(0 1px 1px #180c0399);
-}
-#wand-layer .fp-mark:nth-last-child(n+10) { filter: opacity(.65); }
-#wand-layer .fp-mark:nth-last-child(n+13) { filter: opacity(.38); }
-@media (prefers-reduced-motion: no-preference) {
-  #wand-layer .fp-mark { animation: fading-step var(--step-life) linear forwards; }
-}
-@keyframes fading-step {
-  0%, 40% { opacity: 1; }
-  100% { opacity: 0; }
-}
-
 /* 3D Floating Magical Artifacts */
 .vault-chest {
   filter: drop-shadow(0 14px 16px rgba(0,0,0,.75));

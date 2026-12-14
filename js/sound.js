@@ -19,7 +19,7 @@
     "music",
     `<div class="room-heading"><h2>Sound</h2><button aria-label="Close sound controls" id="mute-panel">×</button></div>
     <div class="music-track"><span>Harry Potter soundtrack</span><button type="button" class="trim" id="music-play">Play</button></div>
-    <audio id="ost" preload="auto" loop src="assets/audio/soundtrack.mp3"></audio>
+    <audio id="ost" preload="none" loop src="assets/audio/soundtrack.mp3"></audio>
     <label>Music volume <input id="level" type="range" min="0" max="100"></label>
     <label><input type="checkbox" id="cues" checked> Magical sound effects</label>
     <p id="music-note" role="status"></p>`,
@@ -34,7 +34,8 @@
     cues = $("#cues"),
     note = $("#music-note");
   let toggle;
-  let wantsMusic = true;
+  // Remember only explicit Play/Pause choices, never a browser autoplay block.
+  let wantsMusic = pref("hw_music") !== "off";
   level.value = pref("hw_volume") ?? 32;
   audio.volume = Number(level.value) / 100;
   cues.checked = pref("hw_cues") !== "off";
@@ -46,7 +47,7 @@
   function begin() {
     if (!wantsMusic || !audio.paused || audio.error) return;
     audio.play().catch((err) => {
-      if (err.name === "NotAllowedError") note.textContent = "Press Play to start the music.";
+      if (wantsMusic && err.name === "NotAllowedError") note.textContent = "Press Play to start the music.";
       update();
     });
   }
@@ -80,10 +81,11 @@
     pref("hw_volume", level.value);
   };
   play.onclick = () => {
-    wantsMusic = audio.paused;
-    if (wantsMusic) begin();
-    else audio.pause();
-    update();
+    pref("hw_music", audio.paused ? "on" : "off");
+    if (audio.paused) {
+      wantsMusic = true;
+      begin();
+    } else applyPause();
   };
   audio.onplay = () => {
     note.textContent = "";
@@ -96,7 +98,19 @@
   };
   document.addEventListener("click", interact, true);
   document.addEventListener("keydown", interact, true);
-  window.addEventListener("pageshow", begin);
+  function applyPause() {
+    wantsMusic = false;
+    audio.pause();
+    note.textContent = "";
+    update();
+  }
+  window.addEventListener("storage", (event) => {
+    if (event.key === "hw_music" && event.newValue === "off") applyPause();
+  });
+  window.addEventListener("pageshow", () => {
+    if (pref("hw_music") === "off") applyPause();
+    else begin();
+  });
   begin();
   let ctx;
   function unlock() {
