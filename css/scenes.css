@@ -38,6 +38,7 @@
    the transparent canvas until the first complete frame is painted. */
 .lake-scene {
   background: url("../assets/img/lake-opening.webp") center / 100% 100% no-repeat;
+  background-image: image-set(url("../assets/img/lake-opening.avif") type("image/avif"), url("../assets/img/lake-opening.webp") type("image/webp"));
   position: absolute;
   top: -3%;
   right: -12%;
@@ -88,6 +89,7 @@
     right: -15%;
     width: 63%;
     background-image: url("../assets/img/lake-opening-small.webp");
+    background-image: image-set(url("../assets/img/lake-opening-small.avif") type("image/avif"), url("../assets/img/lake-opening-small.webp") type("image/webp"));
     height: min(29vw, 135px);
     top: 0;
     mask-image: radial-gradient(ellipse 49% 58% at 53% 34%, black 54%, transparent);
@@ -196,9 +198,10 @@
   width: 100%;
   aspect-ratio: 2/1;
   min-height: 400px;
-  background: #0e100e url("../assets/img/common-room.webp") center/cover;
+  background: #0e100e;
   box-shadow: 0 14px 40px #0008;
 }
+.room-illustration .room-poster,
 .room-illustration > canvas {
   position: absolute;
   inset: 0;

@@ -131,8 +131,8 @@ window.HWPages.scenes = function (scope) {
   }
   const fireSurfaces = new Map();
   function fire(x, y, r, h, t, seed = 0, power = 1, large = false) {
-    const w = large ? 104 : 44,
-      hh = large ? 124 : 62;
+    const w = large ? (light ? 52 : 76) : 36,
+      hh = large ? (light ? 66 : 94) : 50;
     if (!fireSurfaces.has(w)) {
       const c = surface(w, hh),
         q = c.getContext("2d");
@@ -231,7 +231,7 @@ window.HWPages.scenes = function (scope) {
   const compact = matchMedia("(max-width: 640px)").matches;
   const castleFile = compact ? "lakeside-castle-small" : "lakeside-castle";
   const lowPower = compact || navigator.hardwareConcurrency <= 4 || navigator.connection?.saveData;
-  const frameInterval = 1000 / (lowPower ? 20 : 30);
+  let light = lowPower;
   let due = 0;
   function canDraw() {
     if (document.hidden || scope.signal.aborted) return false;
@@ -250,6 +250,8 @@ window.HWPages.scenes = function (scope) {
       return;
     }
     const moving = enabled();
+    light = scope.lightFrame(now) || lowPower;
+    const frameInterval = 1000 / (light ? 15 : 30);
     if (moving && now < due - 1) {
       wake();
       return;
@@ -283,7 +285,7 @@ window.HWPages.scenes = function (scope) {
       home: ["castle", castleFile, lakeside],
       room: ["room", "common-room", lounge],
     }[document.body.dataset.page];
-    const image = new Image();
+    const image = key === "room" ? $(".room-poster") : new Image();
     if (key === "castle") {
       // Have the browser choose a single supported encoding before fetching.
       const picture = document.createElement("picture");
@@ -291,8 +293,8 @@ window.HWPages.scenes = function (scope) {
       source.type = "image/avif";
       source.srcset = "assets/img/" + file + ".avif";
       picture.append(source, image);
+      image.src = "assets/img/" + file + ".webp";
     }
-    image.src = "assets/img/" + file + ".webp";
     await image.decode();
     if (scope.signal.aborted) return;
     img[key] = image;
@@ -310,7 +312,8 @@ window.HWPages.scenes = function (scope) {
       scope.observe(new ResizeObserver(fit)).observe(world);
     }
     g = world.getContext("2d");
-    render = init(world);
+    render = await init(world);
+    if (scope.signal.aborted) return;
     g.save();
     g.scale(world.width / W, world.height / H);
     render(0, 0);
@@ -573,7 +576,7 @@ window.HWPages.scenes = function (scope) {
         g.drawImage(layer, Math.round(left), top, width + 1, height);
       g.restore();
     }
-    function prepareSky(day) {
+    function* paintSky(day) {
       if (scapes.has(day)) return scapes.get(day);
       const sky = off(1640, 690, () => {
         rect(
@@ -605,6 +608,7 @@ window.HWPages.scenes = function (scope) {
           }
         glow(460, 223, 400, 332, day ? "#ff9612" : "#64abff", 0.48);
       });
+      yield;
       const moon = off(270, 270, () => {
         group(135, 135, 0, 1, () => {
           oval(0, 0, 64, 64, linear(-39, -48, 33, 55, "#ffffef", day ? "#ffeb80" : "#c0e0ff"));
@@ -625,6 +629,7 @@ window.HWPages.scenes = function (scope) {
           glow(0, 0, 120, 120, day ? "#ffba51" : "#afe1ff", day ? 0.74 : 0.17);
         });
       });
+      yield;
       // The cloud bank is deliberately diffuse. Sample its noise on a coarser grid.
       const cloud = off(475, 145, () => {
         const im = g.createImageData(475, 145);
@@ -646,8 +651,10 @@ window.HWPages.scenes = function (scope) {
         }
         g.putImageData(im, 0, 0);
       });
-      const ranges = Array.from({ length: 3 }, (_, i) =>
-        off(1680, 620, () => {
+      const ranges = [];
+      for (let i = 0; i < 3; i++) {
+        yield;
+        ranges.push(off(1680, 620, () => {
           const col = (day ? ["#ac7364", "#835554", "#3b3537"] : ["#36506c", "#192f47", "#0b1f2a"])[i];
           const height = (x) =>
             255 +
@@ -671,8 +678,9 @@ window.HWPages.scenes = function (scope) {
             if (i === 2 && x % 4 === 0) pine(x, y + 8, 14 + rand(x * 3) * 46, col);
           }
           glow(770, 546, 940, 110, day ? "#ffb060" : "#7399ae", 0.48);
-        }),
-      );
+        }));
+      }
+      yield;
       const trees = off(1720, 760, () => {
         for (let side = 0; side < 2; side++)
           group(side ? 1720 : 0, 0, 0, 1, () => {
@@ -684,13 +692,15 @@ window.HWPages.scenes = function (scope) {
             }
           });
       });
+      yield;
       const result = { sky, cloud, ranges, trees, moon, mist: mistBank(day) };
       scapes.set(day, result);
       return result;
     }
-    const water = surface(W, 284);
+    const water = surface(W / 2, 142);
+    let reflectionTime = -1, reflectionDay;
     function panorama(t, day) {
-      const { sky, cloud, ranges, trees, moon, mist } = prepareSky(day);
+      const { sky, cloud, ranges, trees, moon, mist } = scapes.get(day);
       const x = aim.x * 1.28 + 0.36 * sin(t * 0.32),
         y = aim.y + 0.28 * cos(t * 0.39);
       const level = 549 + 9 * y;
@@ -741,7 +751,7 @@ window.HWPages.scenes = function (scope) {
           },
         );
       }
-      const breeze = document.body.classList.contains("magic") ? t : 0;
+      const breeze = document.body.classList.contains("magic") ? Math.floor(t * 12) / 12 : 0;
       drift(mist, breeze * 9 + x * 20, level - 185, 1860, 224, 0.68);
       const scale = 0.497;
       group(339 + x * 32, level - 983 * scale, 0, scale, () => {
@@ -773,13 +783,17 @@ window.HWPages.scenes = function (scope) {
       const top = Math.floor(level);
       // Only the band above the waterline can appear in the reflection.
       const q = water.getContext("2d"), pixelScale = g.canvas.height / H;
-      q.drawImage(g.canvas, 0, (top - water.height) * pixelScale, g.canvas.width,
-        water.height * pixelScale, 0, 0, W, water.height);
-      const strip = pixelScale < 0.6 ? 4 : 3;
+      if (reflectionDay !== day || t - reflectionTime >= (light ? 0.18 : 0.09)) {
+        q.drawImage(g.canvas, 0, (top - 284) * pixelScale, g.canvas.width,
+          284 * pixelScale, 0, 0, water.width, water.height);
+        reflectionTime = t;
+        reflectionDay = day;
+      }
+      const strip = light ? 8 : 4;
       for (let row = top; row < H; row += strip) {
         const v = row - top,
           wave = (1 + v * 0.047) * (sin(v * 0.41 + t * 2) + sin(0.17 * v - t * 1.54) + sin(v * 4.5 + t));
-        g.drawImage(water, 0, water.height - 5 - v * 1.43 + sin(v * 3 + t) * 2, W, 4, wave - 16, row, 1472, strip + 0.05);
+        g.drawImage(water, 0, water.height - 3 - v * 0.715 + sin(v * 3 + t), water.width, strip / 2, wave - 16, row, 1472, strip + 0.05);
       }
       rect(
         0,
@@ -788,7 +802,7 @@ window.HWPages.scenes = function (scope) {
         H - top,
         linear(0, top, 0, H, ...(day ? ["#87434458", "#462834d6"] : ["#061d3685", "#04141fe0"])),
       );
-      for (let i = 0; i < 320; i++) {
+      for (let i = 0; i < (light ? 80 : 180); i++) {
         const f = fract(rand(i) + t * 0.045),
           py = top + f * 168;
         const px = (i % 3 ? moonX : 820) + (rand(i + 15) - 0.5) * (55 + 330 * f) + sin(i + t) * 12;
@@ -797,7 +811,7 @@ window.HWPages.scenes = function (scope) {
       drift(mist, 470 - breeze * 14 + x * 43, level - 118, 1550, 172, 0.55);
       drift(mist, 840 + breeze * 21 + x * 57, level - 42, 1330, 112, 0.32);
       g.drawImage(trees, -140 + 72 * x, -9 + 23 * y);
-      for (let i = 0; i < 58; i++) {
+      for (let i = 0; i < (light ? 18 : 44); i++) {
         const f = fract(rand(i) + t * 0.065);
         const ax = rand(i + 65) * 1440 + sin(t + i) * 26 + x * 82,
           ay = 738 - 260 * f;
@@ -808,15 +822,26 @@ window.HWPages.scenes = function (scope) {
       rect(0, 0, W, H, stops(v, ["#03050800", "#02070b77"]));
     }
 
-    return panorama;
+    // Split expensive scenery preparation across paints. The opening poster
+    // stays in place and controls remain usable while the textures are built.
+    async function prepare(day) {
+      if (scapes.has(day)) return;
+      for (const _ of paintSky(day)) {
+        await new Promise(requestAnimationFrame);
+        if (scope.signal.aborted) return;
+      }
+    }
+    return { panorama, prepare };
   }
-  function lakeside(world) {
+  async function lakeside(world) {
     const hero = $(".home-hero");
     const aim = { x: 0, y: 0 },
       target = { x: 0, y: 0 };
     let day = hero.classList.contains("lumos"),
       transition;
-    const panorama = createPanorama(aim);
+    const { panorama, prepare } = createPanorama(aim);
+    await prepare(day);
+    if (scope.signal.aborted) return;
     function move(e) {
       const b = e.currentTarget.getBoundingClientRect();
       target.x = clamp(1 - (2 * (e.clientX - b.left)) / b.width, -1, 1);
@@ -826,13 +851,20 @@ window.HWPages.scenes = function (scope) {
     scope.listen(hero, "pointerleave", () => {
       target.x = target.y = 0;
     });
-    function lighting() {
-      if (day === hero.classList.contains("lumos")) return;
-      day = !day;
+    let requested = day;
+    async function lighting() {
+      const next = hero.classList.contains("lumos");
+      if (next === requested) return;
+      requested = next;
+      if (next === day) return;
+      await prepare(next);
+      if (scope.signal.aborted || next !== requested || next === day) return;
+      day = next;
       if (enabled()) transition = { before: off(W, H, () => g.drawImage(world, 0, 0, W, H)), start: time };
       wake();
     }
     scope.observe(new MutationObserver(lighting)).observe(hero, { attributeFilter: ["class"] });
+    lighting();
     return (t, dt) => {
       const amount = 1 - exp(-5 * dt);
       aim.x += (target.x - aim.x) * amount;

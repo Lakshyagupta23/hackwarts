@@ -130,7 +130,10 @@ window.replayNightfall = function (event) {
     if (!film.src) {
       const portrait = innerHeight > innerWidth;
       if (station.hidden) film.poster = "assets/nightfall/" + (portrait ? "phone" : "wide") + "-platform.jpg?v=fast1";
-      film.src = "assets/nightfall/Nightfall" + (portrait ? "-portrait" : "") + ".mp4?v=fast1";
+      const connection = navigator.connection;
+      const lite = connection?.saveData || ["slow-2g", "2g", "3g"].includes(connection?.effectiveType);
+      film.src = "assets/nightfall/Nightfall" + (portrait ? "-portrait" : "") +
+        (lite ? "-lite" : "") + ".mp4?v=fast1";
     }
     waiting();
     // Keep play() in the original click/keypress, before any animation or await.
@@ -255,5 +258,12 @@ window.replayNightfall = function (event) {
   }
   // Following an internal link in another tab shouldn't interrupt that task.
   if (document.referrer && new URL(document.referrer).origin === location.origin) return;
+  const poster = document.createElement("link");
+  poster.rel = "preload";
+  poster.as = "image";
+  poster.fetchPriority = "high";
+  poster.href = matchMedia("(orientation: portrait)").matches
+    ? "assets/nightfall/station-portrait.webp" : "assets/nightfall/station.webp";
+  document.head.append(poster);
   window.replayNightfall();
 })();

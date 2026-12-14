@@ -31,6 +31,11 @@
     <div class="room-wrap">
       <label id="entry-picker" hidden>Saved demo team <select id="entry-list"></select></label>
       <div class="room-illustration" data-stage>
+        <picture>
+          <source type="image/avif" media="(max-width: 800px)" srcset="assets/img/common-room-small.avif">
+          <source type="image/avif" srcset="assets/img/common-room.avif">
+          <img class="room-poster" src="assets/img/common-room.webp" alt="" width="1774" height="887">
+        </picture>
         <canvas data-landscape width="1440" height="720" aria-hidden="true"></canvas>
         <nav class="room-controls" aria-label="Explore the Common Room">
           <button type="button" data-panel="team" style="--x:35%;--y:53%">Team</button>

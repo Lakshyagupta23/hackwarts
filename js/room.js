@@ -28,7 +28,6 @@ window.HWPages.room = function (scope) {
   const preview = !list.length;
   if (preview) list.push(sample);
   const canvas = $("#student-pass"),
-    drawPass = window.HWPass(canvas),
     form = $("#project-draft"),
     picker = $("#entry-list");
   let entry,
@@ -61,6 +60,7 @@ window.HWPages.room = function (scope) {
     if (!panel) return;
     for (const item of panels) item.hidden = item !== panel;
     desk.dataset.panel = id;
+    if (id === "pass") paint();
     desk.setAttribute("aria-labelledby", panel.querySelector("h2").id);
     if (!desk.open) desk.showModal();
     positionDesk();
@@ -89,7 +89,12 @@ window.HWPages.room = function (scope) {
   scope.listen(window, "resize", positionDesk);
   scope.listen(window, "scroll", positionDesk, { passive: true });
   $("#return-to-team").onclick = () => openPanel("team");
-  const paint = () => drawPass(entry, member, photo);
+  let drawPass;
+  function paint() {
+    if ($("#pass").hidden) return;
+    drawPass ??= window.HWPass(canvas);
+    drawPass(entry, member, photo);
+  }
   function choose(i) {
     member = i;
     photoVersion++;

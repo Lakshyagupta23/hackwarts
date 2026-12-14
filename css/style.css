@@ -2356,6 +2356,8 @@ body[data-page="event"] .col-egg {background:radial-gradient(ellipse at 25% 42%,
 .candlelight {
   position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1;
 }
+.candlelight canvas {position:absolute;top:0;left:0;max-width:none;}
+.candlelight canvas:last-child {left:auto;right:0;}
 body:not(.scene-motion) .candlelight, body:not(.scene-motion) #goblet-stage canvas,
 body:not(.scene-motion) .sorting-art canvas { display:none; }
 body[data-page="event"] .hero-center { overflow:hidden; }
@@ -2424,7 +2426,7 @@ canvas.artifact { display:block; object-fit:contain; margin:auto; pointer-events
 .exp-card > canvas.artifact {height:70px;width:auto;}
 #track-options canvas.artifact {width:43px;height:62px;}
 body.scene-motion .exp-mini-banner.animated-slot {width:34px;height:64px;}
-.scene-motion :is(.timeturner-side,.vault-chest).animated-slot {animation:none;}
+.scene-motion :is(.timeturner-side,.vault-chest,.house-banner-slot).animated-slot {animation:none;filter:none;}
 .scene-motion .timeturner-side canvas.artifact {height:auto;max-height:138px;}
 .cd-label canvas.artifact {
   width:36px; height:40px; display:inline-block; vertical-align:middle;

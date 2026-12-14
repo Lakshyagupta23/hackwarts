@@ -1,0 +1,52 @@
+// Package from the repository root into a new, empty directory.
+// Group dynamic image paths under one digest so canvas and CSS share URLs.
+const fs = require("node:fs");
+const path = require("node:path");
+const { createHash } = require("node:crypto");
+
+const out = path.resolve(process.argv[2]);
+if (fs.existsSync(out) && fs.readdirSync(out).length) throw Error("Expected an empty build directory");
+function write(file, data) {
+  const target = path.join(out, file);
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, data);
+}
+const digest = (data) => createHash("sha256").update(data).digest("hex").slice(0, 16);
+const files = (dir) => fs.readdirSync(dir).sort().map((name) => dir + "/" + name);
+const versions = new Map();
+for (const folder of ["assets/img", "assets/fonts"]) {
+  const entries = files(folder);
+  const id = digest(entries.map((file) => file + digest(fs.readFileSync(file))).join("\n"));
+  const prefix = "static/" + id + "/";
+  versions.set(folder + "/", prefix + folder + "/");
+  for (const file of entries) write(prefix + file, fs.readFileSync(file));
+}
+function versionAssets(text) {
+  for (const [folder, hashed] of versions) text = text.replaceAll(folder, hashed);
+  return text;
+}
+// The two movies, posters and audio keep their public paths and range support.
+for (const dir of ["assets/nightfall", "assets/audio"])
+  fs.cpSync(dir, path.join(out, dir), { recursive: true });
+const preview = "assets/img/hackwarts-map-scene.webp";
+write(preview, fs.readFileSync(preview));
+const code = new Map();
+for (const file of [...files("css"), ...files("js")]) {
+  if (file === "js/braziers.js") continue; // Replaced by the shared canvas renderer.
+  let text = versionAssets(fs.readFileSync(file, "utf8"));
+  if (file.endsWith(".css")) text = text.replaceAll("../static/", "../../../static/")
+    .replaceAll("../assets/nightfall/", "../../../assets/nightfall/");
+  const dest = file === "js/config.js" ? file : "static/" + digest(text) + "/" + file;
+  write(dest, text);
+  code.set(file, dest);
+}
+for (const file of fs.readdirSync(".").filter((name) => name.endsWith(".html"))) {
+  const html = fs.readFileSync(file, "utf8")
+    .replace(/((?:src|srcset|href|data-img)=")(assets\/img\/)/g, (_, attr, folder) => attr + versions.get(folder))
+    .replace(/((?:src|href|data-qr|data-pass)=")((?:js|css)\/[\w.-]+)(?:\?v=[\w.-]+)?"/g, (_, attr, name) => {
+      if (!code.has(name)) throw Error("Unknown resource " + name);
+      return attr + code.get(name) + '"';
+    });
+  write(file, html);
+}
+write("vercel.json", fs.readFileSync("vercel.json"));

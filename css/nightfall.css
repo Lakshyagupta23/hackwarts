@@ -1,5 +1,7 @@
 /* The film covers the viewport while leaving the destination page mounted. */
 html:has(#nightfall[open]) { overflow: hidden; }
+/* Keep changes to the destination behind the opaque ticket out of the paint tree. */
+body:has(> #nightfall[open]) > :is(header,main,footer,#site-header,#site-footer) { visibility:hidden; }
 #nightfall {
   position: fixed;
   inset: 0;

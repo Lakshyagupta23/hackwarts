@@ -24,7 +24,26 @@
       if (signal.aborted) fn();
       else signal.addEventListener("abort", fn, { once: true });
     }
+    // Both renderers share one frame-gap sample per browser tick. Stay in
+    // the lighter tier until several smooth seconds have passed.
+    let lastFrame = 0, slow = 0, smooth = 0, limited = false;
+    const lowPower = navigator.hardwareConcurrency <= 4 || navigator.connection?.saveData;
+    let scrollingUntil = 0;
+    window.addEventListener("scroll", () => { scrollingUntil = performance.now() + 150; },
+      { passive: true, signal });
+    function lightFrame(now) {
+      const gap = now - lastFrame;
+      lastFrame = now;
+      if (gap > 0 && gap < 250) {
+        slow = Math.max(0, Math.min(24, slow + (gap > 25 ? 3 : -1)));
+        smooth = gap <= 21 ? smooth + gap : 0;
+        if (slow >= 18) limited = true;
+        if (smooth > 4500) limited = false;
+      }
+      return lowPower || limited || now < scrollingUntil;
+    }
     return {
+      lightFrame,
       signal,
       disposeWith,
       dispose: () => controller.abort(),
@@ -68,13 +87,19 @@
           const tag = document.createElement("script");
           tag.src = url.href;
           tag.onload = resolve;
-          tag.onerror = reject;
+          tag.onerror = (error) => {
+            scripts.delete(url.pathname);
+            reject(error);
+          };
           document.head.append(tag);
         }),
       );
     }
     return scripts.get(url.pathname);
   }
+  pages.loadPass = (panel) => Promise.all([panel.dataset.qr, panel.dataset.pass].map(
+    (file) => loadScript(new URL(file, document.baseURI)),
+  ));
   async function prepare(doc, url) {
     const tasks = [];
     for (const node of doc.querySelectorAll("script[src]")) {
@@ -90,7 +115,7 @@
       if (
         href.origin !== location.origin ||
         !href.pathname.endsWith("/css/scenes.css") ||
-        document.querySelector('link[href^="css/scenes.css"]')
+        document.querySelector('link[href*="css/scenes.css"]')
       )
         continue;
       tasks.push(
@@ -116,7 +141,11 @@
       await prepare(doc, url);
       if (controller.signal.aborted) return;
       doc.querySelectorAll("script").forEach((script) => script.remove());
-      if (!back) history.pushState(null, "", url);
+      const savedY = back ? history.state?.scrollY : null;
+      if (!back) {
+        history.replaceState({ ...history.state, scrollY: window.scrollY }, "");
+        history.pushState(null, "", url);
+      }
       current = key(url);
       scope.dispose();
       for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
@@ -136,7 +165,8 @@
         document.getElementById(decodeURIComponent(url.hash.slice(1))) || document.querySelector("main");
       if (target && target.tabIndex < 0) target.setAttribute("tabindex", "-1");
       target?.focus({ preventScroll: true });
-      if (url.hash && target) target.scrollIntoView({ behavior: "instant" });
+      if (Number.isFinite(savedY)) window.scrollTo({ top: savedY, behavior: "instant" });
+      else if (url.hash && target) target.scrollIntoView({ behavior: "instant" });
       else window.scrollTo({ top: 0, behavior: "instant" });
     } catch (error) {
       if (controller.signal.aborted) return;

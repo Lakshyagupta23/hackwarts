@@ -143,8 +143,10 @@ window.HWPages.magic = function (scope) {
       noise = new Float32Array(65536);
       for (let i = 0; i < noise.length; i++) noise[i] = rand(i + 18);
     }
-    const w = large ? 116 : 56,
-      hh = large ? 148 : 80;
+    // Preserve full detail for the film and the foreground ignition burst.
+    const hero = film || power > 1.2;
+    const w = large ? (hero ? 116 : light ? 52 : 76) : (light ? 28 : 40),
+      hh = large ? (hero ? 148 : light ? 68 : 96) : (light ? 42 : 58);
     if (!fireSurfaces.has(w)) {
       const c = surface(w, hh),
         q = c.getContext("2d");
@@ -826,41 +828,55 @@ window.HWPages.magic = function (scope) {
     }
   }
 
+  const waxSprites = new Map();
+  let flameSprite;
+  function sprite(width, height, paint, originY = 88) {
+    const image = surface(width, height), original = g;
+    g = image.getContext("2d");
+    g.translate(width / 2, originY);
+    g.scale(2, 2);
+    paint();
+    g = original;
+    return image;
+  }
   function candle(x, y, len, r, t, key) {
     const breath = sin(4.2 * t + key) * 0.58 + sin(8.33 * t + key * 0.5) * 0.25 + 0.17 * cos(t * 16 + key);
     group(x, y + 17 * sin(t * 1.65 + key), 0.038 * sin(t + key), 1, () => {
       glow(0, -21, r * 6, r * 7, "#f58a22", 0.44 + breath * 0.29);
       glow(0, -28, r * 3, r * 4, "#ffc234", 0.47 + breath * 0.27);
-      g.shadowColor = "#08020480";
-      g.shadowBlur = 16;
-      g.shadowOffsetY = 7;
-      g.beginPath();
-      g.moveTo(-r, 0);
-      g.lineTo(-r, len);
-      g.bezierCurveTo(-r, len + 9, r, len + 9, r, len);
-      g.lineTo(r, 0);
-      paint(linear(-r, 0, r, 0, "#6e3b1f", "#be8144", "#fcd98f", "#e8b571", "#b97e47", "#734222"));
-      g.shadowColor = "transparent";
-      g.fillStyle = linear(0, 0, 0, len, "#fff49bed", "#feb6494d", "#67300844", "#2a0e066b");
-      g.fillRect(-r, 0, r * 2, len);
-      for (let i = 0; i < 8; i++) {
-        const xx = r * (1.8 * rand(i + key) - 0.9),
-          yy = (0.12 + 0.66 * rand(i + key * 11)) * len,
-          ww = 0.12 * r * rand(i) + 1.5;
+      if (!waxSprites.has(key)) waxSprites.set(key, sprite(176, 384, () => {
+        g.shadowColor = "#08020480";
+        g.shadowBlur = 16;
+        g.shadowOffsetY = 7;
         g.beginPath();
-        g.moveTo(xx - ww, 0);
-        g.lineTo(xx - ww * 0.83, yy - 6);
-        g.bezierCurveTo(xx - ww * 2, yy + 6, xx + ww * 2, yy + 6, xx + ww * 0.83, yy - 6);
-        g.lineTo(xx + ww, 0);
-        paint(linear(xx - ww, 0, xx + ww, 0, "#93512688", "#fff1bead", "#fcd19388", "#86482077"));
-      }
-      oval(0, 0, r, 5.6, "#f3b459", "#ffe38a", 1.8);
-      oval(0, 0, r * 0.67, 4, "#fff5bb");
-      g.beginPath();
-      g.moveTo(0, 1);
-      g.quadraticCurveTo(2, -6, -1.5, -14);
-      paint(null, "#431a0a", 2.8);
-      group(0, -6, 0.26 * breath, ((0.97 + 0.23 * breath) * r) / 22, () => {
+        g.moveTo(-r, 0);
+        g.lineTo(-r, len);
+        g.bezierCurveTo(-r, len + 9, r, len + 9, r, len);
+        g.lineTo(r, 0);
+        paint(linear(-r, 0, r, 0, "#6e3b1f", "#be8144", "#fcd98f", "#e8b571", "#b97e47", "#734222"));
+        g.shadowColor = "transparent";
+        g.fillStyle = linear(0, 0, 0, len, "#fff49bed", "#feb6494d", "#67300844", "#2a0e066b");
+        g.fillRect(-r, 0, r * 2, len);
+        for (let i = 0; i < 8; i++) {
+          const xx = r * (1.8 * rand(i + key) - 0.9),
+            yy = (0.12 + 0.66 * rand(i + key * 11)) * len,
+            ww = 0.12 * r * rand(i) + 1.5;
+          g.beginPath();
+          g.moveTo(xx - ww, 0);
+          g.lineTo(xx - ww * 0.83, yy - 6);
+          g.bezierCurveTo(xx - ww * 2, yy + 6, xx + ww * 2, yy + 6, xx + ww * 0.83, yy - 6);
+          g.lineTo(xx + ww, 0);
+          paint(linear(xx - ww, 0, xx + ww, 0, "#93512688", "#fff1bead", "#fcd19388", "#86482077"));
+        }
+        oval(0, 0, r, 5.6, "#f3b459", "#ffe38a", 1.8);
+        oval(0, 0, r * 0.67, 4, "#fff5bb");
+        g.beginPath();
+        g.moveTo(0, 1);
+        g.quadraticCurveTo(2, -6, -1.5, -14);
+        paint(null, "#431a0a", 2.8);
+      }));
+      g.drawImage(waxSprites.get(key), -44, -44, 88, 192);
+      flameSprite ??= sprite(176, 304, () => {
         g.shadowColor = "#ffad32";
         g.shadowBlur = 26;
         path(
@@ -869,7 +885,10 @@ window.HWPages.magic = function (scope) {
         );
         g.shadowBlur = 8;
         path("M0 -40 Q14 -3 0 -3 Q-14 -5 0 -40", "#fffedd");
-      });
+      }, 208);
+      group(0, -6, 0.26 * breath, ((0.97 + 0.23 * breath) * r) / 22, () =>
+        g.drawImage(flameSprite, -44, -104, 88, 152),
+      );
       glow(0, -26, r * 1.1, 44, "#ffeb99", 0.4 + breath * 0.15);
     });
   }
@@ -931,7 +950,7 @@ window.HWPages.magic = function (scope) {
     item.draw(item.elapsed);
     g.restore();
   }
-  const minFrameMs = 1000 / (navigator.hardwareConcurrency <= 4 || navigator.connection?.saveData ? 20 : 30);
+  let light = false;
   let due = 0;
   function frame(now) {
     queued = false;
@@ -939,6 +958,8 @@ window.HWPages.magic = function (scope) {
       previous = null;
       return;
     }
+    light = scope.lightFrame(now) && !film;
+    const minFrameMs = 1000 / (light ? 20 : 30);
     if (previous !== null && now < due - 1) {
       requestFrame();
       return;
@@ -957,9 +978,10 @@ window.HWPages.magic = function (scope) {
     for (const item of layers) {
       if (!item.visible) continue;
       item.elapsed += dt;
-      if (!item.interval || item.elapsed + 0.002 >= item.nextDraw) {
+      const interval = light && item.interval ? 0.1 : item.interval;
+      if (!interval || item.elapsed + 0.002 >= item.nextDraw) {
         render(item);
-        item.nextDraw = Math.max(item.nextDraw + item.interval, item.elapsed + item.interval * 0.5);
+        item.nextDraw = Math.max(item.nextDraw + interval, item.elapsed + interval * 0.5);
       }
       active = true;
     }
@@ -1039,50 +1061,46 @@ window.HWPages.magic = function (scope) {
 
   function home() {
     const target = $(".candlelight");
-    const resize = new ResizeObserver(() => {
-      const w = Math.min(1600, Math.round(target.clientWidth * Math.min(devicePixelRatio, 1.5)));
-      const h = Math.round((w * target.clientHeight) / Math.max(1, target.clientWidth));
-      if (target.width !== w || target.height !== h) {
-        target.width = w;
-        target.height = h;
-      }
-    });
-    scope.observe(resize).observe(target);
-    layer(target, (t) => {
-      const w = target.width,
-        h = target.height;
-      const mobile = window.matchMedia("(max-width: 640px)").matches;
-      const scale = Math.min(w / 1440, h / 610);
-      if (mobile) {
-        glow(w * 0.11, h * 0.07, w * 0.1, w * 0.13, "#ffb33b", 0.42 + 0.17 * sin(t * 5));
-      } else if (target.clientWidth > 1024) {
-        // Light the illustrated wicks along the edge of the map.
-        for (const [x, y] of [
-          [0.12, 0.215],
-          [0.152, 0.12],
-          [0.192, 0.045],
-          [0.227, 0.148],
-          [0.247, 0.092],
-        ])
-          glow(w * x, h * y, w * 0.033, w * 0.042, "#ffa43a", 0.39 + 0.28 * sin(t * 5 + x * 190));
-      }
-      const positions = mobile
-        ? [
-            [0.148, 0.261, 76, 14],
-            [0.958, 0.268, 105, 17],
-            [0.898, 0.223, 70, 12],
-          ]
-        : [
-            [0.262, 0.19, 80, 14],
-            [0.098, 0.14, 74, 12],
-            [0.983, 0.079, 108, 17],
-            [0.952, 0.275, 83, 13],
-          ];
-      for (const [x, y, len, r] of positions) {
-        group(w * x, h * y, 0, scale * (mobile ? 1.24 : 0.72), () =>
-          candle(0, 0, len, r, t, Math.round(1000 * x)),
-        );
-      }
+    const sides = [...target.children];
+    let w, h, mobile, scale;
+    function fit() {
+      w = target.clientWidth;
+      h = target.clientHeight;
+      if (!w || !h) return;
+      mobile = w <= 640;
+      scale = Math.min(w / 1440, h / 610) * (mobile ? 1.24 : 0.72);
+      const density = Math.min(devicePixelRatio, 1.5, 1800 / w);
+      sides.forEach((canvas, i) => {
+        const width = Math.ceil(w * (i ? 0.20 : mobile ? 0.25 : 0.34));
+        const height = Math.ceil(h * (mobile ? 0.52 : 0.34) + scale * 175);
+        canvas.style.width = width + "px";
+        canvas.style.height = height + "px";
+        canvas.width = Math.ceil(width * density);
+        canvas.height = Math.ceil(height * density);
+      });
+    }
+    scope.observe(new ResizeObserver(fit)).observe(target);
+    fit();
+    sides.forEach((canvas, side) => {
+      layer(canvas, (t) => {
+        if (!w || !h) return;
+        const width = canvas.clientWidth;
+        g.scale(canvas.width / width, canvas.height / canvas.clientHeight);
+        if (side) g.translate(width - w, 0);
+        else if (mobile) {
+          glow(w * 0.11, h * 0.07, w * 0.1, w * 0.13, "#ffb33b", 0.42 + 0.17 * sin(t * 5));
+        } else if (w > 1024) {
+          for (const [x, y] of [[0.12, 0.215], [0.152, 0.12], [0.192, 0.045], [0.227, 0.148], [0.247, 0.092]])
+            glow(w * x, h * y, w * 0.033, w * 0.042, "#ffa43a", 0.39 + 0.28 * sin(t * 5 + x * 190));
+        }
+        const positions = mobile
+          ? [[0.148, 0.261, 76, 14], [0.958, 0.268, 105, 17], [0.898, 0.223, 70, 12]]
+          : [[0.262, 0.19, 80, 14], [0.098, 0.14, 74, 12], [0.983, 0.079, 108, 17], [0.952, 0.275, 83, 13]];
+        for (const [x, y, len, r] of positions) {
+          if ((x > 0.5) !== Boolean(side)) continue;
+          group(w * x, h * y, 0, scale, () => candle(0, 0, len, r, t, Math.round(1000 * x)));
+        }
+      }, 15);
     });
   }
   async function sorting() {
@@ -1127,12 +1145,11 @@ window.HWPages.magic = function (scope) {
         const power = 0.96 + 0.36 * (0.5 - 0.5 * cos((TAU * t) / 4));
         torch(120, 273, 1.11, t, i ? 18.1 : 3.7, power);
         glow(120, 451, 105, 28, "#146bef", 0.29);
-      });
+      }, 15);
       render(item);
     });
     await load({ cup: "grand-chalice" });
     const target = $("#goblet-stage canvas");
-    const panel = $("#receipt-panel");
     const gobletLayer = layer(target, (t) => {
       // Map the 280 x 381 chalice onto the existing stone platform.
       g.translate(400 - 720, 520 - 591);
@@ -1145,7 +1162,7 @@ window.HWPages.magic = function (scope) {
     gobletLayer.reset = () => {
       gobletLayer.elapsed = 5;
     };
-    if (!enabled() || panel.dataset.autoplay) gobletLayer.reset();
+    if (!enabled() || $("#receipt-panel").dataset.autoplay) gobletLayer.reset();
     render(gobletLayer);
     target.hidden = false;
     enableControl($("#light-goblet"), () => {
@@ -1166,8 +1183,10 @@ window.HWPages.magic = function (scope) {
     });
 
     let pass;
-    if (receipt.demo && window.HWPass) {
+    if (receipt.demo) {
       try {
+        await window.HWPages.loadPass(panel);
+        if (scope.signal.aborted) return;
         const team = JSON.parse(localStorage.getItem("hw_demo_entries") || "[]").find(
           (e) => e.reference === receipt.reference,
         );

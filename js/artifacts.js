@@ -110,14 +110,15 @@ window.HWArtifacts = async function ({
       alpha,
     );
   }
-  function dust(x, y, t, amount, spread = 220, clr = "#ffce4e") {
+  function dust(x, y, t, amount, spread = 220, clr = "#ffce4e", count = 110) {
+    if (amount <= 0) return;
     group(
       x,
       y,
       0,
       1,
       () => {
-        for (let j = 1; j <= 110; j++) {
+        for (let j = 1; j <= count; j++) {
           let u = fract(t * (0.45 + rand(j) * 0.65) + rand(j + 64)),
             r = rand(100 + j) * 2 + 1;
           let px = spread * (rand(j * 51) - 0.5) * (1 + u) + sin(j + u * 8) * 16,
@@ -543,7 +544,8 @@ window.HWArtifacts = async function ({
   function chest(t) {
     const open = step(0.9, 2.6, t) * (1 - step(6.25, 7.65, t)),
       energy = open * (0.8 + 0.18 * sin(t * 5)),
-      theta = 1.49 * open;
+      pose = Math.round(open * 28),
+      theta = (1.49 * pose) / 28;
     glow(718, 583, 298, 30, "#010308", 0.99, "source-over");
     group(720, 425, 0, 0.92, () => {
       const A = 0.943,
@@ -579,7 +581,7 @@ window.HWArtifacts = async function ({
         // Rolled metal hoops follow a cylindrical roof about a fixed back hinge.
         const segments = 15;
         for (let i = segments; i > 0; i--) {
-          const f = (i * pi) / 42,
+          const f = (i * pi) / segments,
             k = ((i - 1) * pi) / segments;
           if (sin(k + 0.03 + theta - 0.25) < 0 && k > pi / 2) continue;
           let l = lid(-245, k),
@@ -639,14 +641,13 @@ window.HWArtifacts = async function ({
           },
         );
       }
-      // At rest the brass, wood and hinges are identical on every tick.
-      if (open === 0 || open === 1) {
-        lids[open] ??= off(660, 510, () => {
-          brush.ctx.translate(330, 400);
-          paintLid();
-        });
-        brush.ctx.drawImage(lids[open], -330, -400);
-      } else paintLid();
+      // Reuse the same hinge positions on opening and closing, at icon resolution.
+      lids[pose] ??= off(330, 255, () => {
+        brush.ctx.scale(0.5, 0.5);
+        brush.ctx.translate(330, 400);
+        paintLid();
+      });
+      brush.ctx.drawImage(lids[pose], -330, -400, 660, 510);
       if (open > 0) {
         group(
           0,
@@ -695,7 +696,7 @@ window.HWArtifacts = async function ({
       if (open) {
         glow(-27, 1, 319, 98, "#ff9316", energy * 0.95);
         glow(0, -24, 188, 49, "#ffe451", open * 0.86);
-        dust(0, -3, t, step(0.22, 0.85, open), 355);
+        dust(0, -3, t, step(0.22, 0.85, open), 355, "#ffce4e", 36);
         for (let i = 0; i < 18; i++) {
           let u = (t - 1.89 - 0.113 * i) / 2.28;
           if (u < 0 || u > 1) continue;
@@ -1087,7 +1088,7 @@ window.HWArtifacts = async function ({
   const page = document.body.dataset.page;
   function mount(host, [x, y, w, h], draw) {
     if (!host) return;
-    const scale = page === "event" ? 0.44 : 0.30;
+    const scale = host.matches(".cd-label") ? 0.2 : page === "event" ? 0.38 : 0.3;
     const canvas = surface(Math.round(w * scale), Math.round(h * scale));
     canvas.className = "artifact";
     canvas.setAttribute("aria-hidden", "true");
@@ -1192,8 +1193,11 @@ window.HWArtifacts = async function ({
   }
   const explore = $("#explore-map");
   if (explore) {
-    await load({ paper: "letter-stock" });
-    explore.addEventListener("click", (e) => {
+    let paperReady;
+    const warmPaper = () => paperReady ??= load({ paper: "letter-stock" }).catch(() => false);
+    explore.addEventListener("pointerenter", warmPaper, { once: true });
+    explore.addEventListener("focus", warmPaper, { once: true });
+    explore.addEventListener("click", async (e) => {
       if (
         !enabled() ||
         e.defaultPrevented ||
@@ -1204,8 +1208,11 @@ window.HWArtifacts = async function ({
         e.button !== 0
       )
         return;
-      openMap();
       e.preventDefault();
+      const ready = await warmPaper();
+      if (!explore.isConnected || document.querySelector("dialog[open]")) return;
+      if (ready === false || !enabled()) location.assign(explore.href);
+      else openMap();
     });
   }
 };

@@ -26,7 +26,7 @@ jobs:
       - name: Package the static website
         run: |
           mkdir -p "$RUNNER_TEMP/site"
-          git archive HEAD -- '*.html' assets css js | tar -x -C "$RUNNER_TEMP/site"
+          node scripts/package.cjs "$RUNNER_TEMP/site"
           test -s "$RUNNER_TEMP/site/index.html"
 
       - name: Check pages, registration, motion and music in Chrome

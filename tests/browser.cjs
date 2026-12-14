@@ -18,8 +18,9 @@ async function check(browser, width) {
   await tab.route("**/*", (route) => {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
+    const assetPath = url.pathname.replace(/^\/static\/[a-f0-9]{16}\//, "/");
     if (
-      !/^\/(?:[a-z0-9]+\.html|(?:assets\/(?:img|audio|fonts|nightfall)|js|css)\/[\w.-]+)?$/.test(url.pathname) ||
+      !/^\/(?:[a-z0-9]+\.html|(?:assets\/(?:img|audio|fonts|nightfall)|js|css)\/[\w.-]+)?$/.test(assetPath) ||
       !fs.existsSync(local(url))
     ) {
       issues.push("Missing asset " + url.pathname);
@@ -49,7 +50,8 @@ async function check(browser, width) {
   });
   const go = async (file) => {
     await tab.goto(origin + "/" + file + ".html", { waitUntil: "domcontentloaded", timeout: 25000 });
-    await tab.waitForSelector(".sound-toggle");
+    // Behind the opaque station ticket the destination is mounted but hidden.
+    await tab.waitForSelector(".sound-toggle", { state: "attached" });
     await tab.evaluate(() => document.fonts.ready);
   };
   const capture = async (name) => {
@@ -119,9 +121,10 @@ async function check(browser, width) {
       await tab.waitForSelector(".scene-ready");
       assert(![...requests].some((x) => x.endsWith(".mp3")), "Music downloaded before interaction");
       const castle = "/assets/img/lakeside-castle" + (mobile ? "-small" : "");
-      assert(requests.has(castle + ".avif") && !requests.has(castle + ".webp"));
+      const fetched = (name) => [...requests].some((url) => url.endsWith(name));
+      assert(fetched(castle + ".avif") && !fetched(castle + ".webp"));
       const hero = "/assets/img/" + (mobile ? "hackwarts-map-mobile" : "academy-at-dusk");
-      assert(requests.has(hero + ".avif") && !requests.has(hero + ".webp"));
+      assert(fetched(hero + ".avif") && !fetched(hero + ".webp"));
       console.log(
         width,
         "home local bytes",
@@ -143,6 +146,9 @@ async function check(browser, width) {
       await light.click();
       assert.equal(await tab.locator(".home-hero.lumos").count(), 0);
       assert.equal(await light.getAttribute("title"), "Lumos");
+      await tab.click("#explore-map");
+      await tab.waitForSelector(".map-pins");
+      await tab.keyboard.press("Escape");
     }
     assert.equal(await tab.locator("#nightfall").count(), 0, "Intro repeated on " + file);
     assert.equal(await tab.locator("footer .replay-intro").count(), 1, "Missing replay on " + file);
@@ -153,13 +159,19 @@ async function check(browser, width) {
       assert.equal(await tab.locator(".role-gallery :is(button, a)").count(), 0);
     }
     if (file === "dashboard") {
+      assert([...requests].some((x) => x.endsWith(mobile ? "/common-room-small.avif" : "/common-room.avif")));
+      assert(![...requests].some((x) => x.endsWith("/common-room.webp")));
       assert.equal(await tab.locator('[data-panel="window"], #window').count(), 0);
       await tab.waitForSelector(".scene-ready");
+      await tab.click('[data-panel="pass"]');
+      await tab.waitForSelector("#student-pass[aria-label]");
+      await tab.keyboard.press("Escape");
       const fire = tab.locator("#hearth");
       await fire.click();
       await tab.waitForFunction(() => document.querySelector("#hearth").textContent !== "Steady fire");
     }
     if (file === "event") {
+      assert(![...requests].some((x) => x.endsWith("/qr.js")), "Loaded a pass without a receipt");
       await tab.locator("#light-goblet").click();
       const art = tab.locator(":is(.house-banner-slot, .cd-label, .timeturner-side, .vault-chest) > canvas.artifact");
       assert.equal(await art.count(), 7);
@@ -326,7 +338,13 @@ async function check(browser, width) {
     assert(await tab.evaluate(() => document.activeElement.matches(".replay-intro") &&
       sessionStorage.getItem("hw_nightfall_seen") === "1"));
   };
+  // Check that slower connections keep audio and select the lighter film.
+  await tab.evaluate(() => Object.defineProperty(navigator, "connection", {
+    configurable: true, value: { effectiveType: "3g" },
+  }));
+  requests.clear();
   await replay(false);
+  assert([...requests].some((x) => x.endsWith(mobile ? "/Nightfall-portrait-lite.mp4" : "/Nightfall-lite.mp4")));
   await tab.waitForFunction(() => !document.querySelector("#ost").paused);
   await tab.click(".sound-toggle");
   await tab.click("#music-play");

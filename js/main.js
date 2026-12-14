@@ -74,7 +74,7 @@ window.HWPages.main = function (scope) {
         '<div class="wrap">' +
           '<div class="owl-post-sheet">' +
             '<div class="owl-brand">' +
-              '<img class="post-owl" src="assets/img/messenger.webp" width="191" height="214" alt="Owl carrying a sealed letter">' +
+              '<picture><source type="image/avif" srcset="assets/img/owl-small.avif"><img class="post-owl" loading="lazy" fetchpriority="low" src="assets/img/messenger.webp" width="236" height="299" alt="Owl carrying a sealed letter"></picture>' +
               '<div><h3>Owl Post</h3><p>Get in touch with the Hackwarts team.</p></div>' +
             '</div>' +
             '<div class="owl-links">' +
@@ -344,9 +344,7 @@ window.HWPages.main = function (scope) {
   var regForm = $("#reg-form");
   if (regForm) {
     if (C.API_URL) $("#demo-review").hidden = true;
-    if (!C.API_URL && C.REG_OPEN) {
-      $(".invitation-heading").insertAdjacentHTML("afterend", '<p class="reg-preview-note">Registration preview · Use sample details. Entries stay in this browser.</p>');
-    }
+    if (C.API_URL || !C.REG_OPEN) $(".reg-preview-note").hidden = true;
     var formWrap = $("#reg-form-wrap");
     var steps = $$(".reg-step", regForm);
     var chips = $$(".progress-chips li");
@@ -430,7 +428,8 @@ window.HWPages.main = function (scope) {
         if (moveFocus) {
           var legend = $("legend", steps[n]);
           legend.tabIndex = -1;
-          legend.focus();
+          legend.focus({ preventScroll: true });
+          legend.scrollIntoView({ block: "start", behavior: "instant" });
         }
       }
 
@@ -469,7 +468,8 @@ window.HWPages.main = function (scope) {
         if (bad.length && !silent) {
           errBox.hidden = false;
           errBox.textContent = "Check " + bad.length + " field" + (bad.length > 1 ? "s" : "") + " before continuing.";
-          bad[0].focus();
+          bad[0].focus({ preventScroll: true });
+          bad[0].scrollIntoView({ block: "center", behavior: "instant" });
         }
         return !bad.length;
       }

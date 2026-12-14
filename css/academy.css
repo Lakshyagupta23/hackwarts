@@ -69,7 +69,8 @@ body :focus-visible {
   background:
     linear-gradient(180deg, transparent 58%, #041710),
     linear-gradient(90deg, #0002, #021312ba 38% 62%, #0002),
-    url("../assets/img/tournament-hall.webp") center 47% / cover;
+    var(--hall-art, url("../assets/img/tournament-hall.webp")) center 47% / cover;
+  background-color: #0b201c;
   mask-image: linear-gradient(transparent, #000 18%, #000 68%, transparent);
 }
 .room-mast h1 {
@@ -779,7 +780,7 @@ body .chronicle-turn {
 /* Reserve navigation space while the shared header initializes. */
 #site-header { height: 55px; }
 @media (max-width: 940px) {
-  #site-header { height: 93px; }
+  #site-header { height: 104px; }
 }
 @media (max-width: 520px) {
   .hat-help { text-wrap: balance; }
@@ -993,3 +994,116 @@ body .chronicle-turn {
 }
 #review-list dd { overflow-wrap: anywhere; }
 #team-members-box [hidden] { display: none; }
+
+/* Keep navigation and the form steady as fonts, icons and controls arrive. */
+.owl-brand > picture { display: contents; }
+.site-footer .owl-link, .footer-meta-links > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+#reg-form :is(legend, input, select, textarea, button) {
+  scroll-margin-block: 76px 15vh;
+}
+.draft-tools { min-height: 28px; }
+#room-status { min-height: 1.5em; }
+@media (max-width: 940px) {
+  .room-mast { --hall-art: image-set(url("../assets/img/hall-small.avif") type("image/avif"), url("../assets/img/tournament-hall.webp") type("image/webp")); }
+  body .site-header .header-inner { min-height: 102px; }
+  body .site-header .header-inner { row-gap: 2px; align-content: center; }
+  body .header-inner .main-nav {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 4px;
+  }
+  body .header-inner .main-nav a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    line-height: 1.2;
+  }
+  .header-inner :is(.sound-toggle, .light-switch) {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .site-footer .owl-link, .footer-meta-links > :is(a, button),
+  .room-controls button, .faq-list summary, .reg-side summary,
+  .room-actions button, #contact summary, #extra-rewards summary {
+    min-height: 44px;
+  }
+  .site-footer .footer-meta-links { gap: 2px 16px; justify-content: center; }
+  .site-footer .footer-meta { text-align: center; justify-content: center; gap: 8px; }
+  body .owl-post-sheet .owl-links { row-gap: 0; }
+  .owl-post-sheet .owl-link span { overflow-wrap: anywhere; }
+  .invitation-sheet .field, .reg-step, #team-members-box, .form-grid { min-width: 0; }
+  body .invitation-sheet .field :is(input:not([type=radio]):not([type=checkbox]), select),
+  #contact :is(input, select, textarea), .room-sheet :is(input, select, textarea) {
+    min-height: 46px;
+    font-size: 16px;
+  }
+  .invitation-sheet .step-actions button { min-height: 46px; }
+  #reg-form :is(legend, input, select, textarea, button), main [id]:target { scroll-margin-top: 120px; }
+}
+@media (max-width: 640px) {
+  body .header-inner .main-nav a {
+    font-size: clamp(12px, 3.45vw, 16px);
+    padding-inline: 0;
+  }
+  #room-status { min-height: 3em; text-wrap: balance; }
+  .invitation-progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .invitation-progress li, .invitation-progress li[aria-current="step"] {
+    padding: 0 1px;
+    align-content: start;
+    font-size: clamp(12px, 3.35vw, 14px);
+    text-align: center;
+    text-wrap: balance;
+  }
+  .invitation-sheet .form-grid { gap: 12px; }
+  .invitation-sheet .form-grid .field { flex-basis: 100%; }
+  .invitation-sheet #track-options { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #reg-form .step-actions { flex-wrap: wrap; gap: 10px; }
+  #reg-form .step-actions button { flex: 1 1 auto; }
+  .draft-tools { gap: 0 8px; min-height: 34px; }
+  #discard-draft { padding-block: 7px; }
+  #info .info-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  #info .info-card {
+    min-width: 0;
+    min-height: 0;
+    padding: 14px 8px;
+    justify-content: flex-start;
+    text-wrap: balance;
+  }
+  #info .info-card h4 { margin: 0 0 5px; font-size: 14px; }
+  #info .info-card .ico { width: 23px; height: 23px; }
+  #info .info-val { font-size: 17px; }
+  #info .info-sub { font-size: 12px; line-height: 1.35; }
+  #info .info-card:last-child {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2px 12px;
+    padding: 12px 16px;
+    align-items: center;
+    text-align: left;
+  }
+  #info .info-card:last-child .ico { grid-row: 1 / 4; margin: 0; width: 30px; height: 30px; }
+  #info .info-card:last-child :is(h4,p) { margin: 0; }
+  body[data-page="event"] .flow-steps { gap: 12px; }
+  body[data-page="event"] .flow-strip .flow-art { height: 52px; width: auto; }
+  .site-footer .footer-meta-links { column-gap: 13px; }
+  .site-footer .footer-meta { padding-bottom: max(12px,env(safe-area-inset-bottom)); }
+}
+@media (max-width: 374px) {
+  body .site-header .header-inner { padding-inline: 6px; }
+  body .header-inner .main-nav a { font-size: clamp(11px, 3.34vw, 12.5px); }
+  body .header-inner .brand { gap: 2px; }
+  body .header-inner .header-cta { padding-inline: 6px; }
+  body .header-inner .brand img { width: 25px; height: 28px; }
+  #info .info-card { padding-inline: 6px; }
+}
