@@ -97,7 +97,6 @@ window.HWPages.academy = function (scope) {
           choose.onclick = () => {
             d.close();
             all("#track-options input")[i].click();
-            $("#watch-sort")?.click();
           };
         };
         d.querySelector(".ask-options").append(button);
@@ -354,24 +353,6 @@ window.HWPages.academy = function (scope) {
       frame.onclick = () => changeStory(i);
     });
     changeStory(0);
-    const roles = [
-      "Connects the event with partners and handles sponsorship enquiries.",
-      "Coordinates the venue, schedule and day-of logistics.",
-      "Supports teams with technical resources and the build environment.",
-      "Helps students connect, prepare and find information.",
-    ];
-    all(".role-gallery figure").forEach((fig, i) => {
-      const caption = fig.querySelector("figcaption"),
-        label = caption.textContent,
-        button = make("button", "portrait");
-      button.setAttribute("aria-label", "About " + label);
-      button.append(fig.querySelector("img"));
-      fig.prepend(button);
-      button.onclick = () => {
-        const d = pop(label, "<p></p>");
-        d.querySelector("p").textContent = roles[i];
-      };
-    });
   }
   if ($(".home-hero")) {
     const hero = $(".home-hero");

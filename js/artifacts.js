@@ -36,7 +36,6 @@ window.HWArtifacts = async function ({
   load,
   img,
   play,
-  closeFilm,
   houseNames,
 }) {
   const gold = "#ffda81",
@@ -77,23 +76,6 @@ window.HWArtifacts = async function ({
       },
       a,
     );
-  }
-  function hall(t, fire = 0) {
-    brush.ctx.drawImage(back, 0, 0);
-    glow(720, 350, 720, 470, "#ed6c12", fire * 0.45);
-    glow(720, 592, 320, 36, "#ffae32", 0.14 + fire * 0.62);
-    for (let i = 0; i < 96; i++) {
-      let p = fract(rand(i * 66) - t / 8),
-        x = rand(161 + i) * W + sin((t * pi) / 4 + i) * 25;
-      const s = rand(i + 44) * 1.6 + 0.5;
-      oval(
-        x,
-        p * 720,
-        s,
-        s,
-        "rgba(255,212,122," + (0.42 + 0.4 * sin(t * pi * 0.75 + i * 3)) * sin(pi * p) + ")",
-      );
-    }
   }
   function rays(x, y, t, alpha, count = 25) {
     group(
@@ -158,16 +140,7 @@ window.HWArtifacts = async function ({
     );
   }
   const art = img;
-  let back, paper, route, atlas, cloths, weave;
-  function prepareHall() {
-    if (back) return;
-    back = off(W, H, () => {
-      brush.ctx.drawImage(art.hall, -360, 0, 2160, 720);
-      rect(0, 0, W, H, "#08050ad6".slice(0, -2) + "64");
-      let vign = brush.ctx.createRadialGradient(720, 337, 170, 720, 337, 810);
-      rect(0, 0, W, H, stops(vign, ["#05061324", "#0a080c3d", "#030410d8"]));
-    });
-  }
+  let paper, route, atlas, cloths;
   function preparePaper() {
     if (atlas) return;
     paper = off(W, H, () => {
@@ -567,11 +540,10 @@ window.HWArtifacts = async function ({
   let hoard;
   const lids = [];
   const plates = new Map();
-  function chest(t, mini = false) {
+  function chest(t) {
     const open = step(0.9, 2.6, t) * (1 - step(6.25, 7.65, t)),
       energy = open * (0.8 + 0.18 * sin(t * 5)),
       theta = 1.49 * open;
-    if (!mini) hall(t, energy);
     glow(718, 583, 298, 30, "#010308", 0.99, "source-over");
     group(720, 425, 0, 0.92, () => {
       const A = 0.943,
@@ -605,7 +577,7 @@ window.HWArtifacts = async function ({
         const lidSide = [];
         for (let i = 0; i <= 44; i++) lidSide.push(lid(245, (pi * i) / 44));
         // Rolled metal hoops follow a cylindrical roof about a fixed back hinge.
-        const segments = mini ? 15 : 42;
+        const segments = 15;
         for (let i = segments; i > 0; i--) {
           const f = (i * pi) / 42,
             k = ((i - 1) * pi) / segments;
@@ -668,7 +640,7 @@ window.HWArtifacts = async function ({
         );
       }
       // At rest the brass, wood and hinges are identical on every tick.
-      if (mini && (open === 0 || open === 1)) {
+      if (open === 0 || open === 1) {
         lids[open] ??= off(660, 510, () => {
           brush.ctx.translate(330, 400);
           paintLid();
@@ -682,7 +654,7 @@ window.HWArtifacts = async function ({
           0,
           1,
           () => {
-            rays(0, -15, t, 1, mini ? 16 : 42);
+            rays(0, -15, t, 1, 16);
             glow(0, -48, 285, 179, "#fa7900", 0.85);
             hoard ??= off(464, 144, () => {
               brush.ctx.translate(232, 94);
@@ -830,9 +802,8 @@ window.HWArtifacts = async function ({
     });
   }
   let clockFrame;
-  function timepiece(t, state, mini = false) {
+  function timepiece(t, state) {
     if (!areas) measureSand();
-    if (!mini) hall(t, 0.24);
     const { fraction, flow } = state;
     glow(720, 558, 195, 55, "#f9aa26", 0.18);
     glow(720, 591, 212, 23, "#030206", 0.9, "source-over");
@@ -910,32 +881,8 @@ window.HWArtifacts = async function ({
       gleam(136, -164, 21, 0.76 + 0.24 * sin(t * 4));
       gleam(-110, 208, 13, 0.55 + 0.39 * cos(t * 6));
     });
-    if (!mini)
-      for (let i = 0; i < 36; i++) {
-        let a = (TAU * i) / 36 + (t * pi) / 30,
-          r = 326 - abs(cos(a)) * 59;
-        const x = 720 + 1.18 * r * cos(a),
-          y = 345 + 0.97 * r * sin(a);
-        group(
-          x,
-          y,
-          a,
-          1,
-          () => {
-            if (i % 3) line("M0 0h8", "#efbc67", 1.8);
-            else star(0, 0, 11, gold);
-          },
-          0.34 + 0.2 * sin(5 * t + i),
-        );
-      }
   }
 
-  function shading(width, height) {
-    const canvas = surface(width, height);
-    const ctx = canvas.getContext("2d");
-    return { canvas, ctx, pixels: ctx.createImageData(width, height) };
-  }
-  const fullShade = shading(64, 36);
   const houses = houseNames;
   function emblem(n) {
     const metal = linear(-85, -66, 49, 83, "#a65c13", "#ffeea2", "#e4a13a", "#ffefb1", "#c6841d");
@@ -1073,7 +1020,7 @@ window.HWArtifacts = async function ({
   }
   // An anchored cloth surface with wind waves travelling down the warp.
   // Each vertical thread is projected from depth and lit by its local normal.
-  function fabric(n, t, wind, mini = false) {
+  function fabric(n, t, wind) {
     let cx = 252 + 312 * n,
       tex = cloths[n],
       K = (t * pi) / 4;
@@ -1088,8 +1035,8 @@ window.HWArtifacts = async function ({
       let dy = v * wind * (14 * sin(u * 6 + n + 2 * K - 2 * v) + 4 * sin(u * 19 - 3 * K) + z * 0.28);
       return [cx + 244 * (u - 0.5) + dx + ((cx - 720) * z) / 4500, 98 + v * 504 + dy, z];
     };
-    const cols = mini ? 7 : 36,
-      rows = mini ? 4 : 14,
+    const cols = 7,
+      rows = 4,
       sw = 244 / cols,
       sh = 504 / rows;
     let prev = Array.from({ length: cols + 1 }, (_, i) => point(i / cols, 0));
@@ -1111,8 +1058,8 @@ window.HWArtifacts = async function ({
           sh,
           0,
           0,
-          sw + (mini ? 1.7 : 0.7),
-          sh + (mini ? 1.7 : 0.7),
+          sw + 1.7,
+          sh + 1.7,
         );
         brush.ctx.restore();
       }
@@ -1121,111 +1068,35 @@ window.HWArtifacts = async function ({
     // Directional silk highlights, with a soft occlusion band beneath the rail.
     brush.ctx.save();
     brush.ctx.globalCompositeOperation = "source-atop";
-    if (mini) {
-      // At icon size a single diagonal band of folds follows the same wave.
-      // Avoid a separate pixel buffer and texture upload for each small flag.
-      const folds = brush.ctx.createLinearGradient(cx - 156, 320, cx + 156, 358);
-      for (let i = 0; i <= 24; i++) {
-        const u = (i / 24 - 0.5) * 1.28 + 0.5;
-        const slope = (wave(u + 0.008, 0.5) - wave(u - 0.008, 0.5)) * 2.5;
-        const light = cos(slope * 1.45 - 0.52) + 0.16 * wave(u, 0.5);
-        folds.addColorStop(i / 24, light > 0.9
-          ? `rgba(255,229,173,${(light - 0.9) * 0.74})`
-          : `rgba(4,2,10,${clamp((0.9 - light) * 0.34 + 0.07, 0, 0.65)})`);
-      }
-      rect(cx - 170, 98, 340, 550, folds);
-      brush.ctx.restore();
-      return;
+    // At icon size a single diagonal band of folds follows the same wave.
+    // Avoid a separate pixel buffer and texture upload for each small flag.
+    const folds = brush.ctx.createLinearGradient(cx - 156, 320, cx + 156, 358);
+    for (let i = 0; i <= 24; i++) {
+      const u = (i / 24 - 0.5) * 1.28 + 0.5;
+      const slope = (wave(u + 0.008, 0.5) - wave(u - 0.008, 0.5)) * 2.5;
+      const light = cos(slope * 1.45 - 0.52) + 0.16 * wave(u, 0.5);
+      folds.addColorStop(i / 24, light > 0.9
+        ? `rgba(255,229,173,${(light - 0.9) * 0.74})`
+        : `rgba(4,2,10,${clamp((0.9 - light) * 0.34 + 0.07, 0, 0.65)})`);
     }
-    const { canvas: shade, ctx: q, pixels: buf } = fullShade;
-    for (let j = 0; j < shade.height; j++) {
-      const v = j / (shade.height - 1);
-      for (let i = 0; i < shade.width; i++) {
-        const u = ((i / (shade.width - 1)) * 340 - 48) / 244,
-          z = wave(u, v),
-          nx = (wave(u + 0.008, v) - wave(u - 0.008, v)) * 2.5;
-        const d = cos(nx * 1.45 - 0.52) + 0.16 * z,
-          k = (j * shade.width + i) * 4;
-        if (d > 0.9) {
-          buf.data[k] = 255;
-          buf.data[k + 1] = 229;
-          buf.data[k + 2] = 173;
-          buf.data[k + 3] = clamp((d - 0.9) * 0.74, 0, 0.25) * 255;
-        } else {
-          buf.data[k] = 4;
-          buf.data[k + 1] = 2;
-          buf.data[k + 2] = 10;
-          buf.data[k + 3] = clamp((0.9 - d) * 0.34 + 0.07, 0, 0.65) * 255;
-        }
-      }
-    }
-    q.putImageData(buf, 0, 0);
-    brush.ctx.drawImage(shade, cx - 170, 98, 340, 541);
-    rect(cx - 170, 98, 340, 550, linear(0, 98, 0, 652, "#030405ad", "#140c0900", "#00000000", "#0b02042b"));
+    rect(cx - 170, 98, 340, 550, folds);
     brush.ctx.restore();
   }
-  function banners(t) {
-    hall(t, 0.06);
-    let wind = 0.96 + 0.28 * sin((pi * t) / 4);
-    for (let n = 0; n < 4; n++) {
-      let cx = 252 + n * 312;
-      // Isolate the fabric so its shading never darkens the hall.
-      let old = brush.ctx;
-      brush.ctx = weave.getContext("2d");
-      brush.ctx.clearRect(0, 0, 350, 720);
-      brush.ctx.save();
-      brush.ctx.translate(175 - cx, 0);
-      fabric(n, t, wind);
-      brush.ctx.restore();
-      brush.ctx = old;
-      brush.ctx.save();
-      brush.ctx.shadowColor = "#000c";
-      brush.ctx.shadowBlur = 28;
-      brush.ctx.shadowOffsetY = 14;
-      brush.ctx.shadowOffsetX = 14;
-      brush.ctx.drawImage(weave, cx - 175, 0);
-      brush.ctx.restore();
-    }
-    bevel(53, 82, 1334, 18);
-    for (let x of [43, 1397]) {
-      jewel(x, 91, 26);
-      star(x, 91, 16, cream);
-    }
-    for (let i = 0; i < 4; i++)
-      for (let j = -2; j <= 2; j++) {
-        const x = 252 + i * 312 + 51 * j;
-        rect(x - 6, 77, 12, 37, brass(x, 7));
-        bevel(x - 7, 75, 14, 4);
-        jewel(x, 111, 6);
-      }
-    gleam(65 + 1310 * step(0.4, 6.9, t), 86, 18, 0.86);
-  }
 
-  // Inline views crop the same model coordinates used by the full scene.
+  // Inline artwork is decorative. Links and form labels own the interaction.
   const page = document.body.dataset.page;
-  function mount(host, [x, y, w, h], draw, label, open) {
+  function mount(host, [x, y, w, h], draw) {
     if (!host) return;
     const scale = page === "event" ? 0.44 : 0.30;
     const canvas = surface(Math.round(w * scale), Math.round(h * scale));
     canvas.className = "artifact";
     canvas.setAttribute("aria-hidden", "true");
-    let node = canvas;
-    if (open) {
-      node = document.createElement("button");
-      node.type = "button";
-      node.className = "artifact-trigger";
-      node.setAttribute("aria-label", label);
-      node.setAttribute("aria-haspopup", "dialog");
-      node.title = label;
-      node.append(canvas);
-      node.addEventListener("click", open);
-    }
     if (host.matches("img")) {
       host.classList.add("artifact-fallback");
-      host.after(node);
+      host.after(canvas);
     } else {
       host.classList.add("animated-slot");
-      host.append(node);
+      host.append(canvas);
     }
     layer(
       canvas,
@@ -1286,60 +1157,16 @@ window.HWArtifacts = async function ({
     scene.append(pins);
     scene.closest("dialog").addEventListener("close", () => pins.remove(), { once: true });
   }
-  function openChest() {
-    prepareHall();
-    const controls = actions(
-      '<span>The Prize Vault</span><button type="button" data-rewards>Reward details</button><button type="button" data-replay>Replay</button>',
-    );
-    controls.querySelector("[data-rewards]").onclick = () => {
-      closeFilm();
-      const extras = $("#extra-rewards");
-      extras.open = true;
-      extras.querySelector("summary").focus();
-    };
-    play((t) => chest(t % 8), Infinity, "The Prize Vault", controls);
-  }
-  function openHouses() {
-    prepareHall();
-    weave ??= surface(350, 720);
-    play(
-      (t) => banners(t % 8),
-      Infinity,
-      "The four Hackwarts houses",
-      actions("<span>Innovate · Create · Automate · Beyond</span>"),
-    );
-  }
-  // Use wall time, including after a tab is suspended or the effects are paused.
-  function clockFace(mini, timer) {
-    const now = Date.now(),
-      state = liveSand(now);
-    timepiece(clamp(now - countFrom, 0, countTo - countFrom) / 1000, state, mini);
-    if (!timer) return;
-    const seconds = Math.floor(state.remaining / 1000);
-    const pad = (n) => String(n).padStart(2, "0");
-    const label = state.remaining
-      ? Math.floor(seconds / 86400) +
-        "d " +
-        pad(Math.floor(seconds / 3600) % 24) +
-        "h " +
-        pad(Math.floor(seconds / 60) % 60) +
-        "m " +
-        pad(seconds % 60) +
-        "s remaining"
-      : "Countdown complete";
-    if (timer.textContent !== label) timer.textContent = label;
-  }
-  function openHour() {
-    prepareHall();
-    const nav = actions('<span role="timer"></span>');
-    const timer = nav.firstElementChild;
-    play(() => clockFace(false, timer), Infinity, "Time until Hackwarts begins", nav);
+  // Use wall time even after a tab is suspended or effects are paused.
+  function clockFace() {
+    const now = Date.now();
+    timepiece(clamp(now - countFrom, 0, countTo - countFrom) / 1000, liveSand(now));
   }
   let rail;
   function banner(n, t) {
     if (!cloths) prepareCloth();
     const cx = 252 + n * 312;
-    fabric(n, t, 0.96 + 0.28 * sin((pi * t) / 4), true);
+    fabric(n, t, 0.96 + 0.28 * sin((pi * t) / 4));
     if (!rail) rail = off(300, 54, () => {
       bevel(5, 12, 290, 18);
       for (let j = -2; j <= 2; j++) {
@@ -1351,37 +1178,17 @@ window.HWArtifacts = async function ({
     });
     brush.ctx.drawImage(rail, cx - 150, 70);
   }
-  if (page === "event") await load({ hall: "tournament-hall" });
   document.querySelectorAll(".exp-mini-banner,.house-banner-slot,#track-options label img").forEach((host) => {
     const name = host.dataset.art?.slice(6) || host.closest("label")?.querySelector("input")?.value;
     const n = houses.indexOf(name);
     if (n === -1) return;
-    mount(
-      host,
-      [252 + 312 * n - 175, 68, 350, 590],
-      (t) => banner(n, t),
-      "View all four house banners",
-      page === "event" ? openHouses : null,
-    );
+    mount(host, [252 + 312 * n - 175, 68, 350, 590], (t) => banner(n, t));
   });
-  mount(
-    $('.vault-chest, .experience-engraving[src*="award-"]'),
-    [409, 59, 622, 552],
-    (t) => chest(t, true),
-    "Open the Prize Vault",
-    page === "event" ? openChest : null,
-  );
+  mount($('.vault-chest, .experience-engraving[src*="award-"]'), [409, 59, 622, 552], chest);
   if (Number.isFinite(countFrom) && Number.isFinite(countTo) && countTo > countFrom) {
-    const size = [535, 85, 370, 520],
-      draw = () => clockFace(true);
-    mount(
-      $('.experience-engraving[src*="hourglass-"],.timeturner-side'),
-      size,
-      draw,
-      "View the live hourglass",
-      page === "event" ? openHour : null,
-    );
-    mount($(".cd-label"), size, draw, "View the live hourglass", openHour);
+    const size = [535, 85, 370, 520];
+    mount($('.experience-engraving[src*="hourglass-"],.timeturner-side'), size, clockFace);
+    mount($(".cd-label"), size, clockFace);
   }
   const explore = $("#explore-map");
   if (explore) {

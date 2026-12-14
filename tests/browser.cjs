@@ -147,6 +147,28 @@ async function check(browser, width) {
     assert.equal(await tab.locator("#nightfall").count(), 0, "Intro repeated on " + file);
     assert.equal(await tab.locator("footer .replay-intro").count(), 1, "Missing replay on " + file);
     assert.equal(await tab.getByRole("button", { name: "Open invitation" }).count(), 0);
+    assert.equal(await tab.locator(".delivery-preview, #watch-sort, .artifact-trigger").count(), 0);
+    if (file === "about") {
+      assert(await tab.locator(".role-gallery figure img").count() > 0);
+      assert.equal(await tab.locator(".role-gallery :is(button, a)").count(), 0);
+    }
+    if (file === "dashboard") {
+      assert.equal(await tab.locator('[data-panel="window"], #window').count(), 0);
+      await tab.waitForSelector(".scene-ready");
+      const fire = tab.locator("#hearth");
+      await fire.click();
+      await tab.waitForFunction(() => document.querySelector("#hearth").textContent !== "Steady fire");
+    }
+    if (file === "event") {
+      await tab.locator("#light-goblet").click();
+      const art = tab.locator(":is(.house-banner-slot, .cd-label, .timeturner-side, .vault-chest) > canvas.artifact");
+      assert.equal(await art.count(), 7);
+      assert.equal(await tab.locator("button canvas.artifact").count(), 0);
+      const egg = tab.locator(".egg-reveal");
+      await egg.click();
+      assert.equal(await egg.getAttribute("aria-expanded"), "true");
+      await egg.click();
+    }
     assert(![...requests].some((x) => x.includes("/nightfall/")), "Intro reloaded on " + file);
     await tab.evaluate(() =>
       Promise.all(
@@ -199,6 +221,11 @@ async function check(browser, width) {
   }))
     await tab.fill("#r-" + name, value);
   await tab.selectOption("#r-year", { index: 1 });
+  await tab.locator(".hat-help").click();
+  await tab.locator(".ask-options button").nth(1).click();
+  await tab.locator(".choose-track").click();
+  assert(await tab.locator("#track-options input").nth(1).isChecked());
+  assert.equal(await tab.locator("dialog[open]").count(), 0);
   await tab.locator("#track-options label").nth(2).click();
   await next();
   await tab.fill("#r-team", "Sample team");
@@ -234,6 +261,13 @@ async function check(browser, width) {
     await tab.click("#reg-submit");
     await tab.waitForURL("**/event.html");
     await tab.waitForSelector("#receipt-demo");
+    const delivery = tab.locator(".magic-film[open]");
+    await delivery.waitFor();
+    assert.match(await delivery.getAttribute("aria-label"), /sealed and delivered to the goblet/);
+    await delivery.locator("button").click();
+    await tab.locator("#replay-delivery").click();
+    await delivery.waitFor();
+    await delivery.locator("button").click();
     assert(
       await tab.evaluate(
         () =>

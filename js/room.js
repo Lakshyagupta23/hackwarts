@@ -66,7 +66,6 @@ window.HWPages.room = function (scope) {
     positionDesk();
     $(".sheet-content").scrollTop = 0;
     close.focus({ preventScroll: true });
-    panel.dispatchEvent(new Event("reveal"));
     if (document.body.classList.contains("magic")) {
       sheet.animate(
         [

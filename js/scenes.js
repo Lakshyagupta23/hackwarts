@@ -235,9 +235,7 @@ window.HWPages.scenes = function (scope) {
   let due = 0;
   function canDraw() {
     if (document.hidden || scope.signal.aborted) return false;
-    const modal = $("dialog[open]");
-    if (!modal) return visible;
-    return modal.id === "room-desk" && !$("#window")?.hidden;
+    return visible && !$("dialog[open]");
   }
   function wake() {
     if (!pending && render && canDraw()) {
@@ -918,36 +916,6 @@ window.HWPages.scenes = function (scope) {
       fireButton.textContent = ["Embers", "Steady fire", "Roaring fire"][hearth];
       wake();
     };
-    // The window reuses the same landscape as the home page, inside the room.
-    const windowPanel = $("#window");
-    const view = windowPanel.querySelector("canvas");
-    let panorama;
-    windowPanel.addEventListener("reveal", async () => {
-      if (!panorama) {
-        const image = new Image();
-        image.src = "assets/img/" + castleFile + ".webp";
-        try {
-          await image.decode();
-          if (scope.signal.aborted) return;
-          img.castle = image;
-          panorama = createPanorama({ x: 0, y: 0 });
-        } catch {
-          windowPanel.querySelector("p").textContent = "The lake view could not load.";
-          return;
-        }
-      }
-      windowPanel.querySelector("p").hidden = true;
-      view.hidden = false;
-      wake();
-    });
-    return (t) => {
-      if (!$("#room-desk").open) room(t);
-      if (panorama && !windowPanel.hidden && $("#room-desk").open) {
-        const context = g;
-        g = view.getContext("2d");
-        panorama(t, false);
-        g = context;
-      }
-    };
+    return room;
   }
 };

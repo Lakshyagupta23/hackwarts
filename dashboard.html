@@ -6,7 +6,7 @@
   <title>The Common Room — Hackwarts</title>
   <meta name="description" content="View your Hackwarts demo pass, team, project draft and key event dates.">
   <link rel="preload" href="js/nightfall.js?v=ticket1" as="script">
-  <link rel="stylesheet" href="css/style.css?v=perf1">
+  <link rel="stylesheet" href="css/style.css?v=quiet1">
   <link rel="icon" href="assets/img/masthead-crest.webp">
   <meta name="theme-color" content="#071c17">
   <meta property="og:type" content="website">
@@ -14,9 +14,9 @@
   <meta property="og:description" content="View your Hackwarts demo pass, team, project draft and key event dates.">
   <meta property="og:image" content="https://hackwarts-cyan.vercel.app/assets/img/hackwarts-map-scene.webp">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="css/academy.css?v=scenery1">
+  <link rel="stylesheet" href="css/academy.css?v=quiet1">
   <link rel="stylesheet" href="css/nightfall.css?v=ticket1">
-  <link rel="stylesheet" href="css/scenes.css?v=scenery1">
+  <link rel="stylesheet" href="css/scenes.css?v=quiet1">
 </head>
 <body data-page="room">
   <script src="js/nightfall.js?v=ticket1"></script>
@@ -33,7 +33,6 @@
       <div class="room-illustration" data-stage>
         <canvas data-landscape width="1440" height="720" aria-hidden="true"></canvas>
         <nav class="room-controls" aria-label="Explore the Common Room">
-          <button type="button" data-panel="window" style="--x:16%;--y:28%">Window</button>
           <button type="button" data-panel="team" style="--x:35%;--y:53%">Team</button>
           <button type="button" id="hearth" style="--x:54%;--y:31%" title="Change the fire">Steady fire</button>
           <button type="button" data-panel="notices" style="--x:85%;--y:26%">Notices</button>
@@ -44,11 +43,6 @@
           <div class="room-sheet">
             <button type="button" class="sheet-close" aria-label="Close and return to the room" autofocus>×</button>
             <div class="sheet-content">
-              <section id="window" hidden>
-                <h2 class="sr-only" id="window-title">The castle across the lake</h2>
-                <p>Looking across the lake…</p>
-                <canvas width="1440" height="720" hidden aria-hidden="true"></canvas>
-              </section>
               <section class="room-card ticket-area" hidden id="pass" aria-labelledby="pass-title">
                 <div class="room-heading"><h2 id="pass-title">Participant pass</h2><span class="small-cap">Demo • No admission</span></div>
                 <div class="pass-frame">
@@ -99,11 +93,11 @@
   <script src="js/config.js?v=polish1"></script>
   <script src="js/art.js?v=wand2"></script>
   <script src="js/navigation.js?v=nightfall1"></script>
-  <script src="js/sound.js?v=replay1"></script>
+  <script src="js/sound.js?v=quiet1"></script>
   <script src="js/main.js?v=replay1"></script>
   <script src="js/qr.js?v=c98a536578"></script>
   <script src="js/pass.js?v=polish1"></script>
-  <script src="js/room.js?v=polish1"></script>
-  <script src="js/academy.js?v=scenery1"></script>
-  <script src="js/scenes.js?v=scenery1"></script>
+  <script src="js/room.js?v=quiet1"></script>
+  <script src="js/academy.js?v=quiet1"></script>
+  <script src="js/scenes.js?v=quiet1"></script>
 </body></html>

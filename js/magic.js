@@ -382,7 +382,7 @@ window.HWPages.magic = function (scope) {
     g.restore();
     text("Hackwarts", 0, -28, 51, "#451e13", "bold");
     text(
-      receipt.preview ? "SAMPLE ENTRY" : receipt.demo ? "DEMO ENTRY" : "REGISTRATION  •  ENTRY",
+      receipt.demo ? "DEMO ENTRY" : "REGISTRATION  •  ENTRY",
       0,
       9,
       13,
@@ -735,7 +735,7 @@ window.HWPages.magic = function (scope) {
         step(6.59, 7.13, t),
         720,
         604,
-        receipt.preview ? "Delivery preview" : receipt.demo ? "Demo entry saved" : "Entry received",
+        receipt.demo ? "Demo entry saved" : "Entry received",
         receipt.reference,
       );
   }
@@ -757,17 +757,11 @@ window.HWPages.magic = function (scope) {
       }
     });
   }
-  function sortingHat(t, inline = false, idle = false) {
+  function sortingHat(t, idle) {
     const lev = idle ? 0.33 + 0.24 * sin(t * 2.5) : step(0.3, 1.6, t) * (1 - step(4.08, 5.29, t)),
       spark = idle ? 0.48 : step(1.1, 2.35, t) * (1 - step(4, 5.45, t));
     const col = colors[house];
-    if (!inline) {
-      chamber(t);
-      g.fillStyle = "#03090d66";
-      g.fillRect(0, 0, W, H);
-    }
-    if (inline) glow(720, 370, 266, 225, col, 0.38 * spark);
-    else glow(720, 408, 516, 334, col, 0.22 + 0.23 * spark);
+    glow(720, 370, 266, 225, col, 0.38 * spark);
     glow(720, 587, 200, 23, "#07030a", 0.9, "source-over");
     const art = img.hat;
     const base = () => {
@@ -829,9 +823,7 @@ window.HWPages.magic = function (scope) {
         },
         reveal * (1 - step(3.8, 4.34, t)),
       );
-      if (!inline) plaque(reveal, 720, 620, houseNames[house], "YOUR HOUSE HAS BEEN CHOSEN");
     }
-    if (!inline) vignette();
   }
 
   function candle(x, y, len, r, t, key) {
@@ -1111,7 +1103,7 @@ window.HWPages.magic = function (scope) {
       g.translate(285, 625);
       g.scale(zoom, zoom);
       g.translate(-720, -591);
-      sortingHat(t, true, !revealing);
+      sortingHat(t, !revealing);
     });
     hatLayer.reset = () => {
       revealing = false;
@@ -1128,12 +1120,6 @@ window.HWPages.magic = function (scope) {
       if (e.target.matches("input[name=track]")) reveal();
     });
     $("#track-options").addEventListener("change", reveal);
-    await load({ hall: "tournament-hall" });
-    enableControl($("#watch-sort"), () => {
-      select();
-      hatLayer.reset();
-      play(sortingHat, 6, "Sorting ceremony for the house of " + houseNames[house]);
-    });
   }
   async function eventPage() {
     document.querySelectorAll(".brazier-flank").forEach((target, i) => {
@@ -1169,13 +1155,9 @@ window.HWPages.magic = function (scope) {
   }
   async function setupDelivery() {
     const panel = $("#receipt-panel");
-    const submitted = panel && !panel.hidden;
-    if (submitted) {
-      receipt = JSON.parse(sessionStorage.getItem("hw_receipt"));
-      if (!receipt?.reference) return;
-    } else {
-      receipt = { preview: true, team: "Hackwarts", reference: "PREVIEW" };
-    }
+    if (!panel || panel.hidden) return;
+    receipt = JSON.parse(sessionStorage.getItem("hw_receipt"));
+    if (!receipt?.reference) return;
     await load({
       paper: "letter-stock",
       crest: "masthead-crest",
@@ -1199,11 +1181,6 @@ window.HWPages.magic = function (scope) {
       }
     }
     const delivery = () => {
-      if (!submitted) {
-        receipt.track = $("input[name=track]:checked")?.value || "Innovate";
-        receipt.team = $("#r-team")?.value.trim() || "Hackwarts";
-        letterTexture = closedLetter = null;
-      }
       let cueIndex = 0;
       const cues = [
         [0.62, "paper"],
@@ -1235,23 +1212,13 @@ window.HWPages.magic = function (scope) {
           }
         },
         pass ? 12 : 9.2,
-        (receipt.preview ? "Sample entry " : receipt.demo ? "Demo entry " : "Entry ") +
+        (receipt.demo ? "Demo entry " : "Entry ") +
           receipt.reference +
           " is sealed and delivered to the goblet.",
       );
     };
-    if (submitted) {
-      enableControl($("#replay-delivery"), delivery);
-      if (panel.dataset.autoplay === "true") delivery();
-    } else {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "delivery-preview";
-      button.setAttribute("aria-haspopup", "dialog");
-      button.textContent = "▶ Preview delivery";
-      $(".flow-lead").append(button);
-      enableControl(button, delivery);
-    }
+    enableControl($("#replay-delivery"), delivery);
+    if (panel.dataset.autoplay === "true") delivery();
   }
   const init = { home, register: sorting, event: eventPage }[document.body.dataset.page];
   if (init && window.IntersectionObserver && surface(1, 1).getContext("2d")) {
@@ -1298,7 +1265,6 @@ window.HWPages.magic = function (scope) {
         load,
         img,
         play,
-        closeFilm,
         houseNames,
       })
       .catch((error) => !scope.signal.aborted && console.warn("Artifact animation unavailable.", error));
@@ -1306,7 +1272,7 @@ window.HWPages.magic = function (scope) {
       .then(init)
       .then(update)
       .then(() => {
-        if (!scope.signal.aborted && $(".flow-lead")) return setupDelivery();
+        if (!scope.signal.aborted && document.body.dataset.page === "event") return setupDelivery();
       })
       .catch((error) => !scope.signal.aborted && console.warn("Some magic effects are unavailable.", error));
   }

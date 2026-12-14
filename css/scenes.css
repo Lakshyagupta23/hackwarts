@@ -422,29 +422,6 @@ html:has(#room-desk[open]) {
 #room-desk ::placeholder {
   color: #785c40;
 }
-#room-desk[data-panel="window"] .room-sheet {
-  width: min(100%, 870px, calc(2 * var(--viewport-height, 50vh)));
-  background: #07140f;
-  color: #f8e7b7;
-  outline: 1px solid #e7b35d7a;
-  outline-offset: -5px;
-}
-#window {
-  text-align: center;
-}
-#window-title {
-  position: absolute;
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-}
-#window canvas {
-  display: block;
-  width: 100%;
-  max-height: 100%;
-  object-fit: cover;
-}
 @media (min-width: 641px) and (max-width: 1060px) {
   body[data-page="home"] .home-hero .eyebrow {
     max-width: 42%;
@@ -476,10 +453,6 @@ html:has(#room-desk[open]) {
     padding: 8px 10px;
     font-size: 15px;
     min-height: 40px;
-  }
-  .room-controls [data-panel="window"] {
-    left: 16%;
-    top: 17%;
   }
   .room-controls [data-panel="notices"] {
     left: 83%;
@@ -527,9 +500,6 @@ html:has(#room-desk[open]) {
   }
   #room-desk .pass-frame {
     max-width: 420px;
-  }
-  #window canvas {
-    height: min(var(--viewport-height), clamp(265px, 45svh, 390px));
   }
 }
 @media (max-height: 580px) and (orientation: landscape) {

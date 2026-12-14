@@ -158,7 +158,7 @@
       src.start();
       if (kind === "seal") bell(109, 0, 0.22, 0.18);
     } else
-      (kind === "coins" ? [1380, 2090, 1800, 2230] : [523, 784, 1046]).forEach((v, i) =>
+      [523, 784, 1046].forEach((v, i) =>
         bell(v, i * 0.104, 0.69, 0.043),
       );
   }
@@ -172,8 +172,7 @@
     if (e.target.closest("#explore-map,#open-rules-modal,.hat-help,.chronicle-turn,[data-replay]"))
       chime("paper");
     if (e.target.closest("#light-goblet")) chime("flame");
-    if (e.target.closest(".vault-chest")) chime("coins");
-    if (e.target.closest(".house-banner-slot,#watch-sort,#track-options input,#download-pass")) chime("bell");
+    if (e.target.closest("#track-options input,#download-pass")) chime("bell");
   });
   window.HWSound = { attach, chime, pauseForIntro };
 })();
