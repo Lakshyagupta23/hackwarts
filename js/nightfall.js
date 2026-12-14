@@ -3,7 +3,6 @@ window.replayNightfall = function (event) {
   "use strict";
   if (!window.HTMLDialogElement || document.getElementById("nightfall")) return;
   const trigger = event?.currentTarget;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const portrait = innerHeight > innerWidth;
   const dialog = document.createElement("dialog");
   dialog.id = "nightfall";
@@ -185,7 +184,6 @@ window.replayNightfall = function (event) {
       play(true);
     }
   }, { signal });
-  reduced.addEventListener("change", finish, { signal });
   window.addEventListener("pagehide", finish, { signal });
   window.addEventListener("popstate", finish, { signal });
   document.body.append(dialog);
@@ -206,7 +204,10 @@ window.replayNightfall = function (event) {
 (() => {
   "use strict";
   if (["privacy", "lost"].includes(document.body.dataset.page)) return;
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData) return;
+  // The OS motion preference controls the looping page decorations in main.js.
+  // The one-time film has its own pause and skip controls. Honor an explicit
+  // site opt-out below, but don't infer one from the OS default.
+  if (navigator.connection?.saveData) return;
   if (location.hash && location.hash !== "#main") return;
   try {
     if (localStorage.getItem("hw_fx") === "off") return;

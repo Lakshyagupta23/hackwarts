@@ -19,7 +19,7 @@ async function check(browser, width) {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
     if (
-      !/^\/(?:[a-z0-9]+\.html|(?:assets\/(?:img|audio|fonts|nightfall)|js|css)\/[\w.-]+)$/.test(url.pathname) ||
+      !/^\/(?:[a-z0-9]+\.html|(?:assets\/(?:img|audio|fonts|nightfall)|js|css)\/[\w.-]+)?$/.test(url.pathname) ||
       !fs.existsSync(local(url))
     ) {
       issues.push("Missing asset " + url.pathname);
@@ -227,10 +227,26 @@ async function check(browser, width) {
   assert.equal(await tab.inputValue("#r-name"), "");
   console.log(width, "registration, preview and draft checks passed");
   await tab.emulateMedia({ reducedMotion: "reduce" });
-  await tab.evaluate(() => sessionStorage.removeItem("hw_nightfall_seen"));
-  await go("index");
+  // Chrome may inherit reduced motion even in an entirely new Incognito
+  // window. The film must advance at the bare domain without a user gesture.
+  await tab.evaluate(() => {
+    sessionStorage.removeItem("hw_nightfall_seen");
+    localStorage.removeItem("hw_fx");
+  });
+  await tab.goto(origin + "/", { waitUntil: "domcontentloaded" });
+  await tab.waitForFunction(() => document.querySelector("#nightfall video")?.currentTime > 0, null, { timeout: 15000 });
+  assert(await tab.isHidden(".ride-board"));
+  assert.equal(await tab.locator("body.scene-motion").count(), 0);
+  await tab.click(".ride-skip");
+  await tab.reload();
   assert.equal(await tab.locator("#nightfall,body.scene-motion").count(), 0);
-  assert.equal(await tab.evaluate(() => sessionStorage.getItem("hw_nightfall_seen")), null);
+  assert.equal(await tab.evaluate(() => sessionStorage.getItem("hw_nightfall_seen")), "1");
+  await tab.evaluate(() => {
+    sessionStorage.removeItem("hw_nightfall_seen");
+    localStorage.setItem("hw_fx", "off");
+  });
+  await go("index");
+  assert.equal(await tab.locator("#nightfall").count(), 0, "Explicit site opt-out ignored");
   await tab.click(".sound-toggle");
   await tab.waitForFunction(() => !document.querySelector("#ost").paused);
   await tab.click("#mute-panel");
