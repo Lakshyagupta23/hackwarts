@@ -47,10 +47,20 @@ async function check(browser, width) {
     if (file === "index") {
       const movie = tab.locator("#nightfall video");
       await movie.waitFor();
+      await tab.waitForFunction(() => {
+        const film = document.querySelector("#nightfall video");
+        return film && (!film.paused || !document.querySelector(".ride-board").hidden);
+      });
+      if (await tab.isVisible(".ride-board")) {
+        assert(await movie.evaluate((v) => v.paused && v.currentTime === 0 && !v.muted));
+        await tab.click(".ride-board");
+      }
       await tab.waitForFunction(() => document.querySelector("#nightfall video")?.currentTime > 0, null, { timeout: 15000 });
-      assert.equal(await movie.evaluate((v) => v.muted), true);
+      assert(await movie.evaluate((v) => !v.muted && v.volume > 0 && document.querySelector("#ost").paused));
       assert.equal(await movie.evaluate((v) => v.src.endsWith("-portrait.mp4")), mobile);
       assert.equal([...requests].filter((x) => x.endsWith(".mp4")).length, 1);
+      await tab.click(".ride-volume");
+      assert(await movie.evaluate((v) => v.muted));
       await tab.click(".ride-volume");
       assert(await movie.evaluate((v) => !v.muted && document.querySelector("#ost").paused));
       if (mobile) await tab.click(".ride-skip");

@@ -35,6 +35,24 @@ html:has(#nightfall[open]) { overflow: hidden; }
 }
 #nightfall .ride-volume { left: max(env(safe-area-inset-left), 1rem); }
 #nightfall .ride-skip { right: max(env(safe-area-inset-right), 1rem); }
+#nightfall [hidden] { display: none !important; }
+#nightfall .ride-board {
+  position: absolute;
+  left: 50%;
+  bottom: max(env(safe-area-inset-bottom), 5%);
+  transform: translateX(-50%);
+  font: 700 clamp(19px, 1.7vw, 30px)/1 "Cormorant Garamond", Georgia, serif;
+  padding: .62em 1.4em;
+  color: #291707;
+  background: linear-gradient(115deg, #e5ab59, #ffebb8 38%, #efbd73);
+  border: 4px double #895920;
+  box-shadow: 0 4px 20px #000a;
+}
+#nightfall .ride-board:hover { filter: brightness(1.1); }
+#nightfall .ride-board span { border-left: 1px dashed #88572488; padding-left: .8em; margin-left: .8em; }
+@media (orientation: landscape) and (max-height: 480px) {
+  #nightfall .ride-board { bottom: 2%; min-height: 36px; padding-block: .28em; }
+}
 #nightfall .ride-tools {
   position: absolute;
   bottom: 0;

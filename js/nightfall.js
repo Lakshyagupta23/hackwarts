@@ -24,10 +24,11 @@
   dialog.id = "nightfall";
   dialog.setAttribute("aria-label", "Nightfall — the train to Hackwarts");
   dialog.innerHTML = `
-    <video playsinline muted preload="none" aria-describedby="ride-summary"></video>
+    <video playsinline preload="none" aria-describedby="ride-summary"></video>
     <p id="ride-summary" hidden>A steam train leaves Platform 9¾. That idea you keep coming back to? Bring it with you. Golden rails lead across the lake to Hackwarts, a 24-hour college hackathon at IPEC, Ghaziabad.</p>
     <button type="button" class="ride-skip" autofocus>Skip intro →</button>
-    <button type="button" class="ride-volume">Sound on</button>
+    <button type="button" class="ride-volume">Mute</button>
+    <button type="button" class="ride-board" hidden>Board the train <span aria-hidden="true">→</span></button>
     <div class="ride-tools">
       <button type="button" class="ride-pause">Pause</button>
       <input type="range" min="0" max="33" step="0.1" value="0" aria-label="Journey position">
@@ -37,6 +38,8 @@
   if (!film.canPlayType("video/mp4")) return;
   const skip = dialog.querySelector(".ride-skip");
   const sound = dialog.querySelector(".ride-volume");
+  const board = dialog.querySelector(".ride-board");
+  const controls = dialog.querySelector(".ride-tools");
   const pause = dialog.querySelector(".ride-pause");
   const full = dialog.querySelector(".ride-full");
   const seek = dialog.querySelector("input");
@@ -70,12 +73,23 @@
     stall = setTimeout(finish, 12000);
   }
   function play() {
+    // Keep the first frame and the score together if autoplay needs a gesture.
+    if (!board.hidden) {
+      board.hidden = true;
+      controls.hidden = false;
+      skip.focus({ preventScroll: true });
+    }
     waiting();
     film.play().catch((error) => {
       if (signal.aborted || error.name === "AbortError") return;
       if (error.name !== "NotAllowedError") return finish();
       clearTimeout(stall);
       pause.textContent = "Play";
+      if (film.currentTime === 0) {
+        controls.hidden = true;
+        board.hidden = false;
+        board.focus({ preventScroll: true });
+      }
       wake();
     });
   }
@@ -84,6 +98,7 @@
     else film.pause();
   }
   skip.onclick = finish;
+  board.onclick = play;
   dialog.oncancel = (event) => {
     event.preventDefault();
     finish();
@@ -130,7 +145,7 @@
   }
   for (const type of ["pointermove", "pointerdown", "focusin", "keydown"]) dialog.addEventListener(type, wake);
   dialog.addEventListener("keydown", (event) => {
-    if (event.target === seek) return;
+    if (!board.hidden || event.target === seek) return;
     if (["ArrowRight", "ArrowLeft"].includes(event.key)) {
       event.preventDefault();
       film.currentTime = Math.max(0, Math.min(33, film.currentTime + (event.key === "ArrowRight" ? 4 : -4)));
@@ -144,7 +159,8 @@
   window.addEventListener("popstate", finish, { signal });
   document.body.append(dialog);
   dialog.showModal();
-  film.muted = true;
+  film.muted = store.getItem("hw_music") === "off";
+  sound.textContent = film.muted ? "Sound on" : "Mute";
   film.poster = "assets/nightfall/" + (portrait ? "phone" : "wide") + "-platform.jpg";
   film.src = "assets/nightfall/Nightfall" + (portrait ? "-portrait" : "") + ".mp4";
   play();
