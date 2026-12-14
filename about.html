@@ -24,11 +24,11 @@
 
     <!-- HERO -->
     <section class="hero-section">
-      <div class="wrap" style="text-align:center;">
+      <div class="wrap hero-center-wrap">
         <p class="eyebrow">INDERPRASTHA ENGINEERING COLLEGE (IPEC), GHAZIABAD</p>
         <h1 class="illustrated-title"><img src="assets/img/order-lettering.webp" width="452" height="81" alt="Meet the Order"></h1>
         <img class="title-ribbon" src="assets/img/order-ribbon.webp" width="379" height="41" alt="About Hackwarts">
-        <p class="hero-tagline" style="max-width:600px;">A student-run technical community dedicated to practical learning, innovation, and real-world engineering beyond the classroom.</p>
+        <p class="hero-tagline hero-tagline-narrow">A student-run technical community dedicated to practical learning, innovation, and real-world engineering beyond the classroom.</p>
         <ul class="order-values">
           <li><i data-ico="code"></i><div><strong>Build &amp; Learn</strong>Solve real problems with code.</div></li>
           <li><i data-ico="wand"></i><div><strong>Foster Innovation</strong>Develop and test your own ideas.</div></li>
@@ -113,10 +113,10 @@
     </section>
 
     <!-- CONTACT FORM ON PARCHMENT + VENUE CARD -->
-    <section class="wrap" id="contact" style="margin-top:22px;" aria-labelledby="contact-h">
+    <section class="wrap contact-section" id="contact" aria-labelledby="contact-h">
       <div class="reg-layout">
         <div class="parchment-strip reg-main">
-          <h2 id="contact-h" style="margin:0 0 6px;font-family:var(--font-head);color:var(--parchment-ink);">Send Us a Message</h2>
+          <h2 id="contact-h" class="parchment-heading">Send Us a Message</h2>
           <form id="contact-form">
             <div class="form-grid">
               <div class="field"><input id="c-name" name="name" aria-label="Your name" placeholder="Your name *" required></div>
@@ -130,9 +130,9 @@
                   <option>General Inquiry</option>
                 </select>
               </div>
-              <div class="field full"><textarea id="c-msg" name="message" aria-label="Your message" placeholder="Your message *" rows="4" required></textarea></div>
+              <div class="field full"><textarea id="c-msg" name="message" aria-label="Your message" placeholder="Your message *" rows="4" maxlength="1500" required></textarea></div>
             </div>
-            <div style="margin-top:14px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+            <div class="contact-submit-row">
               <button class="btn-primary" type="submit"><i data-ico="quill"></i> Send Owl Post</button>
             </div>
             <div id="post-options" hidden>

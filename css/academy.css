@@ -1107,3 +1107,29 @@ body .chronicle-turn {
   body .header-inner .brand img { width: 25px; height: 28px; }
   #info .info-card { padding-inline: 6px; }
 }
+
+/* Extracted page layout helpers */
+.hero-center-wrap { text-align: center; }
+.hero-tagline-narrow { max-width: 600px; }
+.contact-section { margin-top: 22px; }
+.parchment-heading { margin: 0 0 6px; font-family: var(--font-head); color: var(--parchment-ink); }
+.contact-submit-row { margin-top: 14px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.receipt-copy { margin: 0 0 6px; }
+#receipt-ref { color: var(--gold-highlight); font-family: var(--font-ui); }
+#receipt-demo { margin: 0; font-family: var(--font-ui); font-size: 12.5px; color: var(--flame-cyan); }
+#replay-delivery { margin-top: 8px; }
+#rules-modal .rules-list { margin-bottom: 16px; }
+.privacy-hero { padding-bottom: 10px; }
+.privacy-wrap { margin-bottom: 32px; }
+.privacy-card { padding: 10px; max-width: 860px; margin: 0 auto; }
+.privacy-article { padding: 24px 28px; }
+.privacy-article h2 { margin: 18px 0 8px; font-family: var(--font-head); color: var(--parchment-ink); }
+.privacy-article h2:first-child { margin: 0 0 10px; }
+.privacy-article a { color: var(--burgundy); text-decoration: underline; }
+.reg-hero { padding-bottom: 8px; }
+.reg-step { border: none; padding: 0; margin: 0; }
+.reg-step-legend { font-family: var(--font-head); font-size: 20px; color: var(--parchment-ink); margin-bottom: 12px; }
+.consent-row { flex-direction: row; align-items: flex-start; gap: 8px; margin-top: 10px; }
+#r-consent { width: auto; margin-top: 4px; }
+.consent-row label { font-weight: 500; }
+.consent-row a { color: var(--burgundy); text-decoration: underline; }

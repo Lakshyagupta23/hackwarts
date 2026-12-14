@@ -23,6 +23,9 @@ window.HWPages.academy = function (scope) {
     d.setAttribute("aria-labelledby", "pop-title");
     body.append(d);
     d.addEventListener("close", () => d.remove(), { once: true });
+    d.addEventListener("click", (e) => {
+      if (e.target === d) d.close();
+    });
     d.showModal();
     return d;
   }
@@ -253,6 +256,9 @@ window.HWPages.academy = function (scope) {
     prev.onclick = () => change(0);
     next.onclick = () => change(1);
     close.onclick = () => book.close();
+    book.addEventListener("click", (e) => {
+      if (e.target === book) book.close();
+    });
     book.onkeydown = (e) => {
       if (e.key === "ArrowLeft") change(spread - 1);
       if (e.key === "ArrowRight") change(spread + 1);

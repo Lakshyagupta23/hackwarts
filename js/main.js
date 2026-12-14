@@ -100,7 +100,19 @@ window.HWPages.main = function (scope) {
     $(".replay-intro").onclick = window.replayNightfall;
   }
 
-  if (!C.API_URL) {
+  $$("[data-contact-email]").forEach(function (el) {
+    if (!C.EMAIL) return;
+    el.textContent = C.EMAIL;
+    if (el.tagName === "A") el.href = "mailto:" + C.EMAIL;
+  });
+
+  if (!C.REG_OPEN) {
+    $$("main a.btn-primary[href='register.html'], .home-map-band a[href='register.html']").forEach(function (link) {
+      link.setAttribute("aria-disabled", "true");
+      link.removeAttribute("href");
+      link.lastChild.textContent = " Registration Closed";
+    });
+  } else if (!C.API_URL) {
     var demoLink = $(".home-map-band a[href='register.html'], main a.btn-primary[href='register.html']");
     if (demoLink) demoLink.lastChild.textContent = " Preview Registration →";
   }
@@ -160,7 +172,7 @@ window.HWPages.main = function (scope) {
     layer.remove();
   }
   function followMouse(ev) {
-    if ((!fxOn && !reduced) || ev.pointerType !== "mouse" || !wand.naturalWidth ||
+    if (!fxOn || ev.pointerType !== "mouse" || !wand.naturalWidth ||
         ev.target.closest("input,textarea,select,[contenteditable],[disabled]")) {
       hideWand();
       return;
@@ -567,6 +579,9 @@ window.HWPages.main = function (scope) {
           clearError(field);
         });
         renderMembers();
+        $$(".signed-field", regForm).forEach(function (field) {
+          field.classList.remove("signed-field");
+        });
         $("#review-list").replaceChildren();
         $("input[name=track]:checked", regForm).dispatchEvent(new Event("change", { bubbles: true }));
         clientToken = window.crypto?.randomUUID?.() || String(Date.now());

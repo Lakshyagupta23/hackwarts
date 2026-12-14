@@ -38,7 +38,7 @@ for (const file of [...files("css"), ...files("js")]) {
     .replaceAll("../assets/nightfall/", "../../../assets/nightfall/");
   const dest = file === "js/config.js" ? file : "static/" + digest(text) + "/" + file;
   write(dest, text);
-  code.set(file, dest);
+  code.set(file, file === "js/config.js" ? dest + "?v=" + digest(text) : dest);
 }
 for (const file of fs.readdirSync(".").filter((name) => name.endsWith(".html"))) {
   const html = fs.readFileSync(file, "utf8")

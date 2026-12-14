@@ -43,6 +43,7 @@ window.replayNightfall = function (event) {
     <div class="ride-tools" hidden>
       <button type="button" class="ride-pause">Pause</button>
       <input type="range" min="0" max="33" step="0.1" value="0" aria-label="Journey position">
+      <span class="ride-status" role="status" aria-live="polite" hidden>Buffering…</span>
       <button type="button" class="ride-full" hidden aria-label="Enter fullscreen">⛶</button>
     </div>`;
   const film = dialog.querySelector("video");
@@ -55,8 +56,10 @@ window.replayNightfall = function (event) {
   const board = dialog.querySelector(".ride-board");
   const controls = dialog.querySelector(".ride-tools");
   const pause = dialog.querySelector(".ride-pause");
+  const rideStatus = dialog.querySelector(".ride-status");
   const full = dialog.querySelector(".ride-full");
   const seek = dialog.querySelector("input");
+  const durationSec = () => (Number.isFinite(film.duration) && film.duration > 0 ? film.duration : 33);
   const controller = new AbortController();
   const { signal } = controller;
   let idle, stall, started = false;
@@ -128,7 +131,10 @@ window.replayNightfall = function (event) {
     stall = setTimeout(() => {
       if (film.paused) return;
       if (!station.hidden) board.querySelector("span").textContent = "Buffering...";
-      else wake();
+      else {
+        rideStatus.hidden = false;
+        wake();
+      }
     }, 8000);
   }
   function play() {
@@ -176,6 +182,7 @@ window.replayNightfall = function (event) {
       skip.focus({ preventScroll: true });
     }
     sound.hidden = controls.hidden = false;
+    rideStatus.hidden = true;
     rememberVisit();
     clearTimeout(stall);
     pause.textContent = "Pause";
@@ -183,12 +190,18 @@ window.replayNightfall = function (event) {
   };
   film.onpause = () => {
     clearTimeout(stall);
+    rideStatus.hidden = true;
     pause.textContent = "Play";
     wake();
   };
+  film.onloadedmetadata = () => {
+    seek.max = String(durationSec());
+  };
   film.ontimeupdate = () => {
+    const total = durationSec();
+    seek.max = String(total);
     seek.value = film.currentTime;
-    seek.setAttribute("aria-valuetext", Math.floor(film.currentTime) + " of 33 seconds");
+    seek.setAttribute("aria-valuetext", Math.floor(film.currentTime) + " of " + Math.round(total) + " seconds");
   };
   seek.oninput = () => { film.currentTime = Number(seek.value); };
   pause.onclick = toggle;
@@ -217,7 +230,7 @@ window.replayNightfall = function (event) {
     if (!station.hidden || event.target === seek) return;
     if (["ArrowRight", "ArrowLeft"].includes(event.key)) {
       event.preventDefault();
-      film.currentTime = Math.max(0, Math.min(33, film.currentTime + (event.key === "ArrowRight" ? 4 : -4)));
+      film.currentTime = Math.max(0, Math.min(durationSec(), film.currentTime + (event.key === "ArrowRight" ? 4 : -4)));
     }
   });
   document.addEventListener("visibilitychange", () => {

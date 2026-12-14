@@ -4,6 +4,7 @@
   "use strict";
   const pages = (window.HWPages = {});
   const routes = new Set([
+    "",
     "index.html",
     "about.html",
     "event.html",
@@ -33,12 +34,14 @@
       { passive: true, signal });
     function lightFrame(now) {
       const gap = now - lastFrame;
-      lastFrame = now;
-      if (gap > 0 && gap < 250) {
+      if (gap >= 2 && gap < 250) {
+        lastFrame = now;
         slow = Math.max(0, Math.min(24, slow + (gap > 25 ? 3 : -1)));
         smooth = gap <= 21 ? smooth + gap : 0;
         if (slow >= 18) limited = true;
         if (smooth > 4500) limited = false;
+      } else if (gap >= 250 || lastFrame === 0) {
+        lastFrame = now;
       }
       return lowPower || limited || now < scrollingUntil;
     }

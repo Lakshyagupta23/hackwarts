@@ -211,6 +211,11 @@ body:has(> #nightfall[open]) > :is(header,main,footer,#site-header,#site-footer)
   accent-color: #f5ca81;
   cursor: pointer;
 }
+#nightfall .ride-status {
+  font-size: 0.9em;
+  color: #f5ca81;
+  white-space: nowrap;
+}
 #nightfall .ride-full { font-size: 22px; padding: 0; width: 44px; }
 #nightfall.quiet .ride-tools { opacity: 0; pointer-events: none; }
 @media (max-width: 380px) {

@@ -35,7 +35,9 @@ window.HWPages.room = function (scope) {
     people,
     draftKey,
     photo,
-    photoVersion = 0;
+    photoVersion = 0,
+    journalDirty = false,
+    selectedTeamIndex = 0;
   // Keep the native modal within the painted room, even when the viewport changes.
   const room = $(".room-illustration");
   const desk = $("#room-desk");
@@ -58,6 +60,11 @@ window.HWPages.room = function (scope) {
   function openPanel(id) {
     const panel = panels.find((el) => el.id === id);
     if (!panel) return;
+    const box = room.getBoundingClientRect();
+    const headerBottom = $(".site-header").getBoundingClientRect().bottom;
+    if (Math.min(innerHeight, box.bottom) - Math.max(box.top, headerBottom, 0) < 280) {
+      room.scrollIntoView({ block: "center", behavior: "instant" });
+    }
     for (const item of panels) item.hidden = item !== panel;
     desk.dataset.panel = id;
     if (id === "pass") paint();
@@ -107,7 +114,9 @@ window.HWPages.room = function (scope) {
     paint();
   }
   function showTeam() {
-    entry = list[picker.selectedIndex];
+    selectedTeamIndex = picker.selectedIndex;
+    journalDirty = false;
+    entry = list[selectedTeamIndex];
     const d = entry.data;
     $("#team-title").textContent = d.team;
     $("#team-meta").textContent = d.track + " • " + d.college;
@@ -141,7 +150,13 @@ window.HWPages.room = function (scope) {
   $("#room-register").hidden = !preview;
   list.forEach((item, i) => picker.add(new Option(item.data.team + " · " + item.reference, i)));
   $("#entry-picker").hidden = list.length < 2;
-  picker.onchange = showTeam;
+  picker.onchange = () => {
+    if (journalDirty && !confirm("Discard unsaved project journal changes for this team?")) {
+      picker.selectedIndex = selectedTeamIndex;
+      return;
+    }
+    showTeam();
+  };
   const msg = (s) => ($("#pass-message").textContent = s);
   $("#choose-photo").onclick = () => {
     if (photo) choose(member);
@@ -197,7 +212,10 @@ window.HWPages.room = function (scope) {
   }
   $("#download-pass").onclick = () => savePass(false);
   $("#share-pass").onclick = () => savePass(true);
-  form.oninput = () => ($("#draft-status").textContent = "Unsaved changes");
+  form.oninput = () => {
+    journalDirty = true;
+    $("#draft-status").textContent = "Unsaved changes";
+  };
   form.onsubmit = (e) => {
     e.preventDefault();
     try {
@@ -205,6 +223,7 @@ window.HWPages.room = function (scope) {
         draftKey,
         JSON.stringify({ ...Object.fromEntries(new FormData(form)), saved: Date.now() }),
       );
+      journalDirty = false;
       $("#draft-status").textContent = "Draft saved in this browser. No project has been submitted.";
     } catch {
       $("#draft-status").textContent = "Storage unavailable. Export the draft to keep it.";

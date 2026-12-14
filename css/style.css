@@ -96,7 +96,7 @@
 
 /* ---------- Reset & Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; background: var(--midnight-deep); overflow-x: hidden; }
+html { scroll-behavior: smooth; background: var(--midnight-deep); overflow-x: clip; }
 body {
   margin: 0;
   color: var(--ivory);
@@ -104,7 +104,7 @@ body {
   font-family: var(--font-body);
   font-size: 18px;
   line-height: 1.55;
-  overflow-x: hidden;
+  overflow-x: clip;
   position: relative;
   min-height: 100vh;
 }
@@ -1147,11 +1147,11 @@ body[data-page="privacy"] .bg-mid-layer { display: none; }
 
 
 /* Modal for Full Rules */
-.modal-backdrop {
-  position: fixed; inset: 0; z-index: 500; background: rgba(5, 10, 14, .82);
-  display: flex; align-items: center; justify-content: center; padding: 18px;
+
+
+
 }
-.modal-backdrop[hidden] { display: none; }
+
 .modal-box { max-width: 640px; width: 100%; max-height: 85vh; overflow-y: auto; }
 
 /* Only replace the pointer while the loaded wand is following an actual mouse. */

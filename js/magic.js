@@ -1128,11 +1128,14 @@ window.HWPages.magic = function (scope) {
     });
   }
   async function sorting() {
+    const target = $(".sorting-art canvas");
+    const options = $("#track-options");
+    if (!target || !options) return;
     await load({
       hat: "academy-hat",
       ...Object.fromEntries(houseNames.map((n) => [n.toLowerCase(), "banner-" + n.toLowerCase()])),
     });
-    const target = $(".sorting-art canvas");
+    if (scope.signal.aborted || !target.isConnected) return;
     const select = () => {
       house = Math.max(0, houseNames.indexOf($("input[name=track]:checked")?.value));
     };
@@ -1197,7 +1200,11 @@ window.HWPages.magic = function (scope) {
   async function setupDelivery() {
     const panel = $("#receipt-panel");
     if (!panel || panel.hidden) return;
-    receipt = JSON.parse(sessionStorage.getItem("hw_receipt"));
+    try {
+      receipt = JSON.parse(sessionStorage.getItem("hw_receipt"));
+    } catch {
+      return;
+    }
     if (!receipt?.reference) return;
     await load({
       paper: "letter-stock",

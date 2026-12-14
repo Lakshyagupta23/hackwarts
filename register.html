@@ -23,8 +23,8 @@
   <div id="site-header"></div>
   <main id="main">
 
-    <section class="hero-section" style="padding-bottom:8px;">
-      <div class="wrap" style="text-align:center;">
+    <section class="hero-section reg-hero">
+      <div class="wrap hero-center-wrap">
         <p class="eyebrow">THE HACKWARTS INVITATION</p>
         <h1 class="illustrated-title"><img src="assets/img/invitation-lettering.webp" width="623" height="87" alt="Accept Your Invitation"></h1>
         <img class="title-ribbon" src="assets/img/registration-ribbon.webp" width="460" height="40" alt="The Hackwarts Registration">
@@ -58,7 +58,7 @@
 
               <form id="reg-form" novalidate>
                 <!-- Step 1: Identity -->
-                <fieldset class="reg-step" style="border:none;padding:0;margin:0;">
+                <fieldset class="reg-step">
                   <legend class="leader-details">Enter the team leader’s details. Fields marked * are required.</legend>
                   <div class="form-grid">
                     <div class="field"><label for="r-name"><i data-ico="people"></i> Full Name *</label><input id="r-name" name="name" placeholder="Your full name" required autocomplete="name"></div>
@@ -96,8 +96,8 @@
                 </fieldset>
 
                 <!-- Step 2: Team -->
-                <fieldset class="reg-step" style="border:none;padding:0;margin:0;" hidden>
-                  <legend style="font-family:var(--font-head);font-size:20px;color:var(--parchment-ink);margin-bottom:12px;">Team details</legend>
+                <fieldset class="reg-step" hidden>
+                  <legend class="reg-step-legend">Team details</legend>
                   <div class="form-grid">
                     <div class="field"><label for="r-team">Team Name *</label><input id="r-team" name="team" required></div>
                     <div class="field"><label for="team-size">Team Size (<span data-event-label="team">3–5</span> Members) *</label><select id="team-size" name="size" required></select></div>
@@ -111,12 +111,12 @@
                 </fieldset>
 
                 <!-- Step 3: Review & Consent -->
-                <fieldset class="reg-step" style="border:none;padding:0;margin:0;" hidden>
-                  <legend style="font-family:var(--font-head);font-size:20px;color:var(--parchment-ink);margin-bottom:12px;">Review your entry</legend>
+                <fieldset class="reg-step" hidden>
+                  <legend class="reg-step-legend">Review your entry</legend>
                   <dl id="review-list" class="review-dl"></dl>
-                  <div class="field full" style="flex-direction:row;align-items:flex-start;gap:8px;margin-top:10px;">
-                    <input id="r-consent" name="consent" type="checkbox" required style="width:auto;margin-top:4px;">
-                    <label for="r-consent" style="font-weight:500;">I confirm all details are accurate, agree to the Hackwarts Rules &amp; Code of Conduct, and have read the <a href="privacy.html" style="color:var(--burgundy);text-decoration:underline;">Privacy Notice</a>. *</label>
+                  <div class="field full consent-row">
+                    <input id="r-consent" name="consent" type="checkbox" required>
+                    <label for="r-consent">I confirm all details are accurate, agree to the Hackwarts Rules &amp; Code of Conduct, and have read the <a href="privacy.html">Privacy Notice</a>. *</label>
                   </div>
                   <p id="demo-review" class="reg-preview-note">This saves a demo entry on this device. The organizers will not receive it.</p>
                   <div class="step-actions">

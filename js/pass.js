@@ -54,7 +54,8 @@ window.HWPass = function (canvas) {
       black = "#351910";
     if (art["masthead-crest"]) g.drawImage(art["masthead-crest"], 52, 34, 111, 88);
     ink("Hackwarts", 179, 104, 72, gold, 385, "bold");
-    ink("IPEC   ✦   " + HW_CONFIG.labels.final.slice(-4), 708, 94, 34, gold, 243);
+    const yearMatch = HW_CONFIG.labels.final.match(/\b\d{4}\b/);
+    ink("IPEC" + (yearMatch ? "   ✦   " + yearMatch[0] : ""), 708, 94, 34, gold, 243);
     g.save();
     g.beginPath();
     g.roundRect(59, 208, 230, 298, [106, 106, 10, 10]);
@@ -74,8 +75,10 @@ window.HWPass = function (canvas) {
       g.textAlign = "center";
       ink("✦", 174, 297, 49, gold, 90);
       ink(
-        name
+        (name || "")
+          .trim()
           .split(/\s+/)
+          .filter(Boolean)
           .slice(0, 2)
           .map((w) => w[0])
           .join("")

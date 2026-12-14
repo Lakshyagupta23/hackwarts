@@ -52,7 +52,7 @@
     });
   }
   function interact(event) {
-    if (event.target.closest(".replay-intro") || document.querySelector("#nightfall[open]")) return;
+    if (event.target?.closest?.(".replay-intro") || document.querySelector("#nightfall[open]")) return;
     if (event.isTrusted && event.target !== play) begin();
     unlock();
   }
@@ -127,7 +127,16 @@
   }
 
   function chime(kind) {
-    if (!cues.checked || !ctx || ctx.state !== "running") return;
+    if (!cues.checked || !ctx) return;
+    if (ctx.state === "suspended") {
+      ctx.resume().then(() => {
+        if (cues.checked && ctx.state === "running") playChime(kind);
+      }).catch(() => {});
+      return;
+    }
+    if (ctx.state === "running") playChime(kind);
+  }
+  function playChime(kind) {
     const t = ctx.currentTime;
     const bell = (freq, delay, length, volume) => {
       const osc = ctx.createOscillator(),

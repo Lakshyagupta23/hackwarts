@@ -425,22 +425,6 @@ html:has(#room-desk[open]) {
 #room-desk ::placeholder {
   color: #785c40;
 }
-@media (min-width: 641px) and (max-width: 1060px) {
-  body[data-page="home"] .home-hero .eyebrow {
-    max-width: 42%;
-    margin-inline: auto;
-    text-align: center;
-    line-height: 1.4;
-    text-wrap: balance;
-    text-shadow: 0 1px 4px #030d09;
-  }
-  body[data-page="home"] .home-map-meta {
-    padding: 5px 10px;
-    background: #f4d9abde;
-  }
-  .home-hero .title-ribbon { width: 46vw; }
-  .home-hero .home-hero-tagline { width: 52vw; }
-}
 @media (max-width: 800px) {
   .room .room-wrap {
     max-width: none;
