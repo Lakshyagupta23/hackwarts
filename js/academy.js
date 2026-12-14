@@ -416,27 +416,5 @@ window.HWPages.academy = function (scope) {
       if (spell === "lumos") setLight(true);
       else if (spell.endsWith("nox")) setLight(false);
     });
-    function invite() {
-      const d = make(
-        "dialog",
-        "invite",
-        `<div class="mail"><div class="invite-paper"><img src="assets/img/masthead-crest.webp" alt=""><span>You’re invited to</span><strong>Hackwarts</strong><span>24 hours of magic &amp; code</span></div><div class="mail-front"></div><div class="mail-flap"></div><div class="mail-wax">H</div></div><button class="trim">Skip invitation</button>`,
-      );
-      d.setAttribute("aria-label", "Your invitation to Hackwarts");
-      body.append(d);
-      d.showModal();
-      const finish = () => d.close();
-      const timer = setTimeout(finish, 3850);
-      scope.disposeWith(() => clearTimeout(timer));
-      d.querySelector("button").onclick = finish;
-      d.onclose = () => {
-        clearTimeout(timer);
-        d.remove();
-      };
-      chime("paper");
-    }
-    const again = make("button", "ink-link repeat-invite", "Open invitation");
-    again.onclick = invite;
-    $(".footer-meta-links").prepend(again);
   }
 };

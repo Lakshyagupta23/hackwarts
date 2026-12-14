@@ -78,7 +78,9 @@ async function check(browser, width) {
         [...requests].reduce((n, s) => n + fs.statSync(path.join(site, s)).size, 0),
       );
     }
-    assert.equal(await tab.locator("#nightfall,.invite[open]").count(), 0, "Intro repeated on " + file);
+    assert.equal(await tab.locator("#nightfall").count(), 0, "Intro repeated on " + file);
+    assert.equal(await tab.locator("footer .replay-intro").count(), 1, "Missing replay on " + file);
+    assert.equal(await tab.getByRole("button", { name: "Open invitation" }).count(), 0);
     assert(![...requests].some((x) => x.includes("/nightfall/")), "Intro reloaded on " + file);
     await tab.evaluate(() =>
       Promise.all(
@@ -188,13 +190,28 @@ async function check(browser, width) {
   await tab.emulateMedia({ reducedMotion: "reduce" });
   await tab.evaluate(() => localStorage.removeItem("hw_nightfall_seen"));
   await go("index");
-  assert.equal(await tab.locator("#nightfall,.invite[open],body.scene-motion").count(), 0);
+  assert.equal(await tab.locator("#nightfall,body.scene-motion").count(), 0);
   await tab.click(".sound-toggle");
   await tab.waitForFunction(() => !document.querySelector("#ost").paused);
+  await tab.click("#mute-panel");
+  const replay = async (muted) => {
+    await tab.click("footer .replay-intro");
+    await tab.waitForFunction(() => document.querySelector("#nightfall video")?.currentTime > 0, null, { timeout: 15000 });
+    assert.equal(await tab.locator("#nightfall video").evaluate((film) => film.muted), muted);
+    assert(await tab.evaluate(() => document.querySelector("#ost").paused));
+    await tab.click(".ride-skip");
+    await tab.waitForSelector("#nightfall", { state: "detached" });
+    assert(await tab.evaluate(() => document.activeElement.matches(".replay-intro") &&
+      localStorage.getItem("hw_nightfall_seen") === "1"));
+  };
+  await replay(false);
+  await tab.waitForFunction(() => !document.querySelector("#ost").paused);
+  await tab.click(".sound-toggle");
   await tab.click("#music-play");
   await tab.reload();
   await tab.click('.main-nav a[href="about.html"]');
   await tab.waitForURL("**/about.html");
+  await replay(true);
   await tab.keyboard.press("Tab");
   assert(
     await tab.evaluate(

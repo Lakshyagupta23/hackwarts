@@ -768,9 +768,19 @@ body .chronicle-turn {
 .home-hero.lumos {
   box-shadow: inset 0 0 130px 25px #ffc35c52;
 }
-body:not(.scene-motion) .repeat-invite {
-  display: none;
+.replay-intro {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  font: inherit;
+  color: var(--gold-highlight);
+  border: 0;
+  padding: 0;
+  background: none;
 }
+.replay-intro:hover { color: var(--ivory); }
+.replay-intro svg { width: 15px; height: 15px; }
 @media (max-width: 640px) {
   .book {
     padding: 12px;
@@ -813,125 +823,6 @@ body:not(.scene-motion) .repeat-invite {
     height: 9%;
   }
 }
-/* A folded envelope, hinged along its top edge. */
-.invite {
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  width: min(92vw, 520px);
-  padding: 0;
-  text-align: center;
-  overflow: visible;
-  border: none;
-  background: none;
-}
-.invite::backdrop {
-  background: radial-gradient(ellipse, #17302ccf, #010807ed);
-  backdrop-filter: blur(6px);
-}
-.mail {
-  position: relative;
-  width: 91%;
-  aspect-ratio: 1.78;
-  margin: 26% auto 24px;
-  perspective: 1000px;
-  filter: drop-shadow(0 20px 24px #000b);
-  background: #ae743f;
-}
-.mail-front,
-.mail-flap,
-.invite-paper {
-  position: absolute;
-  inset: 0;
-  background: #f9dbad url("../assets/img/letter-stock.webp") center/cover;
-}
-.mail-front {
-  clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%);
-  background-image:
-    linear-gradient(32deg, transparent 49.4%, #96602b 49.8%, transparent 50.5%),
-    linear-gradient(-32deg, transparent 49.4%, #96602b 49.8%, transparent 50.5%),
-    url("../assets/img/letter-stock.webp");
-}
-.mail-flap {
-  clip-path: polygon(0 0, 100% 0, 50% 61%);
-  transform-origin: top;
-  animation: unseal 0.86s 0.55s both;
-  z-index: 3;
-  backface-visibility: hidden;
-}
-.mail-wax {
-  position: absolute;
-  top: 39%;
-  left: 42.5%;
-  width: 15%;
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: radial-gradient(#681321, #81141c 56%, #b64643 57%, #3a0409);
-  color: #e9bd72;
-  font: italic bold clamp(19px, 5vw, 39px) Georgia;
-  border: 4px double #a74732;
-  box-shadow: 0 6px 10px #0007;
-  animation: breakSeal 0.45s 0.36s both;
-  z-index: 4;
-}
-.invite-paper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  inset: 3%;
-  color: #522719;
-  outline: 1px solid #895127;
-  outline-offset: -9px;
-  animation: slideLetter 1.25s 0.94s both;
-  box-shadow: 0 8px 28px #30181044;
-}
-.invite-paper img {
-  height: 22%;
-  margin-bottom: 3%;
-  filter: drop-shadow(0 1px 3px #49200c);
-}
-.invite-paper strong {
-  font: 600 clamp(32px, 7vw, 56px) Georgia;
-}
-.invite-paper span {
-  font: italic clamp(15px, 3.6vw, 23px) Georgia;
-}
-@keyframes unseal {
-  to {
-    transform: rotateX(175deg);
-  }
-}
-@keyframes breakSeal {
-  to {
-    transform: scale(1.12) translateY(40%) rotate(15deg);
-    opacity: 0;
-  }
-}
-@keyframes slideLetter {
-  0% {
-    transform: translateY(0);
-  }
-  100% {
-    transform: translateY(-74%);
-  }
-}
-@media (max-height: 540px) {
-  .invite {
-    width: min(73vh, 88vw);
-  }
-  .invite-paper strong {
-    font-size: 26px;
-  }
-  .invite-paper span {
-    font-size: 14px;
-  }
-  .mail {
-    margin-bottom: 8px;
-  }
-}
 /* Reserve navigation space while the shared header initializes. */
 #site-header { height: 55px; }
 @media (max-width: 940px) {
@@ -957,17 +848,6 @@ body:not(.scene-motion) .repeat-invite {
 .map-pins a:focus-visible {
   background: radial-gradient(closest-side, #ffc6426e, transparent);
   outline: 2px dashed #8d431c;
-}
-@media (max-width: 480px) {
-  .mail {
-    margin-top: 35%;
-  }
-  .invite-paper strong {
-    font-size: 29px;
-  }
-  .invite-paper span {
-    font-size: 14px;
-  }
 }
 
 .map-pins a.map-caption {

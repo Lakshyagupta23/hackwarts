@@ -86,6 +86,9 @@ window.HWPages.main = function (scope) {
           '<div class="footer-meta">' +
             '<span>© 2026–2027 ' + (C.ORGANIZER || "HackSphere") + ' • ' + (C.COLLEGE || "IPEC Ghaziabad") + '</span>' +
             '<div class="footer-meta-links">' +
+              '<button type="button" class="replay-intro" aria-haspopup="dialog">' +
+                '<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
+                  '<path d="M3 8a7.3 7.3 0 1 1 .9 6M3 3v5h5"/></svg>Replay intro</button>' +
               '<a href="event.html#rules">Rules</a>' +
               '<a href="event.html#faq">FAQ</a>' +
               '<a href="about.html#contact">Contact</a><a href="privacy.html">Privacy</a>' +
@@ -94,6 +97,7 @@ window.HWPages.main = function (scope) {
           '</div>' +
         '</div>' +
       '</footer>';
+    $(".replay-intro").onclick = window.replayNightfall;
   }
 
   if (!C.API_URL) {

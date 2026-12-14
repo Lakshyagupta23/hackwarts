@@ -1,24 +1,9 @@
-// Run once on a full document load. The site's page router never replays this.
-(() => {
+// Create a fresh player for each ride, without navigating or changing the visit flag.
+window.replayNightfall = function (event) {
   "use strict";
-  const key = "hw_nightfall_seen";
+  if (!window.HTMLDialogElement || document.getElementById("nightfall")) return;
+  const trigger = event?.currentTarget;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let store;
-  for (const name of ["localStorage", "sessionStorage"]) {
-    try {
-      const storage = window[name];
-      if (storage.getItem(key)) return;
-      // Claim the visit before loading any media, even on Skip or an early refresh.
-      storage.setItem(key, "1");
-      store = storage;
-      break;
-    } catch {
-      // With no usable storage, leave the website accessible without the film.
-    }
-  }
-  if (!store || reduced.matches || location.hash || navigator.connection?.saveData ||
-      store.getItem("hw_fx") === "off" || !window.HTMLDialogElement) return;
-
   const portrait = innerHeight > innerWidth;
   const dialog = document.createElement("dialog");
   dialog.id = "nightfall";
@@ -36,6 +21,7 @@
     </div>`;
   const film = dialog.querySelector("video");
   if (!film.canPlayType("video/mp4")) return;
+  const resumeMusic = window.HWSound?.pauseForIntro();
   const skip = dialog.querySelector(".ride-skip");
   const sound = dialog.querySelector(".ride-volume");
   const board = dialog.querySelector(".ride-board");
@@ -47,7 +33,7 @@
   const { signal } = controller;
   let idle, stall;
 
-  function finish() {
+  function finish(reason) {
     if (signal.aborted) return;
     controller.abort();
     clearTimeout(idle);
@@ -59,6 +45,10 @@
     dialog.remove();
     document.body.classList.remove("wand-active");
     document.querySelector("#wand-layer")?.remove();
+    if (reason?.type !== "pagehide") {
+      if (trigger?.isConnected) trigger.focus({ preventScroll: true });
+      resumeMusic?.();
+    }
   }
   function wake() {
     dialog.classList.remove("quiet");
@@ -159,9 +149,33 @@
   window.addEventListener("popstate", finish, { signal });
   document.body.append(dialog);
   dialog.showModal();
-  film.muted = store.getItem("hw_music") === "off";
+  try {
+    film.muted = localStorage.getItem("hw_music") === "off";
+  } catch {
+    // A manual replay still works with browser storage disabled.
+  }
   sound.textContent = film.muted ? "Sound on" : "Mute";
   film.poster = "assets/nightfall/" + (portrait ? "phone" : "wide") + "-platform.jpg";
   film.src = "assets/nightfall/Nightfall" + (portrait ? "-portrait" : "") + ".mp4";
   play();
+};
+
+// Only automatic playback claims a visit. Privacy and error pages are replay-only.
+(() => {
+  "use strict";
+  if (["privacy", "lost"].includes(document.body.dataset.page)) return;
+  const key = "hw_nightfall_seen";
+  for (const name of ["localStorage", "sessionStorage"]) {
+    try {
+      const storage = window[name];
+      if (storage.getItem(key)) return;
+      storage.setItem(key, "1");
+      if (storage.getItem("hw_fx") === "off") return;
+    } catch {
+      continue;
+    }
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !location.hash && !navigator.connection?.saveData)
+      window.replayNightfall();
+    return;
+  }
 })();

@@ -52,9 +52,15 @@
     });
   }
   function interact(event) {
-    if (document.querySelector("#nightfall[open]")) return;
+    if (event.target.closest(".replay-intro") || document.querySelector("#nightfall[open]")) return;
     if (event.isTrusted && event.target !== play) begin();
     unlock();
+  }
+  // A replay borrows the audio channel without changing the saved Play/Pause choice.
+  function pauseForIntro() {
+    if (audio.paused) return;
+    audio.pause();
+    return begin;
   }
   function soundPanel(open) {
     panel.hidden = !open;
@@ -169,5 +175,5 @@
     if (e.target.closest(".vault-chest")) chime("coins");
     if (e.target.closest(".house-banner-slot,#watch-sort,#track-options input,#download-pass")) chime("bell");
   });
-  window.HWSound = { attach, chime };
+  window.HWSound = { attach, chime, pauseForIntro };
 })();
