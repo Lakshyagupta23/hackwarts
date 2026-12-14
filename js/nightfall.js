@@ -1,4 +1,4 @@
-// Create a fresh player for each ride, without navigating or changing the visit flag.
+// Create a fresh player for each ride without navigating away from the current page.
 window.replayNightfall = function (event) {
   "use strict";
   if (!window.HTMLDialogElement || document.getElementById("nightfall")) return;
@@ -31,7 +31,27 @@ window.replayNightfall = function (event) {
   const seek = dialog.querySelector("input");
   const controller = new AbortController();
   const { signal } = controller;
-  let idle, stall;
+  let idle, stall, started = false;
+
+  // An autoplay denial or failed download isn't a viewing. Remember an actual
+  // start (including a manual replay) or a deliberate skip, even before load.
+  function rememberVisit() {
+    if (started) return;
+    started = true;
+    for (const name of ["localStorage", "sessionStorage"]) {
+      try {
+        window[name].setItem("hw_nightfall_seen", "1");
+        return;
+      } catch {
+        // A browser may allow reads but refuse persistent writes.
+      }
+    }
+  }
+  function setMuted(muted) {
+    film.muted = muted;
+    sound.textContent = muted ? "Enable sound" : "Mute";
+    sound.classList.toggle("is-muted", muted);
+  }
 
   function finish(reason) {
     if (signal.aborted) return;
@@ -62,8 +82,7 @@ window.replayNightfall = function (event) {
     clearTimeout(stall);
     stall = setTimeout(finish, 12000);
   }
-  function play() {
-    // Keep the first frame and the score together if autoplay needs a gesture.
+  function play(tryMuted = false) {
     if (!board.hidden) {
       board.hidden = true;
       controls.hidden = false;
@@ -73,9 +92,17 @@ window.replayNightfall = function (event) {
     film.play().catch((error) => {
       if (signal.aborted || error.name === "AbortError") return;
       if (error.name !== "NotAllowedError") return finish();
+      // Start the film without a click when only audible autoplay is blocked.
+      if (tryMuted && !film.muted) {
+        setMuted(true);
+        return play(false);
+      }
       clearTimeout(stall);
       pause.textContent = "Play";
       if (film.currentTime === 0) {
+        // Some browsers block even muted playback. Restore the user's sound
+        // choice for the explicit boarding gesture.
+        setMuted(preferMuted);
         controls.hidden = true;
         board.hidden = false;
         board.focus({ preventScroll: true });
@@ -87,16 +114,21 @@ window.replayNightfall = function (event) {
     if (film.paused) play();
     else film.pause();
   }
-  skip.onclick = finish;
-  board.onclick = play;
+  skip.onclick = () => {
+    rememberVisit();
+    finish();
+  };
+  board.onclick = () => play();
   dialog.oncancel = (event) => {
     event.preventDefault();
-    finish();
+    skip.onclick();
   };
   dialog.onclose = finish;
   film.onended = film.onerror = finish;
   film.onwaiting = () => { if (!film.paused) waiting(); };
   film.onplaying = () => {
+    if (signal.aborted) return;
+    rememberVisit();
     clearTimeout(stall);
     pause.textContent = "Pause";
     wake();
@@ -113,8 +145,7 @@ window.replayNightfall = function (event) {
   seek.oninput = () => { film.currentTime = Number(seek.value); };
   pause.onclick = toggle;
   sound.onclick = () => {
-    film.muted = !film.muted;
-    sound.textContent = film.muted ? "Sound on" : "Mute";
+    setMuted(!film.muted);
     if (film.paused) play();
   };
   // A dialog cannot itself request fullscreen. Expand the whole page instead.
@@ -141,41 +172,49 @@ window.replayNightfall = function (event) {
       film.currentTime = Math.max(0, Math.min(33, film.currentTime + (event.key === "ArrowRight" ? 4 : -4)));
     }
   });
+  let startOnReturn = document.hidden;
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) film.pause();
+    if (document.hidden) {
+      startOnReturn = !started && board.hidden && !film.paused;
+      clearTimeout(stall);
+      film.pause();
+    } else if (startOnReturn) {
+      startOnReturn = false;
+      play(true);
+    }
   }, { signal });
   reduced.addEventListener("change", finish, { signal });
   window.addEventListener("pagehide", finish, { signal });
   window.addEventListener("popstate", finish, { signal });
   document.body.append(dialog);
   dialog.showModal();
+  let preferMuted = false;
   try {
-    film.muted = localStorage.getItem("hw_music") === "off";
+    preferMuted = localStorage.getItem("hw_music") === "off";
   } catch {
     // A manual replay still works with browser storage disabled.
   }
-  sound.textContent = film.muted ? "Sound on" : "Mute";
-  film.poster = "assets/nightfall/" + (portrait ? "phone" : "wide") + "-platform.jpg";
-  film.src = "assets/nightfall/Nightfall" + (portrait ? "-portrait" : "") + ".mp4";
-  play();
+  setMuted(preferMuted);
+  film.poster = "assets/nightfall/" + (portrait ? "phone" : "wide") + "-platform.jpg?v=hd";
+  film.src = "assets/nightfall/Nightfall" + (portrait ? "-portrait" : "") + ".mp4?v=hd";
+  if (!startOnReturn) play(true);
 };
 
-// Only automatic playback claims a visit. Privacy and error pages are replay-only.
+// Privacy and error pages are replay-only. Never mark a skipped eligibility check as seen.
 (() => {
   "use strict";
   if (["privacy", "lost"].includes(document.body.dataset.page)) return;
   const key = "hw_nightfall_seen";
+  let canRemember = false;
   for (const name of ["localStorage", "sessionStorage"]) {
     try {
       const storage = window[name];
-      if (storage.getItem(key)) return;
-      storage.setItem(key, "1");
-      if (storage.getItem("hw_fx") === "off") return;
+      if (storage.getItem(key) || storage.getItem("hw_fx") === "off") return;
+      canRemember = true;
     } catch {
       continue;
     }
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !location.hash && !navigator.connection?.saveData)
-      window.replayNightfall();
-    return;
   }
+  if (canRemember && !matchMedia("(prefers-reduced-motion: reduce)").matches && !location.hash && !navigator.connection?.saveData)
+    window.replayNightfall();
 })();

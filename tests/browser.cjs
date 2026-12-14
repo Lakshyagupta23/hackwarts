@@ -26,6 +26,25 @@ async function check(browser, width) {
       return route.fulfill({ status: 404 });
     }
     requests.add(url.pathname);
+    // Stream movie ranges like production, without buffering the entire film in Playwright.
+    const range = route.request().headers().range?.match(/^bytes=(\d+)-(\d*)$/);
+    if (url.pathname.endsWith(".mp4") && range) {
+      const size = fs.statSync(local(url)).size;
+      const start = Number(range[1]);
+      if (start >= size) return route.fulfill({ status: 416, headers: { "Content-Range": "bytes */" + size } });
+      const end = Math.min(size - 1, range[2] ? Number(range[2]) : start + 1048575);
+      const fd = fs.openSync(local(url), "r");
+      const body = Buffer.alloc(end - start + 1);
+      try {
+        fs.readSync(fd, body, 0, body.length, start);
+      } finally {
+        fs.closeSync(fd);
+      }
+      return route.fulfill({
+        status: 206, contentType: "video/mp4", body,
+        headers: { "Accept-Ranges": "bytes", "Content-Range": `bytes ${start}-${end}/${size}` },
+      });
+    }
     return route.fulfill({ path: local(url) });
   });
   const go = async (file) => {
@@ -42,23 +61,30 @@ async function check(browser, width) {
       });
   };
   const links = new Map();
+  if (!mobile) {
+    // A request failure must release the page and leave the next visit eligible.
+    await tab.route("**/*.mp4*", (route) => route.abort("failed"), { times: 1 });
+    await go("index");
+    await tab.waitForSelector(".scene-ready");
+    assert.equal(await tab.locator("#nightfall").count(), 0);
+    assert.equal(await tab.evaluate(() => localStorage.getItem("hw_nightfall_seen")), null);
+    requests.clear();
+  }
   for (const file of routes) {
     await go(file);
     if (file === "index") {
       const movie = tab.locator("#nightfall video");
       await movie.waitFor();
-      await tab.waitForFunction(() => {
-        const film = document.querySelector("#nightfall video");
-        return film && (!film.paused || !document.querySelector(".ride-board").hidden);
-      });
-      if (await tab.isVisible(".ride-board")) {
-        assert(await movie.evaluate((v) => v.paused && v.currentTime === 0 && !v.muted));
-        await tab.click(".ride-board");
-      }
+      // A first visit must advance without any click, even when sound is blocked.
       await tab.waitForFunction(() => document.querySelector("#nightfall video")?.currentTime > 0, null, { timeout: 15000 });
-      assert(await movie.evaluate((v) => !v.muted && v.volume > 0 && document.querySelector("#ost").paused));
-      assert.equal(await movie.evaluate((v) => v.src.endsWith("-portrait.mp4")), mobile);
+      assert(await tab.isHidden(".ride-board"));
+      assert(await movie.evaluate((v) => !v.paused && v.volume > 0 && document.querySelector("#ost").paused));
+      assert.equal(await movie.evaluate((v) => new URL(v.src).pathname.endsWith("-portrait.mp4")), mobile);
+      assert.deepEqual(await movie.evaluate((v) => [v.videoWidth, v.videoHeight]), mobile ? [1080, 1800] : [1920, 1080]);
+      assert.equal(await tab.evaluate(() => localStorage.getItem("hw_nightfall_seen")), "1");
       assert.equal([...requests].filter((x) => x.endsWith(".mp4")).length, 1);
+      if (await movie.evaluate((v) => v.muted)) await tab.click(".ride-volume");
+      assert(await movie.evaluate((v) => !v.muted && v.currentTime > 0));
       await tab.click(".ride-volume");
       assert(await movie.evaluate((v) => v.muted));
       await tab.click(".ride-volume");
@@ -191,6 +217,7 @@ async function check(browser, width) {
   await tab.evaluate(() => localStorage.removeItem("hw_nightfall_seen"));
   await go("index");
   assert.equal(await tab.locator("#nightfall,body.scene-motion").count(), 0);
+  assert.equal(await tab.evaluate(() => localStorage.getItem("hw_nightfall_seen")), null);
   await tab.click(".sound-toggle");
   await tab.waitForFunction(() => !document.querySelector("#ost").paused);
   await tab.click("#mute-panel");

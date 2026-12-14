@@ -16,7 +16,7 @@ html:has(#nightfall[open]) { overflow: hidden; }
   font: 500 clamp(13px, 1.1vw, 16px)/1.2 Inter, sans-serif;
 }
 #nightfall::backdrop { background: #02040a; }
-#nightfall video { width: 100%; height: 100%; object-fit: contain; }
+#nightfall video { display: block; width: 100%; height: 100%; object-fit: contain; }
 #nightfall button {
   font: inherit;
   background: #060d18bd;
@@ -34,6 +34,13 @@ html:has(#nightfall[open]) { overflow: hidden; }
   top: max(env(safe-area-inset-top), 1rem);
 }
 #nightfall .ride-volume { left: max(env(safe-area-inset-left), 1rem); }
+#nightfall .ride-volume.is-muted {
+  color: #291707;
+  background: linear-gradient(115deg, #efbd73, #ffebb8 40%, #efbd73);
+  border: 3px double #895920;
+  box-shadow: 0 3px 14px #0007;
+  font-weight: 600;
+}
 #nightfall .ride-skip { right: max(env(safe-area-inset-right), 1rem); }
 #nightfall [hidden] { display: none !important; }
 #nightfall .ride-board {
