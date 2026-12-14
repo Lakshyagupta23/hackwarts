@@ -34,6 +34,11 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/checks" --no-audit --no-fund playwright@1.56.1
           NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/browser.cjs "$RUNNER_TEMP/site"
 
+      - name: Check navigation and participant flows in Firefox and WebKit
+        run: |
+          "$RUNNER_TEMP/checks/node_modules/.bin/playwright" install --with-deps firefox webkit
+          NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/engines.cjs "$RUNNER_TEMP/site"
+
       - name: Install Vercel CLI
         working-directory: ${{ runner.temp }}
         run: npm install --prefix tools --no-audit --no-fund vercel@69.1.0
@@ -52,17 +57,21 @@ jobs:
           "$RUNNER_TEMP/tools/node_modules/.bin/vercel" deploy --prod --yes \
             --meta githubCommitSha="$GITHUB_SHA" --meta githubCommitRef=main
 
-      - name: Verify the production homepage
+      - name: Verify the production pages and discovery files
         working-directory: ${{ runner.temp }}
         run: |
-          for attempt in {1..6}; do
-            if curl --fail --silent --show-error --location --max-time 15 \
-                "https://hackwarts-cyan.vercel.app/?release=$GITHUB_SHA" -o live.html \
-                && cmp -s site/index.html live.html; then
-              echo "Published $GITHUB_SHA to https://hackwarts-cyan.vercel.app" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            sleep 5
+          for file in site/*.html site/sitemap.xml site/robots.txt; do
+            route=${file#site/}
+            if [[ $route == index.html ]]; then route=""; fi
+            for attempt in {1..6}; do
+              if curl --fail --silent --show-error --location --max-time 15 \
+                  "https://hackwarts-cyan.vercel.app/$route?release=$GITHUB_SHA" -o live-check \
+                  && cmp -s "$file" live-check; then break; fi
+              if [[ $attempt == 6 ]]; then
+                echo "::error::Production $file does not match this commit."
+                exit 1
+              fi
+              sleep 5
+            done
           done
-          echo "::error::The live homepage does not match this commit."
-          exit 1
+          echo "Verified $GITHUB_SHA at https://hackwarts-cyan.vercel.app" >> "$GITHUB_STEP_SUMMARY"
