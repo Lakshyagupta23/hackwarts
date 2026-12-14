@@ -49,10 +49,15 @@
     pages.main(scope);
     window.hwHydrate();
     HWSound.attach();
-    if (page === "room") pages.room(scope);
-    if (["home", "event", "register"].includes(page)) pages.magic(scope);
-    pages.academy(scope);
-    if (["home", "room", "register"].includes(page)) pages.scenes(scope);
+    function startScenes() {
+      if (page === "room") pages.room(scope);
+      if (["home", "event", "register"].includes(page)) pages.magic(scope);
+      pages.academy(scope);
+      if (["home", "room", "register"].includes(page)) pages.scenes(scope);
+    }
+    const film = document.querySelector("#nightfall[open]");
+    if (film) scope.listen(film, "close", startScenes, { once: true });
+    else startScenes();
   }
 
   function loadScript(url) {

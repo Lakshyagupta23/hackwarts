@@ -5,13 +5,6 @@ window.HWPages.academy = function (scope) {
     C = HW_CONFIG,
     body = document.body;
   const on = () => body.classList.contains("scene-motion");
-  function pref(k, v) {
-    try {
-      return v == null ? localStorage.getItem(k) : localStorage.setItem(k, v);
-    } catch {
-      return null;
-    }
-  }
   function make(tag, cls, html) {
     const el = document.createElement(tag);
     el.className = cls;
@@ -442,11 +435,7 @@ window.HWPages.academy = function (scope) {
       };
       chime("paper");
     }
-    if (on() && !matchMedia("(prefers-reduced-motion: reduce)").matches && !pref("hw_invited") && !location.hash) {
-      pref("hw_invited", "yes");
-      invite();
-    }
-    const again = make("button", "ink-link repeat-invite", "Replay invitation");
+    const again = make("button", "ink-link repeat-invite", "Open invitation");
     again.onclick = invite;
     $(".footer-meta-links").prepend(again);
   }

@@ -19,7 +19,7 @@ async function check(browser, width) {
     const url = new URL(route.request().url());
     if (url.origin !== origin) return route.abort();
     if (
-      !/^\/(?:[a-z0-9]+\.html|(?:assets\/(?:img|audio|fonts)|js|css)\/[\w.-]+)$/.test(url.pathname) ||
+      !/^\/(?:[a-z0-9]+\.html|(?:assets\/(?:img|audio|fonts|nightfall)|js|css)\/[\w.-]+)$/.test(url.pathname) ||
       !fs.existsSync(local(url))
     ) {
       issues.push("Missing asset " + url.pathname);
@@ -29,7 +29,7 @@ async function check(browser, width) {
     return route.fulfill({ path: local(url) });
   });
   const go = async (file) => {
-    await tab.goto(origin + "/" + file + ".html");
+    await tab.goto(origin + "/" + file + ".html", { waitUntil: "domcontentloaded", timeout: 25000 });
     await tab.waitForSelector(".sound-toggle");
     await tab.evaluate(() => document.fonts.ready);
   };
@@ -45,6 +45,20 @@ async function check(browser, width) {
   for (const file of routes) {
     await go(file);
     if (file === "index") {
+      const movie = tab.locator("#nightfall video");
+      await movie.waitFor();
+      await tab.waitForFunction(() => document.querySelector("#nightfall video")?.currentTime > 0, null, { timeout: 15000 });
+      assert.equal(await movie.evaluate((v) => v.muted), true);
+      assert.equal(await movie.evaluate((v) => v.src.endsWith("-portrait.mp4")), mobile);
+      assert.equal([...requests].filter((x) => x.endsWith(".mp4")).length, 1);
+      await tab.click(".ride-volume");
+      assert(await movie.evaluate((v) => !v.muted && document.querySelector("#ost").paused));
+      if (mobile) await tab.click(".ride-skip");
+      else await tab.keyboard.press("Escape");
+      await tab.waitForSelector("#nightfall", { state: "detached" });
+      await tab.waitForSelector(".scene-ready");
+      requests.clear();
+      await go(file);
       await tab.waitForSelector(".scene-ready");
       assert(![...requests].some((x) => x.endsWith(".mp3")), "Music downloaded before interaction");
       assert(requests.has("/assets/img/lakeside-castle" + (mobile ? "-small" : "") + ".webp"));
@@ -53,8 +67,9 @@ async function check(browser, width) {
         "home local bytes",
         [...requests].reduce((n, s) => n + fs.statSync(path.join(site, s)).size, 0),
       );
-      if (await tab.locator(".invite[open]").count()) await tab.keyboard.press("Escape");
     }
+    assert.equal(await tab.locator("#nightfall,.invite[open]").count(), 0, "Intro repeated on " + file);
+    assert(![...requests].some((x) => x.includes("/nightfall/")), "Intro reloaded on " + file);
     await tab.evaluate(() =>
       Promise.all(
         [...document.images].map((i) => {
@@ -161,9 +176,9 @@ async function check(browser, width) {
   assert.equal(await tab.inputValue("#r-name"), "");
   console.log(width, "registration, preview and draft checks passed");
   await tab.emulateMedia({ reducedMotion: "reduce" });
-  await tab.evaluate(() => localStorage.removeItem("hw_invited"));
+  await tab.evaluate(() => localStorage.removeItem("hw_nightfall_seen"));
   await go("index");
-  assert.equal(await tab.locator(".invite[open],body.scene-motion").count(), 0);
+  assert.equal(await tab.locator("#nightfall,.invite[open],body.scene-motion").count(), 0);
   await tab.click(".sound-toggle");
   await tab.waitForFunction(() => !document.querySelector("#ost").paused);
   await tab.click("#music-play");

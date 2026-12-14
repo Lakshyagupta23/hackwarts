@@ -52,6 +52,7 @@
     });
   }
   function interact(event) {
+    if (document.querySelector("#nightfall[open]")) return;
     if (event.isTrusted && event.target !== play) begin();
     unlock();
   }
