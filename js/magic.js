@@ -1210,12 +1210,8 @@ window.HWPages.magic = function (scope) {
   async function setupDelivery() {
     const panel = $("#receipt-panel");
     if (!panel || panel.hidden) return;
-    try {
-      receipt = JSON.parse(sessionStorage.getItem("hw_receipt"));
-    } catch {
-      return;
-    }
-    if (!receipt?.reference) return;
+    receipt = HWEntries.receipt();
+    if (!receipt) return;
     await load({
       paper: "letter-stock",
       crest: "masthead-crest",
@@ -1228,7 +1224,7 @@ window.HWPages.magic = function (scope) {
       try {
         await window.HWPages.loadPass(panel);
         if (scope.signal.aborted) return;
-        const team = JSON.parse(localStorage.getItem("hw_demo_entries") || "[]").find(
+        const team = HWEntries.teams().find(
           (e) => e.reference === receipt.reference,
         );
         if (team) {

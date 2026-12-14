@@ -21,10 +21,7 @@ window.HWPages.room = function (scope) {
       return fallback;
     }
   }
-  const entries = read("hw_demo_entries", []);
-  const list = Array.isArray(entries)
-    ? entries.filter((e) => e?.data?.team && /^HW-[A-Z0-9]{1,8}$/.test(e.reference)).reverse()
-    : [];
+  const list = HWEntries.teams();
   const preview = !list.length;
   if (preview) list.push(sample);
   const canvas = $("#student-pass"),
@@ -67,7 +64,10 @@ window.HWPages.room = function (scope) {
     }
     for (const item of panels) item.hidden = item !== panel;
     desk.dataset.panel = id;
-    if (id === "pass") paint();
+    if (id === "pass") {
+      paint();
+      hwMark(preview ? "sample-pass-opened" : "demo-pass-opened");
+    }
     desk.setAttribute("aria-labelledby", panel.querySelector("h2").id);
     if (!desk.open) desk.showModal();
     positionDesk();
@@ -148,11 +148,14 @@ window.HWPages.room = function (scope) {
   $("#room-status").textContent = preview
     ? "Sample team · Explore the room or create your own demo team."
     : "Demo registration saved in this browser • No entry has been sent.";
-  $("#room-register").hidden = !preview;
+  $("#room-register").hidden = !preview || !C.schedule().available;
   $("#room-next").hidden = preview;
   $("#room-next").onclick = () => openPanel("pass");
   list.forEach((item, i) => picker.add(new Option(item.data.team + " · " + item.reference, i)));
   $("#entry-picker").hidden = list.length < 2;
+  const receipt = HWEntries.receipt();
+  const savedIndex = list.findIndex(item => item.reference === receipt?.reference);
+  if (savedIndex >= 0) picker.selectedIndex = savedIndex;
   picker.onchange = () => {
     if (journalDirty && !confirm("Discard unsaved project journal changes for this team?")) {
       picker.selectedIndex = selectedTeamIndex;
@@ -165,6 +168,10 @@ window.HWPages.room = function (scope) {
     if (photo) choose(member);
     else $("#pass-photo").click();
   };
+  scope.disposeWith(() => {
+    photoVersion++;
+    photo?.close();
+  });
   $("#pass-photo").onchange = async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -257,18 +264,10 @@ window.HWPages.room = function (scope) {
   forget.onclick = () => {
     if (!confirm("Remove this demo team and its project draft from this browser?")) return;
     try {
-      const updated = JSON.parse(localStorage.getItem("hw_demo_entries") || "[]").filter(
-        (team) => team.reference !== entry.reference,
-      );
-      localStorage.setItem("hw_demo_entries", JSON.stringify(updated));
-      localStorage.removeItem(draftKey);
-      if (JSON.parse(sessionStorage.getItem("hw_receipt") || "null")?.reference === entry.reference) {
-        sessionStorage.removeItem("hw_receipt");
-        sessionStorage.removeItem("hw_anim");
-      }
+      HWEntries.remove(entry.reference);
       location.reload();
     } catch {
-      msg("Unable to remove this team. Check your browser storage settings.");
+      $("#team-message").textContent = "Unable to remove this team. Check your browser storage settings.";
     }
   };
   showTeam();

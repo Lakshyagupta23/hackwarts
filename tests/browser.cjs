@@ -357,6 +357,11 @@ async function check(browser, width) {
     await tab.click("#reg-submit");
     await tab.waitForURL("**/event.html");
     await tab.waitForSelector("#receipt-demo");
+    assert(await tab.evaluate(() => {
+      const data = JSON.parse(localStorage.getItem("hw_demo_entries"))[0].data;
+      return !["email", "course", "year", "consent", "m2e", "m3e"].some(key => key in data) &&
+        performance.getEntriesByName("hackwarts:demo-completed").length === 1;
+    }));
     const delivery = tab.locator(".magic-film[open]");
     await delivery.waitFor();
     assert.match(await delivery.getAttribute("aria-label"), /sealed and delivered to the goblet/);
@@ -374,7 +379,19 @@ async function check(browser, width) {
     await go("dashboard");
     await tab.click('[data-panel="team"]');
     assert.match(await tab.innerText("#team-title"), /Sample team/);
+    await tab.locator("#team-roll button").nth(1).click();
+    assert.match(await tab.innerText("#pass-summary"), /Teammate 2/);
     await tab.keyboard.press("Escape");
+    await tab.click('[data-panel="journal"]');
+    await tab.fill('#project-draft [name="project"]', "Test draft");
+    await tab.locator("#project-draft button").first().click();
+    await tab.keyboard.press("Escape");
+    await tab.click('[data-panel="team"]');
+    tab.once("dialog", d => d.accept());
+    await tab.click("#forget-demo");
+    await tab.waitForFunction(() => document.querySelector("#room-status")?.textContent.startsWith("Sample team"));
+    assert(await tab.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith("hw_round1_")) &&
+      !sessionStorage.getItem("hw_receipt") && !JSON.parse(localStorage.getItem("hw_demo_entries")).length));
   }
   await go("register");
   await tab.fill("#r-name", "Discard me");
@@ -474,6 +491,89 @@ async function check(browser, width) {
   await tab.close();
   console.log(width, "motion, keyboard and music checks passed");
 }
+
+async function checkEntryRecovery(browser) {
+  const tab = await browser.newPage();
+  const posts = [];
+  // These URLs are intercepted in the test browser. No API is deployed.
+  await tab.route("**/*", route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (url.origin !== origin) return route.abort();
+    if (url.pathname === "/mock-entry") {
+      posts.push(request.postDataJSON());
+      if (posts.length === 1) return route.fulfill({ status: 503 });
+      if (posts.length === 2) return route.fulfill({ json: { reference: " " } });
+      return route.fulfill({ json: { reference: "HW-TEST42" } });
+    }
+    if (url.pathname === "/js/config.js" && request.frame().url().includes("mock-live")) {
+      const config = fs.readFileSync(local(url), "utf8");
+      return route.fulfill({ contentType: "text/javascript", body: config
+        .replace("API_URL: null", 'API_URL: "/mock-entry"')
+        .replace(/REG_START: "[^"]+"/, 'REG_START: "2001-01-01T00:00:00Z"')
+        .replace(/REG_DEADLINE: "[^"]+"/, 'REG_DEADLINE: "2099-12-31T00:00:00Z"')
+        .replace(/(EVENT_START|EVENT_END|ROUND1_RESULT_DAY): "[^"]+"/g, "$1: null") });
+    }
+    return route.fulfill({ path: local(url) });
+  });
+  await tab.addInitScript(() => {
+    localStorage.setItem("hw_fx", "off");
+    localStorage.setItem("hw_music", "off");
+  });
+  await tab.goto(origin + "/register.html");
+  const saved = await tab.evaluate(async () => {
+    const payload = {
+      name: "Demo", college: "Sample College", team: "Test", size: "3", track: "Create",
+      m2n: "Two", m3n: "Three", clientToken: "retry-test",
+    };
+    const submit = () => HWEntries.submit(payload, new AbortController().signal);
+    const write = Storage.prototype.setItem;
+    try {
+      Storage.prototype.setItem = () => { throw new Error("Storage full"); };
+      let failed = false;
+      try { await submit(); } catch { failed = true; }
+      Storage.prototype.setItem = function (key, value) {
+        if (this === sessionStorage) throw new Error("Tab storage unavailable");
+        write.call(this, key, value);
+      };
+      const first = await submit(), second = await submit();
+      return failed && first.reference === second.reference && HWEntries.teams().length === 1 &&
+        HWEntries.receipt().reference === first.reference && HWEntries.takeAnimation() && !HWEntries.takeAnimation();
+    } finally { Storage.prototype.setItem = write; }
+  });
+  assert(saved, "Demo retry or receipt fallback failed");
+  assert.equal(posts.length, 0);
+  await tab.goto(origin + "/register.html?mock-live");
+  assert(await tab.evaluate(() => HWEntries.teams().length === 0 && !HWEntries.receipt()));
+  await tab.fill("#r-name", "Test Leader");
+  await tab.fill("#r-email", "lead@example.com");
+  await tab.fill("#r-course", "Design");
+  await tab.fill("#r-college", "Sample College");
+  await tab.selectOption("#r-year", { index: 1 });
+  await tab.click(".reg-step:visible [data-next]");
+  await tab.fill("#r-team", "Sample");
+  for (let i = 2; i <= 3; i++) {
+    await tab.fill("#m" + i + "n", "Member " + i);
+    await tab.fill("#m" + i + "e", i + "@example.com");
+  }
+  await tab.click(".reg-step:visible [data-next]");
+  await tab.check("#r-consent");
+  for (let i = 0; i < 2; i++) {
+    await tab.click("#reg-submit");
+    await tab.waitForSelector("#reg-submit:enabled");
+    assert.match(await tab.innerText("#reg-errors"), /couldn’t confirm/);
+    assert(await tab.evaluate(() => !!sessionStorage.getItem(HWEntries.draftKey) && !HWEntries.receipt()));
+  }
+  await tab.click("#reg-submit");
+  await tab.waitForSelector("#receipt-ref");
+  assert.equal(await tab.innerText("#receipt-ref"), "HW-TEST42");
+  assert.equal(posts.length, 3);
+  assert(posts[0].clientToken && posts.every(p => p.clientToken === posts[0].clientToken));
+  assert(await tab.evaluate(() => !sessionStorage.getItem(HWEntries.draftKey) &&
+    JSON.parse(localStorage.getItem("hw_demo_entries")).length === 1));
+  await tab.close();
+  console.log("Storage recovery, duplicate retry and simulated API responses passed");
+}
 async function checkFallback(browser) {
   const tab = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 660 } });
   await tab.route("**/*", route => {
@@ -495,6 +595,7 @@ async function checkFallback(browser) {
   try {
     for (const width of [1366, 390]) await check(browser, width);
     await checkFallback(browser);
+    await checkEntryRecovery(browser);
     assert.deepEqual(issues, []);
   } finally {
     await browser.close();

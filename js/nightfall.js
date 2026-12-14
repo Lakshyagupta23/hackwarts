@@ -1,3 +1,12 @@
+// Browser performance timeline only. Use fixed names without participant data
+// and retain just the most recent mark of each kind for long-lived tabs.
+window.hwMark = function (name) {
+  if (!window.performance?.mark) return;
+  const key = "hackwarts:" + name;
+  performance.clearMarks(key);
+  performance.mark(key);
+};
+
 // Create a fresh player for each ride without navigating away from the current page.
 window.replayNightfall = function (event) {
   "use strict";
@@ -185,6 +194,8 @@ window.replayNightfall = function (event) {
 
   function finish(reason) {
     if (signal.aborted) return;
+    if (reason?.type === "ended") hwMark("intro-ended");
+    if (reason?.type === "error") hwMark("intro-error");
     controller.abort();
     resetArrival();
     clearTimeout(idle);
@@ -231,6 +242,7 @@ window.replayNightfall = function (event) {
     // even after the browser has enough data to resume on its own.
     stall = setTimeout(() => {
       if (film.paused) return;
+      hwMark("intro-buffering");
       if (!station.hidden) board.querySelector("span").textContent = "Buffering...";
       else {
         rideStatus.hidden = false;
@@ -260,11 +272,13 @@ window.replayNightfall = function (event) {
     else film.pause();
   }
   skip.onclick = () => {
+    hwMark("intro-skip");
     rememberVisit();
     finish();
   };
   audioChoice.onclick = () => setMuted(!film.muted);
   board.onclick = () => {
+    hwMark("intro-board");
     board.disabled = true;
     board.querySelector("span").textContent = "Departing…";
     play();
@@ -278,6 +292,7 @@ window.replayNightfall = function (event) {
   film.onwaiting = () => { if (!film.paused) waiting(); };
   film.onplaying = () => {
     if (signal.aborted) return;
+    if (!started) hwMark("intro-playing");
     if (!station.hidden) {
       station.hidden = true;
       skip.focus({ preventScroll: true });
@@ -358,6 +373,7 @@ window.replayNightfall = function (event) {
   (trigger ? skip : board).autofocus = true;
   document.body.append(dialog);
   dialog.showModal();
+  hwMark(trigger ? "intro-replay" : "ticket-visible");
   if (trigger) play();
 };
 

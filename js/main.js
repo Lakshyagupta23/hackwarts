@@ -306,8 +306,7 @@ window.HWPages.main = function (scope) {
 
   /* ---------- 9. Event Details: Post-Registration Receipt & Goblet Entry ---------- */
   if (page === "event") {
-    var rc = null;
-    try { rc = JSON.parse(sessionStorage.getItem("hw_receipt")); } catch (e) {}
+    var rc = HWEntries.receipt();
     if (rc) {
       var rPanel = $("#receipt-panel");
       if (rPanel) {
@@ -322,12 +321,7 @@ window.HWPages.main = function (scope) {
           message.replaceChildren("Demo reference ID: ", refEl);
         }
       }
-      try {
-        if (sessionStorage.getItem("hw_anim") === "1") {
-          sessionStorage.removeItem("hw_anim");
-          if (rPanel) rPanel.dataset.autoplay = "true";
-        }
-      } catch (e) { /* The receipt remains accessible without autoplay. */ }
+      if (rPanel && HWEntries.takeAnimation()) rPanel.dataset.autoplay = "true";
     }
   }
 
@@ -395,6 +389,8 @@ window.HWPages.main = function (scope) {
     var errBox = $("#reg-errors");
     var subBtn = $("#reg-submit");
     var cur = 0;
+    var flow = C.API_URL ? "registration-" : "demo-";
+    regForm.addEventListener("input", function () { hwMark(flow + "started"); }, { once: true });
     var submitLabel = C.API_URL ? "Submit entry to the Goblet" : "Save demo entry";
     subBtn.lastChild.textContent = " " + submitLabel;
 
@@ -524,6 +520,7 @@ window.HWPages.main = function (scope) {
           }
         });
         if (bad.length && !silent) {
+          hwMark(flow + "step-" + (n + 1) + "-error");
           updateErrors();
           focusInvalid(bad[0]);
         }
@@ -532,7 +529,7 @@ window.HWPages.main = function (scope) {
 
       function collectData() {
         var fd = new FormData(regForm), obj = {};
-        fd.forEach(function (v, k) { obj[k] = v; });
+        fd.forEach(function (v, k) { obj[k] = v.trim(); });
         return obj;
       }
 
@@ -567,7 +564,7 @@ window.HWPages.main = function (scope) {
       $$("[data-back]", regForm).forEach(function (b) {
         b.addEventListener("click", function () { showStep(cur - 1, true); saveDraft(); });
       });
-      var draftKey = "hw_registration_v1";
+      var draftKey = HWEntries.draftKey;
       var saved = $("#draft-status"), discard = $("#discard-draft");
       var submitted = false;
       var clientToken = window.crypto?.randomUUID?.() || String(Date.now());
@@ -662,13 +659,9 @@ window.HWPages.main = function (scope) {
         subBtn.textContent = C.API_URL ? "Submitting entry…" : "Saving demo entry…";
         var payload = collectData();
         payload.clientToken = clientToken;
-        function finish(res) {
-          clearDraft();
-          sessionStorage.setItem("hw_receipt", JSON.stringify({ reference: res.reference, demo: res.demo, team: payload.team, track: payload.track }));
-          sessionStorage.setItem("hw_anim", "1");
-          if (!scope.signal.aborted) HWPages.navigate("event.html");
-        }
         function fail(err) {
+          if (scope.signal.aborted) return;
+          hwMark(flow + "save-error");
           submitted = false;
           discard.disabled = false;
           $$("[data-back]", regForm).forEach(function (button) { button.disabled = false; });
@@ -676,33 +669,17 @@ window.HWPages.main = function (scope) {
           subBtn.textContent = submitLabel;
           if (errBox) {
             errBox.hidden = false;
-            errBox.textContent = "Submission failed (" + (err && err.message ? err.message : "network error") + "). Please try again or email " + C.EMAIL + ".";
+            errBox.textContent = err.message;
+            errBox.tabIndex = -1;
+            errBox.focus();
           }
         }
-        if (C.API_URL) {
-          fetch(C.API_URL, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          }).then(function (r) {
-            if (!r.ok) throw new Error("Server returned " + r.status);
-            return r.json();
-          }).then(function (j) {
-            finish({ reference: j.reference, demo: false });
-          }).catch(fail);
-        } else {
-          setTimeout(function () {
-            try {
-              var ref = "HW-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-              var list = JSON.parse(localStorage.getItem("hw_demo_entries") || "[]");
-              list.push({ reference: ref, at: new Date().toISOString(), data: payload });
-              localStorage.setItem("hw_demo_entries", JSON.stringify(list));
-              finish({ reference: ref, demo: true });
-            } catch (error) {
-              fail(new Error("Demo storage unavailable. Allow browser storage to save a test entry"));
-            }
-          }, 550);
-        }
+        HWEntries.submit(payload, scope.signal).then(function (receipt) {
+          if (!receipt || scope.signal.aborted) return;
+          clearDraft();
+          hwMark(flow + "completed");
+          HWPages.navigate("event.html");
+        }, fail);
       });
     }
   }
