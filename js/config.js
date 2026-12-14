@@ -9,7 +9,7 @@ window.HW_CONFIG = {
   ORGANIZER: "HackSphere",
   COLLEGE: "Inderprastha Engineering College (IPEC), Ghaziabad",
 
-  // Dates from Sponsorship Proposal PDF (tentative) — set to null to show "Date to be announced"
+  // Final dates confirmed (13–14 Feb 2027); set to null to show "Date to be announced"
   COUNTDOWN_FROM: "2026-12-13T00:00:00+05:30",
   EVENT_START: "2027-02-13T09:00:00+05:30",
   EVENT_END: "2027-02-14T09:00:00+05:30",
@@ -34,14 +34,14 @@ window.HW_CONFIG = {
   PRIZE_POOL: "₹1.5 Lakh",
   PRIZE_SUB: "Plus Goodies & Participation Certificates",
 
-  // Contact (from Sponsorship Proposal PDF; Discord & Instagram not provided -> TBD)
+  // Contact (Discord not provided -> TBD)
   CONTACT_NAME: "Nikhil Singh",
   CONTACT_ROLE: "PR & Sponsorship Lead",
   EMAIL: "nikhil07singh07@gmail.com",
   PHONE: "8860325054",
   DISCORD: "",     // TBD — set Discord invite URL when ready
-  INSTAGRAM: "",   // TBD — set Instagram URL when ready
-  INSTAGRAM_HANDLE: "@hackwarts (TBD)",
+  INSTAGRAM: "https://www.instagram.com/hacksphereipec/",
+  INSTAGRAM_HANDLE: "@hacksphereipec",
 
   // Core Theme & Preferred Domain (PDF) + Four Houses (Mockup / PRD)
   CORE_THEME: "Open Innovation",

@@ -79,7 +79,7 @@ window.HWPages.main = function (scope) {
             '<div class="owl-links">' +
               '<a class="owl-link" href="mailto:' + C.EMAIL + '">' + window.hwIco("mail") + '<span>' + C.EMAIL + '</span></a>' +
               '<a class="owl-link" href="' + discordHref + '">' + window.hwIco("chat") + '<span>' + discordLabel + '</span></a>' +
-              '<a class="owl-link" href="' + instaHref + '">' + window.hwIco(C.INSTAGRAM ? "insta" : "phone") + '<span>' + instaLabel + '</span></a>' +
+              '<a class="owl-link" href="' + instaHref + '"' + (C.INSTAGRAM ? ' target="_blank" rel="noopener"' : '') + '>' + window.hwIco(C.INSTAGRAM ? "insta" : "phone") + '<span>' + instaLabel + '</span></a>' +
             '</div>' +
           '</div>' +
           '<div class="footer-meta">' +

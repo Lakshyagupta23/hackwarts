@@ -106,7 +106,7 @@ window.HWPass = function (canvas) {
     g.lineWidth = 2;
     g.strokeStyle = "#92612b";
     g.stroke();
-    ink(HW_CONFIG.labels.final.toUpperCase() + "    ✦    GHAZIABAD    •    TENTATIVE", 63, 638, 31, black, 863, "bold");
+    ink(HW_CONFIG.labels.final.toUpperCase() + "    ✦    GHAZIABAD", 63, 638, 31, black, 863, "bold");
     g.textAlign = "center";
     ink("DEMO PASS", 1155, 97, 36, gold, 262, "bold");
     const ref = entry.reference + "-" + (member + 1);
