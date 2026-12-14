@@ -123,8 +123,13 @@ window.replayNightfall = function (event) {
   }
   function waiting() {
     clearTimeout(stall);
-    // Never dismiss a slow-loading train behind the visitor's back.
-    stall = setTimeout(offerPlayback, 20000);
+    // Keep buffering on slow links. Pausing here would require another gesture
+    // even after the browser has enough data to resume on its own.
+    stall = setTimeout(() => {
+      if (film.paused) return;
+      if (!station.hidden) board.querySelector("span").textContent = "Buffering...";
+      else wake();
+    }, 8000);
   }
   function play() {
     if (!film.src) {

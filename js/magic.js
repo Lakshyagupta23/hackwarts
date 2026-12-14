@@ -907,16 +907,25 @@ window.HWPages.magic = function (scope) {
       scope.frame(frame);
     }
   }
-  // Draw a still just before an illustration enters view. Only visible
-  // elements join the continuous animation loop.
+  // Prepare one illustration at a time. A jump to #tracks can bring seven
+  // canvases into view together. Never build all their textures in one paint.
+  const waiting = [];
+  function prepareOne() {
+    const item = waiting.shift();
+    if (!item.painted && !item.visible && enabled()) render(item);
+    if (waiting.length) scope.frame(prepareOne);
+  }
   const prepare = scope.observe(new IntersectionObserver((entries, observer) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
       const item = layers.find((l) => l.target === entry.target);
-      if (item && !item.elapsed) render(item);
+      if (item && !item.painted) {
+        waiting.push(item);
+        if (waiting.length === 1) scope.frame(prepareOne);
+      }
       observer.unobserve(entry.target);
     }
-  }, {rootMargin: "280px"}));
+  }, {rootMargin: "500px"}));
   const visibility = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       const layer = layers.find((l) => l.target === entry.target);
@@ -931,6 +940,7 @@ window.HWPages.magic = function (scope) {
       draw,
       ctx: target.getContext("2d"),
       visible: false,
+      icon: target.classList.contains("artifact"),
       elapsed: 0,
       interval: fps ? 1 / fps : 0,
       // Alternate the small illustrations across ticks instead of redrawing
@@ -948,10 +958,11 @@ window.HWPages.magic = function (scope) {
     g.save();
     g.clearRect(0, 0, g.canvas.width, g.canvas.height);
     item.draw(item.elapsed);
+    item.painted = true;
     g.restore();
   }
   let light = false;
-  let due = 0;
+  let due = 0, nextIcon = 0;
   function frame(now) {
     queued = false;
     if (document.hidden || !enabled() || (!film && $("dialog[open]"))) {
@@ -959,7 +970,10 @@ window.HWPages.magic = function (scope) {
       return;
     }
     light = scope.lightFrame(now) && !film;
-    const minFrameMs = 1000 / (light ? 20 : 30);
+    let icons = 0;
+    for (const item of layers) if (item.icon && item.visible) icons++;
+    const gallery = !film && icons >= 4;
+    const minFrameMs = gallery ? 0 : 1000 / (light ? 20 : 30);
     if (previous !== null && now < due - 1) {
       requestFrame();
       return;
@@ -975,15 +989,25 @@ window.HWPages.magic = function (scope) {
       return;
     }
     let active = false;
-    for (const item of layers) {
+    // Rotate through the visible artwork instead of accumulating a burst
+    // of catch-up draws after a slow frame. The film retains its own clock.
+    let slots = light ? 1 : 2;
+    const start = nextIcon;
+    for (let i = 0; i < layers.length; i++) {
+      const index = (start + i) % layers.length;
+      const item = layers[index];
       if (!item.visible) continue;
+      active = true;
       item.elapsed += dt;
       const interval = light && item.interval ? 0.1 : item.interval;
-      if (!interval || item.elapsed + 0.002 >= item.nextDraw) {
-        render(item);
-        item.nextDraw = Math.max(item.nextDraw + interval, item.elapsed + interval * 0.5);
+      if (interval && item.painted && item.elapsed + 0.002 < item.nextDraw) continue;
+      if (gallery && item.icon) {
+        if (!slots) continue;
+        slots--;
+        nextIcon = (index + 1) % layers.length;
       }
-      active = true;
+      render(item);
+      item.nextDraw = Math.max(item.nextDraw + interval, item.elapsed + interval * 0.5);
     }
     if (active) requestFrame();
     else previous = null;
@@ -1033,7 +1057,7 @@ window.HWPages.magic = function (scope) {
     if (!on) closeFilm();
     for (const item of layers) {
       if (!on && item.reset) item.reset();
-      if (!on) render(item);
+      if (!on && !item.icon) render(item);
     }
     requestFrame();
   }

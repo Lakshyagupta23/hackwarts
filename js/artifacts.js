@@ -472,9 +472,14 @@ window.HWArtifacts = async function ({
     oval(x, y, r * 0.79, r * 0.79, linear(x, y - r, x, y + r, "#ffed93", "#d27717", "#6b2f07"));
     oval(x - r * 0.2, y - r * 0.3, r * 0.29, r * 0.24, cream);
   }
+  // Coins share their geometry. Cache the foreshortened faces, then rotate
+  // and translate them independently along the existing flight paths.
+  const faces = [];
   function coin(x, y, r, ang, flip) {
-    group(x, y, ang, r / 20, () => {
-      const q = abs(cos(flip));
+    const tilt = Math.round(abs(cos(flip)) * 16);
+    faces[tilt] ??= off(48, 48, () => {
+      brush.ctx.translate(24, 22);
+      const q = tilt / 16;
       oval(0, 3, 20, 18 * q + 1, "#ad5806", "#582507", 1.6);
       for (let i = -18; i < 20; i += 3) rect(i, 18 * q * sqrt(1 - (i * i) / 400), 1.4, 3, "#ffcf53");
       brush.ctx.scale(1, q + 0.02);
@@ -492,6 +497,7 @@ window.HWArtifacts = async function ({
       star(0, 0, 12, "#a75500");
       star(-1, -1, 10, "#ffe37a");
     });
+    group(x, y, ang, r / 20, () => brush.ctx.drawImage(faces[tilt], -24, -22));
   }
   function plate(w, h, arches) {
     rect(
@@ -727,31 +733,33 @@ window.HWArtifacts = async function ({
   // dropping the surface by a fixed height through both the waist and the bowl.
   let areas;
   function measureSand() {
-    const ctx = surface(1, 1).getContext("2d"),
-      shape = new Path2D(bulb);
-    areas = [0];
-    for (let row = 0; row < 792; row++) {
-      const y = -198 + (row + 0.5) / 4;
-      let lo = 0,
-        hi = 110;
-      for (let k = 0; k < 13; k++) {
-        const x = (lo + hi) / 2;
-        if (ctx.isPointInPath(shape, x, y)) lo = x;
-        else hi = x;
-      }
-      areas.push(areas[row] + lo / 2);
+    // Integrate the two Bezier segments of the symmetric bowl once, from
+    // the base to the neck, instead of probing the path thousands of times.
+    areas = [{ y: -198, x: 85, area: 0 }];
+    function sample(x, y) {
+      const prev = areas.at(-1);
+      const area = prev.area + (y - prev.y) * (x + prev.x);
+      areas.push({ x, y, area });
+    }
+    for (let i = 1; i <= 48; i++) {
+      const t = i / 48, u = 1 - t;
+      sample(85*u*u + 208*u*t + 103*t*t, -198*u*u - 362*u*t - 151*t*t);
+    }
+    for (let i = 1; i <= 128; i++) {
+      const t = i / 128, u = 1 - t;
+      sample(103*u*u*u + 297*u*u*t + 12*u*t*t + 4*t*t*t,
+        -151*u*u*u - 207*u*u*t - 117*u*t*t);
     }
   }
   function fillHeight(f) {
-    const goal = areas[792] * clamp(f);
-    let i = 0,
-      j = 792;
+    const goal = areas.at(-1).area * clamp(f);
+    let i = 0, j = areas.length - 1;
     while (j - i > 1) {
       const m = (i + j) >> 1;
-      if (areas[m] < goal) i = m;
+      if (areas[m].area < goal) i = m;
       else j = m;
     }
-    return -198 + (i + (goal - areas[i]) / (areas[j] - areas[i])) / 4;
+    return mix(areas[i].y, areas[j].y, (goal - areas[i].area) / (areas[j].area - areas[i].area));
   }
   let sandTexture;
   function lens(upper, f) {
