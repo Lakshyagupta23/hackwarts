@@ -415,11 +415,28 @@ body :focus-visible {
 .mini-window form {
   margin: 14px 0 0;
 }
-.mini-window iframe {
-  width: 100%;
+.map-frame-wrap {
+  position: relative;
+  margin-top: 15px;
   height: min(45vh, 340px);
   border: 1px solid #cca367;
-  margin-top: 15px;
+  background: #071916;
+}
+.map-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #e7bf79;
+  font: 15px/1.4 var(--font-ui);
+  pointer-events: none;
+}
+.mini-window iframe {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
 }
 .mini-window::backdrop,
 .book::backdrop {

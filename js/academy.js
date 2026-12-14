@@ -70,11 +70,18 @@ window.HWPages.academy = function (scope) {
       }),
   );
   if ($("#campus-map"))
-    $("#campus-map").onclick = () =>
-      pop(
+    $("#campus-map").onclick = () => {
+      const d = pop(
         "IPEC, Ghaziabad",
-        `<p>Inderprastha Engineering College · Main Auditorium &amp; Labs</p><iframe title="Inderprastha Engineering College campus location" src="https://maps.google.com/maps?q=Inderprastha+Engineering+College+Ghaziabad&amp;output=embed" loading="lazy"></iframe><a class="ink-link" href="https://www.google.com/maps/dir/?api=1&amp;destination=Inderprastha+Engineering+College+Ghaziabad" target="_blank" rel="noopener">Directions in Google Maps ↗</a>`,
+        `<p>Inderprastha Engineering College · Main Auditorium &amp; Labs</p><div class="map-frame-wrap"><span class="map-loading" role="status">Loading campus map…</span><iframe title="Inderprastha Engineering College campus location" src="https://maps.google.com/maps?q=Inderprastha+Engineering+College+Ghaziabad&amp;output=embed"></iframe></div><a class="ink-link" href="https://www.google.com/maps/dir/?api=1&amp;destination=Inderprastha+Engineering+College+Ghaziabad" target="_blank" rel="noopener">Directions in Google Maps ↗</a>`,
       );
+      const frame = d.querySelector("iframe");
+      frame.addEventListener("load", () => d.querySelector(".map-loading")?.remove(), { once: true });
+      frame.addEventListener("error", () => {
+        const loading = d.querySelector(".map-loading");
+        if (loading) loading.textContent = "Map preview unavailable. Use the link below.";
+      }, { once: true });
+    };
   if ($(".hat-help"))
     $(".hat-help").onclick = () => {
       const d = pop(

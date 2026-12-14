@@ -32,7 +32,6 @@ const preview = "assets/img/hackwarts-map-scene.webp";
 write(preview, fs.readFileSync(preview));
 const code = new Map();
 for (const file of [...files("css"), ...files("js")]) {
-  if (file === "js/braziers.js") continue; // Replaced by the shared canvas renderer.
   let text = versionAssets(fs.readFileSync(file, "utf8"));
   if (file.endsWith(".css")) text = text.replaceAll("../static/", "../../../static/")
     .replaceAll("../assets/nightfall/", "../../../assets/nightfall/");

@@ -47,6 +47,7 @@
     }
     return {
       lightFrame,
+      isScrolling: () => performance.now() < scrollingUntil,
       signal,
       disposeWith,
       dispose: () => controller.abort(),

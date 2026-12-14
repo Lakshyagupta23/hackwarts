@@ -911,6 +911,10 @@ window.HWPages.magic = function (scope) {
   // canvases into view together. Never build all their textures in one paint.
   const waiting = [];
   function prepareOne() {
+    if (scope.isScrolling?.()) {
+      scope.frame(prepareOne);
+      return;
+    }
     const item = waiting.shift();
     if (!item.painted && !item.visible && enabled()) render(item);
     if (waiting.length) scope.frame(prepareOne);
@@ -970,10 +974,11 @@ window.HWPages.magic = function (scope) {
       return;
     }
     light = scope.lightFrame(now) && !film;
+    const scrolling = !film && scope.isScrolling?.();
     let icons = 0;
     for (const item of layers) if (item.icon && item.visible) icons++;
     const gallery = !film && icons >= 4;
-    const minFrameMs = gallery ? 0 : 1000 / (light ? 20 : 30);
+    const minFrameMs = scrolling ? 110 : gallery ? (light ? 50 : 33) : 1000 / (light ? 20 : 30);
     if (previous !== null && now < due - 1) {
       requestFrame();
       return;
@@ -1017,8 +1022,9 @@ window.HWPages.magic = function (scope) {
     if (dialog?.open) dialog.close();
     requestFrame();
   }
-  function play(draw, duration, label, actions = null) {
-    if (!enabled() || film) return;
+  function play(draw, duration, label, actions = null, staticTime = null) {
+    if ((!enabled() && staticTime === null) || film) return;
+    const still = !enabled() && staticTime !== null;
     if (!dialog) {
       dialog = document.createElement("dialog");
       dialog.className = "magic-film";
@@ -1034,16 +1040,20 @@ window.HWPages.magic = function (scope) {
     close.textContent = actions ? "Close" : "Skip animation";
     if (actions) {
       close.before(actions);
-      actions.querySelector("[data-replay]")?.addEventListener("click", () => {
-        if (film) film.elapsed = 0;
-      });
+      const replay = actions.querySelector("[data-replay]");
+      if (replay) {
+        replay.hidden = still;
+        replay.addEventListener("click", () => {
+          if (film) film.elapsed = 0;
+        });
+      }
     }
     dialog.setAttribute("aria-label", label);
-    film = { draw, duration, elapsed: 0, ctx: dialog.querySelector("canvas").getContext("2d") };
+    film = { draw, duration, elapsed: still ? staticTime : 0, ctx: dialog.querySelector("canvas").getContext("2d") };
     render(film);
     dialog.showModal();
     if (!actions) document.dispatchEvent(new CustomEvent("hw:film", { detail: dialog }));
-    requestFrame();
+    if (!still) requestFrame();
   }
   const controls = [];
   function enableControl(button, action) {

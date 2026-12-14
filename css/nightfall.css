@@ -217,7 +217,11 @@ body:has(> #nightfall[open]) > :is(header,main,footer,#site-header,#site-footer)
   white-space: nowrap;
 }
 #nightfall .ride-full { font-size: 22px; padding: 0; width: 44px; }
-#nightfall.quiet .ride-tools { opacity: 0; pointer-events: none; }
+#nightfall.quiet .ride-tools { opacity: .45; }
+#nightfall .ride-tools:hover, #nightfall .ride-tools:focus-within { opacity: 1; }
+@media (hover: none) {
+  #nightfall.quiet .ride-tools { opacity: 1; }
+}
 @media (max-width: 380px) {
   #nightfall button:not(.ride-full) { padding: 0 .65em; }
 }

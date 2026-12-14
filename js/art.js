@@ -415,6 +415,7 @@
       el.outerHTML = ico(el.dataset.ico, el.className);
     });
 
+    var DIMS = { bannerInnovate: [69, 86], bannerCreate: [69, 86], bannerAutomate: [69, 86], bannerBeyond: [69, 86], treasureChest: [350, 354], timeTurner: [350, 341], goldenEgg: [252, 405] };
     [].slice.call(document.querySelectorAll("[data-art]")).forEach(function (slot) {
       var key = slot.dataset.art;
       var imgSrc = slot.dataset.img;
@@ -427,8 +428,8 @@
       if (imgSrc) {
         var img = new Image();
         img.alt = alt;
-        img.className = "art-img";
-        img.loading = slot.dataset.eager ? "eager" : "lazy";
+        img.className = "art-img"; if (DIMS[key]) { img.width = DIMS[key][0]; img.height = DIMS[key][1]; }
+        img.loading = (slot.dataset.eager || key.indexOf("banner") === 0) ? "eager" : "lazy";
         img.onerror = function () {
           slot.classList.remove("art-img-mode");
           renderSvg();

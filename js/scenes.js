@@ -250,8 +250,9 @@ window.HWPages.scenes = function (scope) {
       return;
     }
     const moving = enabled();
+    const scrolling = moving && scope.isScrolling?.();
     light = scope.lightFrame(now) || lowPower;
-    const frameInterval = 1000 / (light ? 15 : 30);
+    const frameInterval = 1000 / (scrolling ? 8 : light ? 15 : 30);
     if (moving && now < due - 1) {
       wake();
       return;
@@ -783,7 +784,7 @@ window.HWPages.scenes = function (scope) {
       const top = Math.floor(level);
       // Only the band above the waterline can appear in the reflection.
       const q = water.getContext("2d"), pixelScale = g.canvas.height / H;
-      if (reflectionDay !== day || t - reflectionTime >= (light ? 0.18 : 0.09)) {
+      if (reflectionDay !== day || (!scope.isScrolling?.() && t - reflectionTime >= (light ? 0.18 : 0.09))) {
         q.drawImage(g.canvas, 0, (top - 284) * pixelScale, g.canvas.width,
           284 * pixelScale, 0, 0, water.width, water.height);
         reflectionTime = t;

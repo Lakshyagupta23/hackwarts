@@ -108,7 +108,7 @@ window.replayNightfall = function (event) {
     if (!film.paused) idle = setTimeout(() => {
       if (!dialog.querySelector(".ride-tools :focus-visible, input:active"))
         dialog.classList.add("quiet");
-    }, 2800);
+    }, 4000);
   }
   function showStation() {
     station.hidden = false;

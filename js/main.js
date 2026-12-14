@@ -74,7 +74,7 @@ window.HWPages.main = function (scope) {
         '<div class="wrap">' +
           '<div class="owl-post-sheet">' +
             '<div class="owl-brand">' +
-              '<picture><source type="image/avif" srcset="assets/img/owl-small.avif"><img class="post-owl" loading="lazy" fetchpriority="low" src="assets/img/messenger.webp" width="236" height="299" alt="Owl carrying a sealed letter"></picture>' +
+              '<picture><source type="image/avif" srcset="assets/img/owl-small.avif" width="236" height="299"><img class="post-owl" loading="lazy" fetchpriority="low" src="assets/img/messenger.webp" width="236" height="299" alt="Owl carrying a sealed letter"></picture>' +
               '<div><h3>Owl Post</h3><p>Get in touch with the Hackwarts team.</p></div>' +
             '</div>' +
             '<div class="owl-links">' +

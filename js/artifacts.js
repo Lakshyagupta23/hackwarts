@@ -550,8 +550,8 @@ window.HWArtifacts = async function ({
   function chest(t) {
     const open = step(0.9, 2.6, t) * (1 - step(6.25, 7.65, t)),
       energy = open * (0.8 + 0.18 * sin(t * 5)),
-      pose = Math.round(open * 28),
-      theta = (1.49 * pose) / 28;
+      pose = Math.round(open * 14),
+      theta = (1.49 * pose) / 14;
     glow(718, 583, 298, 30, "#010308", 0.99, "source-over");
     group(720, 425, 0, 0.92, () => {
       const A = 0.943,
@@ -794,7 +794,7 @@ window.HWArtifacts = async function ({
         brush.ctx.clip();
         sandTexture ??= off(224, 198, () => {
           brush.ctx.translate(112, 198);
-          for (let j = 0; j < 1450; j++) {
+          for (let j = 0; j < 650; j++) {
             const x = rand(96 + j) * 211 - 105,
               h = rand(j + 700) * 198 - 198;
             rect(x, h, 1.2 + rand(j + 49) * 1.4, 1.8, j % 2 ? "#a55e037e" : "#ffffcba6");
@@ -961,10 +961,12 @@ window.HWArtifacts = async function ({
       star(0, 0, 20, cream);
     }
   }
-  function prepareCloth() {
-    // All four banners use the same weave. Paint the grain once instead of
-    // submitting 74,160 individual rectangles as they scroll into view.
-    const grain = off(244, 504, () => {
+  let clothGrain;
+  const clothCache = [];
+  function prepareCloth(n) {
+    // Paint the weave grain once and each house banner lazily so scrolling
+    // into the gallery never builds all four offscreen textures in one frame.
+    clothGrain ??= off(244, 504, () => {
       const pixels = brush.ctx.createImageData(244, 504);
       for (let i = 0; i < 18540; i++) {
         const k = 4 * (Math.floor(rand(i * 19) * 244) + 244 * Math.floor(rand(i + 22) * 503));
@@ -977,55 +979,56 @@ window.HWArtifacts = async function ({
       }
       brush.ctx.putImageData(pixels, 0, 0);
     });
-    cloths = houses.map((h, n) =>
-      off(244, 504, () => {
-        brush.ctx.save();
-        brush.ctx.beginPath();
-        brush.ctx.moveTo(4, 0);
-        brush.ctx.lineTo(240, 0);
-        brush.ctx.lineTo(240, 498);
-        brush.ctx.lineTo(122, 418);
-        brush.ctx.lineTo(4, 498);
-        brush.ctx.closePath();
-        brush.ctx.clip();
-        const color = ["#105843", "#782031", "#18505a", "#21355d"][n];
-        rect(0, 0, 244, 504, color);
-        for (let y = 0; y < 505; y += 2) rect(0, y, 244, 1, "#09081039");
-        for (let x = 0; x < 245; x += 3) rect(x, 0, 1, 502, "#ffe7ae10");
-        brush.ctx.drawImage(grain, 0, 0);
-        for (let a of [0, 1, 2]) {
-          let m = [7, 15, 24][a];
-          line(
-            "M" +
-              m +
-              " 0V" +
-              (501 - m * 1.85) +
-              "L122 " +
-              (418 - m * 1.36) +
-              "L" +
-              (244 - m) +
-              " " +
-              (501 - m * 1.85) +
-              "V0",
-            a === 2 ? "#dc9c4b" : gold,
-            a === 0 ? 7 : a === 1 ? 3 : 1,
-          );
-        }
-        brush.ctx.setLineDash([3, 4]);
-        line("M29 4V449L122 382L215 449V4", gold, 1);
-        brush.ctx.setLineDash([]);
-        for (let x of [35, 209]) for (let y of [41, 371]) star(x, y, 14, gold);
-        for (let y of [86, 328]) {
-          line("M63 " + y + "h118", "#e0aa59", 1.6);
-          star(122, y, 13, gold);
-          for (let x of [55, 189]) star(x, y, 6, gold);
-        }
-        group(122, 208, 0, 0.91, () => emblem(n));
-        text(h.toUpperCase(), 122, 366, 19, gold, "bold", 1.8);
-        bevel(0, 14, 244, 5);
-        brush.ctx.restore();
-      }),
-    );
+    cloths ??= clothCache;
+    if (clothCache[n]) return;
+    const h = houses[n];
+    clothCache[n] = off(244, 504, () => {
+      brush.ctx.save();
+      brush.ctx.beginPath();
+      brush.ctx.moveTo(4, 0);
+      brush.ctx.lineTo(240, 0);
+      brush.ctx.lineTo(240, 498);
+      brush.ctx.lineTo(122, 418);
+      brush.ctx.lineTo(4, 498);
+      brush.ctx.closePath();
+      brush.ctx.clip();
+      const color = ["#105843", "#782031", "#18505a", "#21355d"][n];
+      rect(0, 0, 244, 504, color);
+      for (let y = 0; y < 505; y += 2) rect(0, y, 244, 1, "#09081039");
+      for (let x = 0; x < 245; x += 3) rect(x, 0, 1, 502, "#ffe7ae10");
+      brush.ctx.drawImage(clothGrain, 0, 0);
+      for (let a of [0, 1, 2]) {
+        let m = [7, 15, 24][a];
+        line(
+          "M" +
+            m +
+            " 0V" +
+            (501 - m * 1.85) +
+            "L122 " +
+            (418 - m * 1.36) +
+            "L" +
+            (244 - m) +
+            " " +
+            (501 - m * 1.85) +
+            "V0",
+          a === 2 ? "#dc9c4b" : gold,
+          a === 0 ? 7 : a === 1 ? 3 : 1,
+        );
+      }
+      brush.ctx.setLineDash([3, 4]);
+      line("M29 4V449L122 382L215 449V4", gold, 1);
+      brush.ctx.setLineDash([]);
+      for (let x of [35, 209]) for (let y of [41, 371]) star(x, y, 14, gold);
+      for (let y of [86, 328]) {
+        line("M63 " + y + "h118", "#e0aa59", 1.6);
+        star(122, y, 13, gold);
+        for (let x of [55, 189]) star(x, y, 6, gold);
+      }
+      group(122, 208, 0, 0.91, () => emblem(n));
+      text(h.toUpperCase(), 122, 366, 19, gold, "bold", 1.8);
+      bevel(0, 14, 244, 5);
+      brush.ctx.restore();
+    });
   }
   // An anchored cloth surface with wind waves travelling down the warp.
   // Each vertical thread is projected from depth and lit by its local normal.
@@ -1129,7 +1132,7 @@ window.HWArtifacts = async function ({
       '<button type="button" data-replay>Replay</button><a href="event.html#tracks">Houses</a><a href="event.html#journey">Timeline →</a><a href="event.html#prizes">Prize Vault</a>',
     );
 
-    play(mapScene, Infinity, "Marauder’s Map — follow the footprints to Hackwarts", nav);
+    play(mapScene, Infinity, "Marauder’s Map — follow the footprints to Hackwarts", nav, 8);
     const scene = $(".artifact-film[open] > div");
     if (!scene) return;
     const sites = [
@@ -1173,7 +1176,7 @@ window.HWArtifacts = async function ({
   }
   let rail;
   function banner(n, t) {
-    if (!cloths) prepareCloth();
+    prepareCloth(n);
     const cx = 252 + n * 312;
     fabric(n, t, 0.96 + 0.28 * sin((pi * t) / 4));
     if (!rail) rail = off(300, 54, () => {
@@ -1207,7 +1210,6 @@ window.HWArtifacts = async function ({
     explore.addEventListener("focus", warmPaper, { once: true });
     explore.addEventListener("click", async (e) => {
       if (
-        !enabled() ||
         e.defaultPrevented ||
         e.ctrlKey ||
         e.metaKey ||
@@ -1219,7 +1221,7 @@ window.HWArtifacts = async function ({
       e.preventDefault();
       const ready = await warmPaper();
       if (!explore.isConnected || document.querySelector("dialog[open]")) return;
-      if (ready === false || !enabled()) location.assign(explore.href);
+      if (ready === false) location.assign(explore.href);
       else openMap();
     });
   }
