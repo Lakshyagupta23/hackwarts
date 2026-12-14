@@ -19,7 +19,7 @@
     "music",
     `<div class="room-heading"><h2>Sound</h2><button aria-label="Close sound controls" id="mute-panel">×</button></div>
     <div class="music-track"><span>Harry Potter soundtrack</span><button type="button" class="trim" id="music-play">Play</button></div>
-    <audio id="ost" preload="none" loop src="assets/audio/soundtrack.mp3"></audio>
+    <audio id="ost" preload="none" loop src="assets/audio/soundtrack.mp3?v=128"></audio>
     <label>Music volume <input id="level" type="range" min="0" max="100"></label>
     <label><input type="checkbox" id="cues" checked> Magical sound effects</label>
     <p id="music-note" role="status"></p>`,
@@ -52,7 +52,7 @@
     });
   }
   function interact(event) {
-    if (event.target !== play) begin();
+    if (event.isTrusted && event.target !== play) begin();
     unlock();
   }
   function soundPanel(open) {
@@ -109,9 +109,9 @@
   });
   window.addEventListener("pageshow", () => {
     if (pref("hw_music") === "off") applyPause();
-    else begin();
   });
-  begin();
+  // Leave the soundtrack unloaded until the first visitor gesture.
+
   let ctx;
   function unlock() {
     if (!cues.checked || !window.AudioContext) return;

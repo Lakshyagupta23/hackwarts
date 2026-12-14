@@ -18,11 +18,7 @@ window.HW_CONFIG = {
   // Leave these unset until the organizers confirm the times.
   JUDGING_START: null,
   WINNERS_AT: null,
-  REG_OPEN_DATE: "18 Dec 2026 (Tentative)",
   REG_DEADLINE: "2027-01-30T23:59:00+05:30",
-  REG_DEADLINE_LABEL: "30 Jan 2027 (Tentative)",
-  ROUND1_RESULT_LABEL: "7 Feb 2027 (Tentative)",
-  FINAL_ROUND_LABEL: "13–14 Feb 2027 (Tentative)",
 
   REG_OPEN: true, // false turns every Register button into "Registration closed"
   TZ: "Asia/Kolkata",
@@ -33,7 +29,6 @@ window.HW_CONFIG = {
   ELIGIBILITY_SUB: "Free Registration • Certificates for all",
   MIN_TEAM: 3,
   MAX_TEAM: 5,
-  TEAM_LABEL: "3 – 5 Members",
   TEAM_SUB: "Free Entry • Expected 2,000–3,000 students",
 
   PRIZE_POOL: "₹1.5 Lakh",
@@ -62,3 +57,25 @@ window.HW_CONFIG = {
   // While null, registration runs honestly in DEMO mode using browser localStorage.
   API_URL: null
 };
+
+// Format every published date from the same IST timestamps used by the clocks.
+(() => {
+  const c = window.HW_CONFIG;
+  const day = new Intl.DateTimeFormat("en-GB", {
+    timeZone: c.TZ, day: "numeric", month: "short", year: "numeric",
+  });
+  const date = (value) => value ? day.format(new Date(value)) : "To be announced";
+  const start = date(c.EVENT_START), end = date(c.EVENT_END);
+  const dates = start === end ? start :
+    start.split(" ").slice(1).join(" ") === end.split(" ").slice(1).join(" ")
+      ? start.split(" ")[0] + "–" + end : start + " – " + end;
+  const time = c.REG_DEADLINE ? new Intl.DateTimeFormat("en-US", {
+    timeZone: c.TZ, hour: "numeric", minute: "2-digit",
+  }).format(new Date(c.REG_DEADLINE)) + " IST" : "Time to be announced";
+  c.labels = {
+    opening: date(c.REG_START), deadline: date(c.REG_DEADLINE), time,
+    results: date(c.ROUND1_RESULT_DAY), final: dates, end,
+    judging: date(c.JUDGING_START || c.EVENT_END), winners: date(c.WINNERS_AT || c.EVENT_END),
+    team: c.MIN_TEAM + "–" + c.MAX_TEAM, prize: c.PRIZE_POOL,
+  };
+})();

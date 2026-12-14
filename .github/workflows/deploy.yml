@@ -29,6 +29,11 @@ jobs:
           git archive HEAD -- '*.html' assets css js | tar -x -C "$RUNNER_TEMP/site"
           test -s "$RUNNER_TEMP/site/index.html"
 
+      - name: Check pages, registration, motion and music in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/checks" --no-audit --no-fund playwright@1.56.1
+          NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/browser.cjs "$RUNNER_TEMP/site"
+
       - name: Install Vercel CLI
         working-directory: ${{ runner.temp }}
         run: npm install --prefix tools --no-audit --no-fund vercel@69.1.0

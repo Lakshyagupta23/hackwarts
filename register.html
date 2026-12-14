@@ -5,10 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Registration — Hackwarts | The Invitation</title>
   <meta name="description" content="Register your 3–5 member team for Hackwarts, the 24-hour college hackathon by HackSphere at IPEC Ghaziabad.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500;1,700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=quiet1">
+  <link rel="stylesheet" href="css/style.css?v=polish1">
   <link rel="icon" href="assets/img/masthead-crest.webp">
   <meta name="theme-color" content="#071c17">
   <meta property="og:type" content="website">
@@ -16,8 +13,8 @@
   <meta property="og:description" content="Register your 3–5 member team for Hackwarts, the 24-hour college hackathon by HackSphere at IPEC Ghaziabad.">
   <meta property="og:image" content="https://hackwarts-cyan.vercel.app/assets/img/hackwarts-map-scene.webp">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="css/academy.css?v=wand2">
-  <link rel="stylesheet" href="css/scenes.css?v=wand2">
+  <link rel="stylesheet" href="css/academy.css?v=polish1">
+  <link rel="stylesheet" href="css/scenes.css?v=polish1">
 </head>
 <body data-page="register">
   <div id="site-header"></div>
@@ -49,6 +46,10 @@
               <h2 class="invitation-heading">Registration Form</h2>
 
 
+              <div class="draft-tools">
+                <span id="draft-status" role="status">Drafts stay in this tab</span>
+                <button type="button" id="discard-draft" hidden>Discard draft</button>
+              </div>
               <div id="reg-errors" class="err-summary" hidden role="alert"></div>
 
               <form id="reg-form" novalidate>
@@ -96,7 +97,7 @@
                   <legend style="font-family:var(--font-head);font-size:20px;color:var(--parchment-ink);margin-bottom:12px;">Team details</legend>
                   <div class="form-grid">
                     <div class="field"><label for="r-team">Team Name *</label><input id="r-team" name="team" required></div>
-                    <div class="field"><label for="team-size">Team Size (3–5 Members) *</label><select id="team-size" name="size" required></select></div>
+                    <div class="field"><label for="team-size">Team Size (<span data-event-label="team">3–5</span> Members) *</label><select id="team-size" name="size" required></select></div>
 
                   </div>
                   <div id="team-members-box"></div>
@@ -114,7 +115,7 @@
                     <input id="r-consent" name="consent" type="checkbox" required style="width:auto;margin-top:4px;">
                     <label for="r-consent" style="font-weight:500;">I confirm all details are accurate, agree to the Hackwarts Rules &amp; Code of Conduct, and have read the <a href="privacy.html" style="color:var(--burgundy);text-decoration:underline;">Privacy Notice</a>. *</label>
                   </div>
-                  <p style="margin:10px 0 0;font-family:var(--font-ui);font-size:12px;color:var(--parchment-muted);">Note: Until the live API endpoint is connected in config.js, entries are saved locally in demo mode (localStorage) and clearly marked on your receipt.</p>
+                  <p id="demo-review" class="reg-preview-note">This saves a demo entry on this device. The organizers will not receive it.</p>
                   <div class="step-actions">
                     <button class="btn-secondary" type="button" data-back>← Edit Details</button>
                     <button id="reg-submit" class="btn-primary" type="submit"><i data-ico="quill"></i> Submit Entry to the Goblet</button>
@@ -131,7 +132,7 @@
             <div class="panel-head"><i data-ico="cap" class="ico-gold"></i><h3>Eligibility</h3></div>
             <ul class="rules-list eligibility-list">
               <li>Students from any college can join.</li>
-              <li>Teams of 3–5 members</li>
+              <li>Teams of <span data-event-label="team">3–5</span> members</li>
               <li>Free registration</li>
               <li>Certificates for all registered participants</li>
             </ul>
@@ -139,10 +140,10 @@
           <div class="dark-panel">
             <div class="panel-head"><i data-ico="cal" class="ico-gold"></i><h3>Key Dates (Tentative)</h3></div>
             <ul class="rules-list registration-dates">
-              <li><strong>Reg Opens</strong> 18 Dec 2026</li>
-              <li><strong>Deadline</strong> <mark>30 Jan 2027</mark></li>
-              <li><strong>Round 1 Results</strong> 7 Feb 2027</li>
-              <li><strong>Final Round</strong> 13–14 Feb 2027</li>
+              <li><strong>Reg Opens</strong> <span data-event-label="opening">18 Dec 2026</span></li>
+              <li><strong>Deadline</strong> <mark><span data-event-label="deadline">30 Jan 2027</span></mark></li>
+              <li><strong>Round 1 Results</strong> <span data-event-label="results">7 Feb 2027</span></li>
+              <li><strong>Final Round</strong> <span data-event-label="final">13–14 Feb 2027</span></li>
             </ul>
           </div>
           <div class="dark-panel">
@@ -155,9 +156,9 @@
           </div>
           <div class="dark-panel">
             <div class="panel-head"><i data-ico="help" class="ico-gold"></i><h3>Frequently Asked Questions</h3></div>
-            <details><summary>Who can register?</summary><p>Students from any college can enter in teams of 3–5.</p></details>
+            <details><summary>Who can register?</summary><p>Students from any college can enter in teams of <span data-event-label="team">3–5</span>.</p></details>
             <details><summary>Is registration free?</summary><p>Yes. There is no team registration fee.</p></details>
-            <details><summary>What happens after submission?</summary><p>Save your reference ID and watch for the Round 1 shortlist.</p></details>
+            <details><summary>What happens after submission?</summary><p>In preview mode, your demo team and sample pass appear in the Common Room.</p></details>
             <a href="event.html#faq">All event questions →</a>
           </div>
         </aside>
@@ -195,14 +196,14 @@
 
   </main>
   <div id="site-footer"></div>
-  <script src="js/config.js?v=mist1"></script>
+  <script src="js/config.js?v=polish1"></script>
   <script src="js/art.js?v=wand2"></script>
   <script src="js/navigation.js?v=music1"></script>
-  <script src="js/sound.js?v=quiet1"></script>
-  <script src="js/main.js?v=quiet1"></script>
+  <script src="js/sound.js?v=polish1"></script>
+  <script src="js/main.js?v=polish1"></script>
   <script src="js/artifacts.js?v=wand2"></script>
-  <script src="js/magic.js?v=wand2"></script>
-  <script src="js/academy.js?v=mist1"></script>
-  <script src="js/scenes.js?v=wand2"></script>
+  <script src="js/magic.js?v=polish1"></script>
+  <script src="js/academy.js?v=polish1"></script>
+  <script src="js/scenes.js?v=polish1"></script>
 </body>
 </html>

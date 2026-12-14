@@ -5,10 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Hackwarts — Event Details | The Goblet of Fire</title>
   <meta name="description" content="Official Event Details for Hackwarts, a 24-hour magical college hackathon by HackSphere at IPEC, Ghaziabad.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500;1,700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=quiet1">
+  <link rel="stylesheet" href="css/style.css?v=polish1">
   <link rel="icon" href="assets/img/masthead-crest.webp">
   <meta name="theme-color" content="#071c17">
   <meta property="og:type" content="website">
@@ -16,7 +13,7 @@
   <meta property="og:description" content="Official Event Details for Hackwarts, a 24-hour magical college hackathon by HackSphere at IPEC, Ghaziabad.">
   <meta property="og:image" content="https://hackwarts-cyan.vercel.app/assets/img/hackwarts-map-scene.webp">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="css/academy.css?v=wand2">
+  <link rel="stylesheet" href="css/academy.css?v=polish1">
 </head>
 <body data-page="event">
   <div id="site-header"></div>
@@ -56,7 +53,7 @@
             <div class="countdown-frame">
               <p class="cd-label">THE TRIAL BEGINS IN</p>
               <div data-countdown></div>
-              <p class="cd-meta">Final Round: 13–14 Feb 2027 (Tentative) • IST</p>
+              <p class="cd-meta">Final Round: <span data-event-label="final">13–14 Feb 2027</span> (Tentative) • IST</p>
             </div>
           </div>
         </div>
@@ -109,7 +106,7 @@
           <article class="dark-panel info-card">
             <i data-ico="cal" class="ico-lg"></i>
             <h4>Event Date</h4>
-            <p class="info-val">13–14 Feb 2027</p>
+            <p class="info-val"><span data-event-label="final">13–14 Feb 2027</span></p>
             <p class="info-sub">24-Hour Final Round (Tentative)</p>
           </article>
           <article class="dark-panel info-card">
@@ -121,7 +118,7 @@
           <article class="dark-panel info-card">
             <i data-ico="people" class="ico-lg"></i>
             <h4>Team Size</h4>
-            <p class="info-val">3 – 5 Members</p>
+            <p class="info-val"><span data-event-label="team">3–5</span> Members</p>
             <p class="info-sub">Free Entry • 2,000–3,000 Expected</p>
           </article>
           <article class="dark-panel info-card">
@@ -133,8 +130,8 @@
           <article class="dark-panel info-card">
             <i data-ico="glass" class="ico-lg"></i>
             <h4>Registration Deadline</h4>
-            <p class="info-val">30 Jan 2027</p>
-            <p class="info-sub">11:59 PM IST (Tentative)</p>
+            <p class="info-val"><span data-event-label="deadline">30 Jan 2027</span></p>
+            <p class="info-sub"><span data-event-label="time">11:59 PM IST</span> (Tentative)</p>
           </article>
         </div>
         <canvas class="brazier-flank" width="240" height="480" aria-hidden="true"></canvas>
@@ -159,27 +156,27 @@
         <div class="journey-nodes" role="list" aria-label="Tentative milestones in Indian Standard Time">
           <div class="j-node" role="listitem">
             <div class="j-icon"><i data-ico="scroll"></i></div>
-            <div><h4>Registrations Open</h4><p>18 Dec 2026 (Tentative)</p></div>
+            <div><h4>Registrations Open</h4><p><span data-event-label="opening">18 Dec 2026</span> (Tentative)</p></div>
           </div>
           <div class="j-node" role="listitem">
             <div class="j-icon"><i data-ico="glass"></i></div>
-            <div><h4>Registrations Close</h4><p>30 Jan 2027 (Tentative)</p></div>
+            <div><h4>Registrations Close</h4><p><span data-event-label="deadline">30 Jan 2027</span> (Tentative)</p></div>
           </div>
           <div class="j-node" role="listitem">
             <div class="j-icon"><i data-ico="map"></i></div>
-            <div><h4>Final Briefing (Online)</h4><p>Round 1 Results: 7 Feb 2027</p></div>
+            <div><h4>Final Briefing (Online)</h4><p>Round 1 Results: <span data-event-label="results">7 Feb 2027</span></p></div>
           </div>
           <div class="j-node" role="listitem">
             <div class="j-icon"><i data-ico="spark"></i></div>
-            <div><h4>Hackathon (24 Hours)</h4><p>13–14 Feb 2027 • IPEC</p></div>
+            <div><h4>Hackathon (24 Hours)</h4><p><span data-event-label="final">13–14 Feb 2027</span> • IPEC</p></div>
           </div>
           <div class="j-node" role="listitem">
             <div class="j-icon"><i data-ico="award"></i></div>
-            <div><h4>Judging &amp; Showcase</h4><p>14 Feb 2027 (Evening • TBD)</p></div>
+            <div><h4>Judging &amp; Showcase</h4><p><span data-event-label="judging">14 Feb 2027</span> (Evening • TBD)</p></div>
           </div>
           <div class="j-node" role="listitem">
             <div class="j-icon"><i data-ico="trophy"></i></div>
-            <div><h4>Winners Announcement</h4><p>14 Feb 2027 (Night • TBD)</p></div>
+            <div><h4>Winners Announcement</h4><p><span data-event-label="winners">14 Feb 2027</span> (Night • TBD)</p></div>
           </div>
         </div>
       </div>
@@ -206,7 +203,7 @@
             <li>Build an original solution to a real-world problem.</li>
             <li>Disclose AI tools during evaluation.</li>
             <li>Complete final-round coding within 24 hours.</li>
-            <li>Teams of 3–5 follow the Code of Conduct.</li>
+            <li>Teams of <span data-event-label="team">3–5</span> follow the Code of Conduct.</li>
             <li>Submission rubrics arrive at the final briefing.</li>
           </ul>
           <div class="panel-footer-btn">
@@ -219,7 +216,7 @@
           <div class="panel-head"><i data-ico="gift" class="ico-gold"></i><h3>The Prize Vault</h3></div>
           
           <div class="vault-chest" data-art="treasureChest" data-img="assets/img/treasury.webp" data-alt="Glowing open treasure chest"></div>
-          <div class="prize-pool-badge">₹1.5 lakh prize pool + goodies</div>
+          <div class="prize-pool-badge"><span data-event-label="prize">₹1.5 Lakh</span> prize pool + goodies</div>
           <h4 class="award-label">Cash prizes</h4>
           <ul class="prize-rows">
             <li><i data-ico="trophy" class="ico-gold"></i><div><strong>Champion</strong><span>Prize amount to be announced</span></div></li>
@@ -307,11 +304,11 @@
               </div>
               <div class="faq-item">
                 <button class="faq-btn" type="button" aria-expanded="false" aria-controls="faq-2"><span>What is the team size?</span><span class="faq-toggle">+</span></button>
-                <div id="faq-2" class="faq-ans" hidden>Each team must have 3 to 5 members as per the official Hackwarts participation guidelines.</div>
+                <div id="faq-2" class="faq-ans" hidden>Each team must have <span data-event-label="team">3–5</span> members as per the official Hackwarts participation guidelines.</div>
               </div>
               <div class="faq-item">
                 <button class="faq-btn" type="button" aria-expanded="false" aria-controls="faq-3"><span>How does Round 1 shortlisting work?</span><span class="faq-toggle">+</span></button>
-                <div id="faq-3" class="faq-ans" hidden>Round 1 is an online shortlisting round where teams submit initial ideas &amp; prototypes, judged on innovation, feasibility, and problem relevance. Results are tentatively on 7 Feb 2027.</div>
+                <div id="faq-3" class="faq-ans" hidden>Round 1 is an online shortlisting round where teams submit initial ideas &amp; prototypes, judged on innovation, feasibility, and problem relevance. Results are tentatively on <span data-event-label="results">7 Feb 2027</span>.</div>
               </div>
               <div class="faq-item">
                 <button class="faq-btn" type="button" aria-expanded="false" aria-controls="faq-4"><span>Are AI tools allowed?</span><span class="faq-toggle">+</span></button>
@@ -323,7 +320,7 @@
               </div>
               <div class="faq-item">
                 <button class="faq-btn" type="button" aria-expanded="false" aria-controls="faq-6"><span>How will winners be selected?</span><span class="faq-toggle">+</span></button>
-                <div id="faq-6" class="faq-ans" hidden>Top shortlisted teams compete at IPEC Ghaziabad on 13–14 Feb 2027 and are evaluated live by expert industry judges on originality, depth, and real-world impact.</div>
+                <div id="faq-6" class="faq-ans" hidden>Top shortlisted teams compete at IPEC Ghaziabad on <span data-event-label="final">13–14 Feb 2027</span> and are evaluated live by expert industry judges on originality, depth, and real-world impact.</div>
               </div>
             </div>
             <div class="timeturner-side" data-art="timeTurner" data-img="assets/img/pendant.webp" data-alt="Golden Time-Turner hourglass"></div>
@@ -357,10 +354,10 @@
         </div>
         <ul class="rules-list" style="margin-bottom:16px;">
           <li><strong>Eligibility:</strong> Open to students from any college. Registration is free.</li>
-          <li><strong>Team Size:</strong> 3 to 5 members per team.</li>
+          <li><strong>Team Size:</strong> <span data-event-label="team">3–5</span> members per team.</li>
           <li><strong>Core Theme:</strong> Open Innovation. Web3-based decentralized solutions are preferred.</li>
           <li><strong>Round 1 (Online):</strong> Submit initial idea &amp; prototype. Shortlisted on innovation, feasibility, and problem relevance.</li>
-          <li><strong>Round 2 (24-Hour Offline Final):</strong> Held at Inderprastha Engineering College (IPEC), Ghaziabad on 13–14 Feb 2027 (tentative).</li>
+          <li><strong>Round 2 (24-Hour Offline Final):</strong> Held at Inderprastha Engineering College (IPEC), Ghaziabad on <span data-event-label="final">13–14 Feb 2027</span> (tentative).</li>
           <li><strong>Integrity:</strong> Original work only. Disclose all AI tools and open-source libraries used.</li>
           <li><strong>Code of Conduct:</strong> Respectful, inclusive behavior is mandatory across all channels and campus spaces.</li>
         </ul>
@@ -370,15 +367,15 @@
 
   </main>
   <div id="site-footer"></div>
-  <script src="js/config.js?v=mist1"></script>
+  <script src="js/config.js?v=polish1"></script>
   <script src="js/art.js?v=wand2"></script>
   <script src="js/navigation.js?v=music1"></script>
-  <script src="js/sound.js?v=quiet1"></script>
-  <script src="js/main.js?v=quiet1"></script>
+  <script src="js/sound.js?v=polish1"></script>
+  <script src="js/main.js?v=polish1"></script>
   <script src="js/artifacts.js?v=wand2"></script>
   <script src="js/qr.js?v=c98a536578"></script>
-  <script src="js/pass.js?v=8e61bbacb5"></script>
-  <script src="js/magic.js?v=wand2"></script>
-  <script src="js/academy.js?v=mist1"></script>
+  <script src="js/pass.js?v=polish1"></script>
+  <script src="js/magic.js?v=polish1"></script>
+  <script src="js/academy.js?v=polish1"></script>
 </body>
 </html>

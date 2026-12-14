@@ -149,6 +149,7 @@ body:has(#lake-view[open]) {
   .lake-scene {
     right: -15%;
     width: 63%;
+    background-image: url("../assets/img/lake-opening-small.webp");
     height: min(29vw, 135px);
     top: 0;
     mask-image: radial-gradient(ellipse 49% 58% at 53% 34%, black 54%, transparent);

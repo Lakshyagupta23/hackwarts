@@ -45,6 +45,7 @@ window.HWPages.academy = function (scope) {
   }
   const { chime } = HWSound;
   // Portable local calendar invitation. Use exact instants so calendar apps convert IST correctly.
+  if (!C.EVENT_START || !C.EVENT_END) all("[data-calendar]").forEach((button) => button.hidden = true);
   all("[data-calendar]").forEach(
     (button) =>
       (button.onclick = () => {
@@ -441,7 +442,7 @@ window.HWPages.academy = function (scope) {
       };
       chime("paper");
     }
-    if (on() && !pref("hw_invited") && !location.hash) {
+    if (on() && !matchMedia("(prefers-reduced-motion: reduce)").matches && !pref("hw_invited") && !location.hash) {
       pref("hw_invited", "yes");
       invite();
     }

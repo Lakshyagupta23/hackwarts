@@ -1,0 +1,193 @@
+// Run with Playwright installed. All requests are served from the local site files.
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+const path = require("node:path");
+const fs = require("node:fs");
+const site = path.resolve(process.argv[2] || ".");
+const origin = "https://hackwarts.test";
+const routes = ["index", "about", "register", "event", "dashboard", "privacy", "404"];
+const issues = [];
+const local = (url) => path.join(site, url.pathname === "/" ? "index.html" : url.pathname);
+const captures = process.env.HW_SCREENSHOTS;
+async function check(browser, width) {
+  const mobile = width < 641;
+  const tab = await browser.newPage({ viewport: { width, height: 820 }, hasTouch: mobile, isMobile: mobile });
+  tab.setDefaultTimeout(8500);
+  const requests = new Set();
+  tab.on("pageerror", (e) => issues.push(tab.url() + " " + e.message));
+  await tab.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    if (
+      !/^\/(?:[a-z0-9]+\.html|(?:assets\/(?:img|audio|fonts)|js|css)\/[\w.-]+)$/.test(url.pathname) ||
+      !fs.existsSync(local(url))
+    ) {
+      issues.push("Missing asset " + url.pathname);
+      return route.fulfill({ status: 404 });
+    }
+    requests.add(url.pathname);
+    return route.fulfill({ path: local(url) });
+  });
+  const go = async (file) => {
+    await tab.goto(origin + "/" + file + ".html");
+    await tab.waitForSelector(".sound-toggle");
+    await tab.evaluate(() => document.fonts.ready);
+  };
+  const capture = async (name) => {
+    if (captures)
+      await tab.screenshot({
+        path: path.join(captures, name + "-" + width + ".jpg"),
+        fullPage: true,
+        quality: 83,
+      });
+  };
+  const links = new Map();
+  for (const file of routes) {
+    await go(file);
+    if (file === "index") {
+      await tab.waitForSelector(".scene-ready");
+      assert(![...requests].some((x) => x.endsWith(".mp3")), "Music downloaded before interaction");
+      assert(requests.has("/assets/img/lakeside-castle" + (mobile ? "-small" : "") + ".webp"));
+      console.log(
+        width,
+        "home local bytes",
+        [...requests].reduce((n, s) => n + fs.statSync(path.join(site, s)).size, 0),
+      );
+      if (await tab.locator(".invite[open]").count()) await tab.keyboard.press("Escape");
+    }
+    await tab.evaluate(() =>
+      Promise.all(
+        [...document.images].map((i) => {
+          i.loading = "eager";
+          return i.decode();
+        }),
+      ),
+    );
+    if (file === "index" || file === "event") {
+      const selector = file === "index" ? ".exp-grid canvas.artifact" : "#tracks canvas.artifact";
+      await tab.locator(selector).first().scrollIntoViewIfNeeded();
+      await tab.waitForFunction((selector) => {
+        const canvases = [...document.querySelectorAll(selector)];
+        return canvases.length > 0 && canvases.every((c) =>
+          c.getContext("2d").getImageData(0, 0, c.width, c.height).data.some((v) => v !== 0)
+        );
+      }, selector);
+      await tab.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    }
+    const info = await tab.evaluate(() => ({
+      overflow: document.documentElement.scrollWidth - innerWidth,
+      ids: Array.from(document.querySelectorAll("[id]"), (n) => n.id),
+      links: Array.from(document.links, (a) => a.href),
+      h1: document.querySelectorAll("h1").length,
+    }));
+    assert.equal(info.h1, 1, file + " heading");
+    assert(info.overflow <= 1, file + " overflow " + info.overflow + " at " + width);
+    links.set(file, info);
+    await capture(file);
+  }
+  for (const [file, info] of links)
+    for (const href of info.links) {
+      const url = new URL(href);
+      if (url.origin !== origin) continue;
+      const target = links.get(url.pathname.slice(1).replace(".html", "") || "index");
+      assert(target, file + " broken link " + href);
+      if (url.hash) assert(target.ids.includes(url.hash.slice(1)), file + " missing anchor " + href);
+    }
+  console.log(width, "page and link checks passed");
+  await go("register");
+  const next = () => tab.click(".reg-step:visible [data-next]");
+  await next();
+  assert((await tab.locator("[aria-invalid=true]").count()) >= 5);
+  for (const [name, value] of Object.entries({
+    name: "Sample Leader",
+    email: "lead@example.com",
+    college: "Sample College",
+    course: "Design",
+  }))
+    await tab.fill("#r-" + name, value);
+  await tab.selectOption("#r-year", { index: 1 });
+  await tab.locator("#track-options label").nth(2).click();
+  await next();
+  await tab.fill("#r-team", "Sample team");
+  await tab.selectOption("#team-size", "5");
+  await tab.fill("#m5n", "Fifth teammate");
+  await tab.selectOption("#team-size", "3");
+  await tab.reload();
+  await tab.selectOption("#team-size", "5");
+  assert.equal(await tab.inputValue("#m5n"), "Fifth teammate");
+  await tab.selectOption("#team-size", "3");
+  for (let i = 2; i <= 3; i++) {
+    await tab.fill("#m" + i + "n", "Teammate " + i);
+    await tab.fill("#m" + i + "e", "LEAD@example.com");
+  }
+  await next();
+  assert.equal(await tab.locator("#team-members-box .field-err").count(), 2);
+  for (let i = 2; i <= 3; i++) await tab.fill("#m" + i + "e", "member" + i + "@example.com");
+  await next();
+  await tab.click('#reg-form a[href="privacy.html"]');
+  await tab.waitForURL("**/privacy.html");
+  await tab.goBack();
+  await tab.waitForSelector("#review-list");
+  await tab.reload();
+  const review = await tab.innerText("#review-list");
+  assert(
+    review.includes("Sample team") && review.includes("Automate") && review.includes("Design — 1st Year"),
+  );
+  assert(!review.includes("Fifth teammate"));
+  assert.equal(await tab.isChecked("#r-consent"), false);
+  await capture("review");
+  if (await tab.evaluate(() => !HW_CONFIG.API_URL)) {
+    await tab.check("#r-consent");
+    await tab.click("#reg-submit");
+    await tab.waitForURL("**/event.html");
+    await tab.waitForSelector("#receipt-demo");
+    assert(
+      await tab.evaluate(
+        () =>
+          !sessionStorage.getItem("hw_registration_v1") &&
+          !("m5n" in JSON.parse(localStorage.getItem("hw_demo_entries"))[0].data),
+      ),
+    );
+    await go("dashboard");
+    await tab.click('[data-panel="team"]');
+    assert.match(await tab.innerText("#team-title"), /Sample team/);
+    await tab.keyboard.press("Escape");
+  }
+  await go("register");
+  await tab.fill("#r-name", "Discard me");
+  tab.once("dialog", (d) => d.accept());
+  await tab.click("#discard-draft");
+  await tab.reload();
+  assert.equal(await tab.inputValue("#r-name"), "");
+  console.log(width, "registration, preview and draft checks passed");
+  await tab.emulateMedia({ reducedMotion: "reduce" });
+  await tab.evaluate(() => localStorage.removeItem("hw_invited"));
+  await go("index");
+  assert.equal(await tab.locator(".invite[open],body.scene-motion").count(), 0);
+  await tab.click(".sound-toggle");
+  await tab.waitForFunction(() => !document.querySelector("#ost").paused);
+  await tab.click("#music-play");
+  await tab.reload();
+  await tab.click('.main-nav a[href="about.html"]');
+  await tab.waitForURL("**/about.html");
+  await tab.keyboard.press("Tab");
+  assert(
+    await tab.evaluate(
+      () => document.querySelector("#ost").paused && localStorage.getItem("hw_music") === "off",
+    ),
+  );
+  await tab.close();
+  console.log(width, "motion, keyboard and music checks passed");
+}
+(async () => {
+  const browser = await chromium.launch({ channel: "chrome", args: ["--mute-audio"] });
+  try {
+    for (const width of [1366, 390]) await check(browser, width);
+    assert.deepEqual(issues, []);
+  } finally {
+    await browser.close();
+  }
+})().catch((e) => {
+  console.error(e, issues);
+  process.exitCode = 1;
+});

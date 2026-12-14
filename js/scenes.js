@@ -223,6 +223,10 @@ window.HWPages.scenes = function (scope) {
     pending = false,
     render;
   const world = $("[data-landscape]");
+  const compact = matchMedia("(max-width: 640px)").matches;
+  const castleFile = compact ? "lakeside-castle-small" : "lakeside-castle";
+  const lowPower = compact || navigator.hardwareConcurrency <= 4 || navigator.connection?.saveData;
+  const frameInterval = lowPower ? 55 : 39;
   function wake() {
     if (!pending && render && !document.hidden && (visible || $("#lake-view[open]"))) {
       pending = true;
@@ -233,7 +237,7 @@ window.HWPages.scenes = function (scope) {
     pending = false;
     if (document.hidden || (!visible && !$("#lake-view[open]"))) return;
     const moving = enabled();
-    if (moving && now - last < 39) {
+    if (moving && now - last < frameInterval) {
       wake();
       return;
     }
@@ -252,8 +256,16 @@ window.HWPages.scenes = function (scope) {
       return;
     }
     if (!world) return;
+    // The opening frame is already present. Yield the main thread to the first paint.
+    if ($(".home-hero") && location.hash !== "#lake") {
+      await new Promise((resolve) => {
+        if ("requestIdleCallback" in window) requestIdleCallback(() => resolve(), { timeout: 600 });
+        else setTimeout(resolve, 60);
+      });
+      if (scope.signal.aborted) return;
+    }
     const [key, file, init] = {
-      home: ["castle", "lakeside-castle", lakeside],
+      home: ["castle", castleFile, lakeside],
       room: ["room", "common-room", lounge],
     }[document.body.dataset.page];
     const image = new Image();
@@ -671,7 +683,7 @@ window.HWPages.scenes = function (scope) {
       drift(mist, breeze * 9 + x * 20, level - 185, 1860, 224, 0.68);
       const scale = 0.497;
       group(339 + x * 32, level - 983 * scale, 0, scale, () => {
-        g.drawImage(img.castle, 0, 0);
+        g.drawImage(img.castle, 0, 0, 1536, 1024);
         for (const [i, [wx, wy]] of [
           [305, 572],
           [306, 443],
@@ -872,7 +884,7 @@ window.HWPages.scenes = function (scope) {
     windowPanel.addEventListener("reveal", async () => {
       if (!panorama) {
         const image = new Image();
-        image.src = "assets/img/lakeside-castle.webp";
+        image.src = "assets/img/" + castleFile + ".webp";
         try {
           await image.decode();
           if (scope.signal.aborted) return;

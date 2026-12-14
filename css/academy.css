@@ -1138,3 +1138,25 @@ body:not(.scene-motion) .repeat-invite {
     bold 13px/1.2 Georgia,
     serif;
 }
+
+.draft-tools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font: 14px/1.4 Georgia, serif;
+  color: #58371c;
+  margin: 6px 0 12px;
+}
+#discard-draft {
+  font: inherit;
+  background: none;
+  color: #771c28;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border: 0;
+  padding: 4px;
+}
+#review-list dd { overflow-wrap: anywhere; }
+#team-members-box [hidden] { display: none; }

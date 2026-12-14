@@ -878,6 +878,16 @@ window.HWPages.magic = function (scope) {
       scope.frame(frame);
     }
   }
+  // Draw a still just before an illustration enters view. Only visible
+  // elements join the continuous animation loop.
+  const prepare = scope.observe(new IntersectionObserver((entries, observer) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const item = layers.find((l) => l.target === entry.target);
+      if (item && !item.elapsed) render(item);
+      observer.unobserve(entry.target);
+    }
+  }, {rootMargin: "280px"}));
   const visibility = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       const layer = layers.find((l) => l.target === entry.target);
@@ -896,12 +906,8 @@ window.HWPages.magic = function (scope) {
       interval: fps ? 1 / fps : 0,
       nextDraw: 0,
     };
-    // Keep a first frame on all artwork, including items outside the viewport.
-    // Defer until the caller has finished initializing the drawing closure.
-    queueMicrotask(() => {
-      if (!scope.signal.aborted && !item.elapsed) render(item);
-    });
     layers.push(item);
+    prepare.observe(target);
     visibility.observe(target);
     return item;
   }
@@ -913,13 +919,14 @@ window.HWPages.magic = function (scope) {
     item.draw(item.elapsed);
     g.restore();
   }
+  const minFrameMs = navigator.hardwareConcurrency <= 4 || navigator.connection?.saveData ? 49 : 31;
   function frame(now) {
     queued = false;
     if (document.hidden || !enabled()) {
       previous = null;
       return;
     }
-    if (previous !== null && now - previous < 31) {
+    if (previous !== null && now - previous < minFrameMs) {
       requestFrame();
       return;
     }

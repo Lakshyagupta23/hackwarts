@@ -54,7 +54,7 @@ window.HWPass = function (canvas) {
       black = "#351910";
     if (art["masthead-crest"]) g.drawImage(art["masthead-crest"], 52, 34, 111, 88);
     ink("Hackwarts", 179, 104, 72, gold, 385, "bold");
-    ink("IPEC   ✦   2027", 708, 94, 34, gold, 243);
+    ink("IPEC   ✦   " + HW_CONFIG.labels.final.slice(-4), 708, 94, 34, gold, 243);
     g.save();
     g.beginPath();
     g.roundRect(59, 208, 230, 298, [106, 106, 10, 10]);
@@ -103,7 +103,7 @@ window.HWPass = function (canvas) {
     g.lineWidth = 2;
     g.strokeStyle = "#92612b";
     g.stroke();
-    ink("13–14 FEB 2027    ✦    GHAZIABAD    •    TENTATIVE", 63, 638, 31, black, 863, "bold");
+    ink(HW_CONFIG.labels.final.toUpperCase() + "    ✦    GHAZIABAD    •    TENTATIVE", 63, 638, 31, black, 863, "bold");
     g.textAlign = "center";
     ink("DEMO PASS", 1155, 97, 36, gold, 262, "bold");
     const ref = entry.reference + "-" + (member + 1);

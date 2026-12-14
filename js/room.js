@@ -215,9 +215,9 @@ window.HWPages.room = function (scope) {
       "Hackwarts-project.json",
     );
   for (const [label, date] of [
-    ["Registration closes", C.REG_DEADLINE_LABEL],
-    ["Round 1 results", C.ROUND1_RESULT_LABEL],
-    ["Campus final", C.FINAL_ROUND_LABEL],
+    ["Registration closes", C.labels.deadline + " (Tentative)"],
+    ["Round 1 results", C.labels.results + " (Tentative)"],
+    ["Campus final", C.labels.final + " (Tentative)"],
   ]) {
     const term = document.createElement("dt"),
       value = document.createElement("dd");

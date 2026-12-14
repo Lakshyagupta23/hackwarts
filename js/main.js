@@ -33,8 +33,11 @@ window.HWPages.main = function (scope) {
     ["event.html", "event", "Event Details"],
     ["dashboard.html", "room", "Common Room"]
   ];
+  $$("[data-event-label]").forEach(function (el) {
+    el.textContent = C.labels[el.dataset.eventLabel];
+  });
   var ctaHtml = C.REG_OPEN
-    ? '<a class="btn-primary header-cta" href="register.html">' + window.hwIco("quill") + ' Register Now</a>'
+    ? '<a class="btn-primary header-cta" href="register.html">' + window.hwIco("quill") + (C.API_URL ? " Register Now" : " Try Demo") + "</a>"
     : '<span class="btn-primary header-cta" aria-disabled="true">Registration Closed</span>';
 
   var headerEl = $("#site-header");
@@ -93,12 +96,17 @@ window.HWPages.main = function (scope) {
       '</footer>';
   }
 
+  if (!C.API_URL) {
+    var demoLink = $(".home-map-band a[href='register.html'], main a.btn-primary[href='register.html']");
+    if (demoLink) demoLink.lastChild.textContent = " Preview Registration →";
+  }
+
   // The About page already includes the expanded Owl Post directory.
   if (page === "about") $(".owl-post-sheet").remove();
 
   /* ---------- 4. Animation preferences and wand cursor ---------- */
   function scenesEnabled() {
-    return ls("hw_fx") !== "off";
+    return (ls("hw_fx") ?? (reduced ? "off" : "on")) === "on";
   }
   var fxOn = scenesEnabled();
   function applyFx() {
@@ -148,7 +156,7 @@ window.HWPages.main = function (scope) {
     layer.remove();
   }
   function followMouse(ev) {
-    if (!fxOn || ev.pointerType !== "mouse" || !wand.naturalWidth ||
+    if ((!fxOn && !reduced) || ev.pointerType !== "mouse" || !wand.naturalWidth ||
         ev.target.closest("input,textarea,select,[contenteditable],[disabled]")) {
       hideWand();
       return;
@@ -331,8 +339,9 @@ window.HWPages.main = function (scope) {
   /* ---------- 11. Registration: Sealed Envelope + 3-Step Form ---------- */
   var regForm = $("#reg-form");
   if (regForm) {
+    if (C.API_URL) $("#demo-review").hidden = true;
     if (!C.API_URL && C.REG_OPEN) {
-      $(".invitation-heading").insertAdjacentHTML("afterend", '<p class="reg-preview-note">Demo registration • Use sample details. Entries stay in this browser.</p>');
+      $(".invitation-heading").insertAdjacentHTML("afterend", '<p class="reg-preview-note">Registration preview · Use sample details. Entries stay in this browser.</p>');
     }
     var formWrap = $("#reg-form-wrap");
     var steps = $$(".reg-step", regForm);
@@ -385,23 +394,25 @@ window.HWPages.main = function (scope) {
       }
 
       var memBox = $("#team-members-box");
-      function renderMembers() {
-        if (!memBox || !sizeSel) return;
-        var count = parseInt(sizeSel.value, 10) || 3;
-        var members = new FormData(regForm);
-        memBox.replaceChildren();
-        for (var m = 2; m <= count; m++) {
-          memBox.insertAdjacentHTML("beforeend",
+      // Build the rows once so changing the team size never destroys a name or email.
+      for (var m = 2; m <= C.MAX_TEAM; m++) {
+        memBox.insertAdjacentHTML("beforeend",
             '<div class="form-grid" style="margin-top:10px;">' +
               '<div class="field"><label for="m' + m + 'n">Member ' + m + ' Full Name *</label><input id="m' + m + 'n" name="m' + m + 'n" required></div>' +
               '<div class="field"><label for="m' + m + 'e">Member ' + m + ' Email *</label><input id="m' + m + 'e" name="m' + m + 'e" type="email" required></div>' +
             '</div>');
-        }
-        $$("input", memBox).forEach(function (input) {
-          input.value = members.get(input.name) || "";
+      }
+      function renderMembers() {
+        Array.from(memBox.children).forEach(function (row, index) {
+          row.hidden = index + 2 > Number(sizeSel.value);
+          $$("input", row).forEach(function (input) {
+            input.disabled = row.hidden;
+            if (row.hidden) clearError(input);
+          });
         });
       }
-      if (sizeSel) { sizeSel.addEventListener("change", renderMembers); renderMembers(); }
+      sizeSel.addEventListener("change", renderMembers);
+      renderMembers();
 
       function showStep(n, moveFocus) {
         cur = n;
@@ -419,27 +430,44 @@ window.HWPages.main = function (scope) {
         }
       }
 
-      function validateStep(n) {
+      function clearError(el) {
+        var prev = el.parentNode.querySelector(".field-err");
+        if (prev) prev.remove();
+        el.removeAttribute("aria-invalid");
+        el.removeAttribute("aria-describedby");
+        el.setCustomValidity("");
+      }
+      function validateStep(n, silent) {
         var bad = [];
+        var emails = new Set();
+        if (n === 1) emails.add($("#r-email").value.trim().toLowerCase());
         $$("input,select,textarea", steps[n]).forEach(function (el) {
-          var prev = el.parentNode.querySelector(".field-err");
-          if (prev) prev.remove();
-          el.removeAttribute("aria-invalid");
+          clearError(el);
+          if (el.disabled) return;
+          if (el.type === "text" && el.required && !el.value.trim()) el.setCustomValidity("Enter a value.");
+          if (el.type === "email" && el.value) {
+            var address = el.value.trim().toLowerCase();
+            if (emails.has(address)) el.setCustomValidity("Use a different email for each team member.");
+            emails.add(address);
+          }
           if (!el.checkValidity()) {
+            bad.push(el);
+            if (silent) return;
             el.setAttribute("aria-invalid", "true");
             var msg = document.createElement("span");
             msg.className = "field-err";
+            msg.id = (el.id || el.name) + "-error";
+            el.setAttribute("aria-describedby", msg.id);
             msg.textContent = el.validationMessage;
             el.parentNode.appendChild(msg);
-            bad.push(el);
           }
         });
-        if (bad.length && errBox) {
+        if (bad.length && !silent) {
           errBox.hidden = false;
-          errBox.innerHTML = "<strong>Please fix " + bad.length + " required field" + (bad.length > 1 ? "s" : "") + " before continuing.</strong>";
+          errBox.textContent = "Check " + bad.length + " field" + (bad.length > 1 ? "s" : "") + " before continuing.";
           bad[0].focus();
         }
-        return bad.length === 0;
+        return !bad.length;
       }
 
       function collectData() {
@@ -456,7 +484,7 @@ window.HWPages.main = function (scope) {
           ["Leader Name", d.name],
           ["Email", d.email],
           ["College", d.college],
-          ["Course & Year", d.course + " — Year " + d.year],
+          ["Course & Year", d.course + " — " + d.year],
           ["Team Name", d.team + " (" + d.size + " members)"],
           ["Preferred House / Track", d.track]
         ];
@@ -474,19 +502,96 @@ window.HWPages.main = function (scope) {
       }
 
       $$("[data-next]", regForm).forEach(function (b) {
-        b.addEventListener("click", function () { if (validateStep(cur)) showStep(cur + 1, true); });
+        b.addEventListener("click", function () { if (validateStep(cur)) { showStep(cur + 1, true); saveDraft(); } });
       });
       $$("[data-back]", regForm).forEach(function (b) {
-        b.addEventListener("click", function () { showStep(cur - 1, true); });
+        b.addEventListener("click", function () { showStep(cur - 1, true); saveDraft(); });
       });
-      showStep(0);
-
-      var clientToken = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now());
+      var draftKey = "hw_registration_v1";
+      var saved = $("#draft-status"), discard = $("#discard-draft");
       var submitted = false;
+      var clientToken = window.crypto?.randomUUID?.() || String(Date.now());
+      var fields = $$("input[name], select[name]", regForm).filter(function (field) {
+        return field.name !== "consent";
+      });
+
+      // Keep inactive members in this tab, but never include them in a submission.
+      function saveDraft() {
+        if (submitted) return;
+        var values = {};
+        fields.forEach(function (field) {
+          if (field.type !== "radio" || field.checked) values[field.name] = field.value;
+        });
+        discard.hidden = false;
+        try {
+          sessionStorage.setItem(draftKey, JSON.stringify({ values: values, step: cur, clientToken: clientToken }));
+          saved.textContent = "Draft saved in this tab";
+        } catch {
+          saved.textContent = "Draft storage unavailable. Keep this page open.";
+        }
+      }
+      function clearDraft() {
+        try { sessionStorage.removeItem(draftKey); } catch {}
+      }
+      function restoreDraft() {
+        var draft;
+        try { draft = JSON.parse(sessionStorage.getItem(draftKey)); } catch {}
+        if (!draft || !draft.values) return 0;
+        fields.forEach(function (field) {
+          var value = draft.values[field.name];
+          if (typeof value !== "string") return;
+          if (field.type === "radio") field.checked = field.value === value;
+          else field.value = value;
+        });
+        if (!sizeSel.value) sizeSel.selectedIndex = 0;
+        renderMembers();
+        if (typeof draft.clientToken === "string") clientToken = draft.clientToken;
+        discard.hidden = false;
+        saved.textContent = "Draft restored in this tab";
+        var step = 0;
+        while (step < 2 && step < draft.step && validateStep(step, true)) step++;
+        return step;
+      }
+      discard.onclick = function () {
+        if (submitted || !confirm("Discard this registration draft and clear all fields?")) return;
+        clearDraft();
+        regForm.reset();
+        fields.forEach(function (field) {
+          if (field.type === "radio") field.checked = field === $("input[name=track]", regForm);
+          else if (field.tagName === "SELECT") field.selectedIndex = 0;
+          else field.value = "";
+          clearError(field);
+        });
+        renderMembers();
+        $("#review-list").replaceChildren();
+        $("input[name=track]:checked", regForm).dispatchEvent(new Event("change", { bubbles: true }));
+        clientToken = window.crypto?.randomUUID?.() || String(Date.now());
+        saved.textContent = "Draft cleared";
+        discard.hidden = true;
+        showStep(0, true);
+      };
+      regForm.addEventListener("input", function (ev) {
+        clearError(ev.target);
+        if (ev.target.name !== "consent") saveDraft();
+      });
+      regForm.addEventListener("change", function (ev) {
+        if (ev.isTrusted && ev.target.name !== "consent") saveDraft();
+      });
+      $("#r-consent").checked = false;
+      showStep(restoreDraft(), false);
       regForm.addEventListener("submit", function (ev) {
         ev.preventDefault();
         if (submitted || cur !== 2 || !validateStep(2)) return;
+        for (var index = 0; index < 2; index++) {
+          if (!validateStep(index, true)) {
+            showStep(index, true);
+            validateStep(index);
+            return;
+          }
+        }
         submitted = true;
+        discard.disabled = true;
+        $$("[data-back]", regForm).forEach(function (button) { button.disabled = true; });
         chips[2].removeAttribute("aria-current");
         chips[3].setAttribute("aria-current", "step");
         subBtn.disabled = true;
@@ -494,12 +599,15 @@ window.HWPages.main = function (scope) {
         var payload = collectData();
         payload.clientToken = clientToken;
         function finish(res) {
+          clearDraft();
           sessionStorage.setItem("hw_receipt", JSON.stringify({ reference: res.reference, demo: res.demo, team: payload.team, track: payload.track }));
           sessionStorage.setItem("hw_anim", "1");
           if (!scope.signal.aborted) HWPages.navigate("event.html");
         }
         function fail(err) {
           submitted = false;
+          discard.disabled = false;
+          $$("[data-back]", regForm).forEach(function (button) { button.disabled = false; });
           chips[3].removeAttribute("aria-current");
           chips[2].setAttribute("aria-current", "step");
           subBtn.disabled = false;
