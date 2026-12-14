@@ -565,6 +565,7 @@ window.HWArtifacts = async function ({
       }
   }
   let hoard;
+  const lids = [];
   const plates = new Map();
   function chest(t, mini = false) {
     const open = step(0.9, 2.6, t) * (1 - step(6.25, 7.65, t)),
@@ -600,69 +601,80 @@ window.HWArtifacts = async function ({
         "#c78336",
         12,
       );
-      const lidSide = [];
-      for (let i = 0; i <= 44; i++) lidSide.push(lid(245, (pi * i) / 44));
-      // Rolled metal hoops follow a cylindrical roof about a fixed back hinge.
-      for (let i = 42; i > 0; i--) {
-        const f = (i * pi) / 42,
-          k = ((i - 1) * pi) / 42;
-        if (sin(k + 0.03 + theta - 0.25) < 0 && k > pi / 2) continue;
-        let l = lid(-245, k),
-          r = lid(245, k);
-        const wood = linear(...l, ...r, "#210900", "#5d2110", "#873c19", "#411208", "#75321d", "#2a0c07");
-        poly([l, r, lid(245, f), lid(-245, f)], wood, wood, 1.6);
-        if (i % 4 === 0) poly([l, r], null, "#270e04", 2);
-        for (let x of [-228, -106, 0, 106, 228]) {
-          let a = lid(x - 14, k),
-            b = lid(x + 14, k);
-          const metal = linear(...a, ...b, ...bronze);
-          poly([a, b, lid(x + 14, f), lid(x - 14, f)], metal, metal, 1.4);
-          if (i % 5 === 0) jewel(...lid(x, f), 3.6);
-        }
-      }
-      poly(lidSide, "#4a1c0b", "#e89627", 7);
-      poly(lidSide, null, "#fff2ae", 1.5);
-      let front = lid(0, 0),
-        rear = lid(0, pi);
-      if (front[1] < rear[1]) {
-        const inside = [lid(-245, 0), lid(245, 0), lid(245, pi), lid(-245, pi)];
-        poly(inside, linear(...front, ...rear, "#32120c", "#1e0804", "#5f2106", "#fab32c"), "#a95716", 11);
-        poly(inside, null, "#ffc75d", 3);
-        for (let x = -227; x <= 227; x += 27) poly([lid(x, 0), lid(x, pi)], null, "#230b0675", 2);
-        group(...front, 0, 1, () => {
-          brush.ctx.transform(A, B * C, (rear[0] - front[0]) / 215, (rear[1] - front[1]) / 215, 0, 0);
-          for (let s of [1, 0.93]) {
-            brush.ctx.strokeStyle = "#c2843c";
-            brush.ctx.lineWidth = 2;
-            brush.ctx.strokeRect(-225 * s, 107 - 85 * s, 450 * s, 170 * s);
+      function paintLid() {
+        const lidSide = [];
+        for (let i = 0; i <= 44; i++) lidSide.push(lid(245, (pi * i) / 44));
+        // Rolled metal hoops follow a cylindrical roof about a fixed back hinge.
+        const segments = mini ? 15 : 42;
+        for (let i = segments; i > 0; i--) {
+          const f = (i * pi) / 42,
+            k = ((i - 1) * pi) / segments;
+          if (sin(k + 0.03 + theta - 0.25) < 0 && k > pi / 2) continue;
+          let l = lid(-245, k),
+            r = lid(245, k);
+          const wood = linear(...l, ...r, "#210900", "#5d2110", "#873c19", "#411208", "#75321d", "#2a0c07");
+          poly([l, r, lid(245, f), lid(-245, f)], wood, wood, 1.6);
+          if (i % 4 === 0) poly([l, r], null, "#270e04", 2);
+          for (let x of [-228, -106, 0, 106, 228]) {
+            let a = lid(x - 14, k),
+              b = lid(x + 14, k);
+            const metal = linear(...a, ...b, ...bronze);
+            poly([a, b, lid(x + 14, f), lid(x - 14, f)], metal, metal, 1.4);
+            if (i % 5 === 0) jewel(...lid(x, f), 3.6);
           }
-          for (let d of [-1, 1])
-            group(0, 110, 0, 1, () => {
-              brush.ctx.scale(d, 1);
-              line(
-                "M54 0H180L200 -20M80 0Q123 -42 158 -18Q185 1 194 -48M80 0Q123 42 158 18Q185 -1 194 48",
-                "#ecad53",
-                2,
-              );
-              star(158, 0, 14, gold);
-            });
-          oval(0, 110, 48, 48, null, gold, 2);
-          star(0, 110, 48, gold);
-          star(0, 110, 36, "#d8861b", pi / 4);
-          jewel(0, 110, 12);
-        });
+        }
+        poly(lidSide, "#4a1c0b", "#e89627", 7);
+        poly(lidSide, null, "#fff2ae", 1.5);
+        let front = lid(0, 0),
+          rear = lid(0, pi);
+        if (front[1] < rear[1]) {
+          const inside = [lid(-245, 0), lid(245, 0), lid(245, pi), lid(-245, pi)];
+          poly(inside, linear(...front, ...rear, "#32120c", "#1e0804", "#5f2106", "#fab32c"), "#a95716", 11);
+          poly(inside, null, "#ffc75d", 3);
+          for (let x = -227; x <= 227; x += 27) poly([lid(x, 0), lid(x, pi)], null, "#230b0675", 2);
+          group(...front, 0, 1, () => {
+            brush.ctx.transform(A, B * C, (rear[0] - front[0]) / 215, (rear[1] - front[1]) / 215, 0, 0);
+            for (let s of [1, 0.93]) {
+              brush.ctx.strokeStyle = "#c2843c";
+              brush.ctx.lineWidth = 2;
+              brush.ctx.strokeRect(-225 * s, 107 - 85 * s, 450 * s, 170 * s);
+            }
+            for (let d of [-1, 1])
+              group(0, 110, 0, 1, () => {
+                brush.ctx.scale(d, 1);
+                line(
+                  "M54 0H180L200 -20M80 0Q123 -42 158 -18Q185 1 194 -48M80 0Q123 42 158 18Q185 -1 194 48",
+                  "#ecad53",
+                  2,
+                );
+                star(158, 0, 14, gold);
+              });
+            oval(0, 110, 48, 48, null, gold, 2);
+            star(0, 110, 48, gold);
+            star(0, 110, 36, "#d8861b", pi / 4);
+            jewel(0, 110, 12);
+          });
+        }
+        span(
+          -245,
+          245,
+          (x) => lid(x, 0),
+          () => {
+            bevel(-245, -10, 490, 18);
+            for (let x = -230; x <= 230; x += 20) jewel(x, 0, 4);
+            path("M-29 -6L-15 -26H15L29 -6V10L0 33L-29 10Z", brass(0, 32), gold, 2);
+            jewel(0, 0, 12);
+          },
+        );
       }
-      span(
-        -245,
-        245,
-        (x) => lid(x, 0),
-        () => {
-          bevel(-245, -10, 490, 18);
-          for (let x = -230; x <= 230; x += 20) jewel(x, 0, 4);
-          path("M-29 -6L-15 -26H15L29 -6V10L0 33L-29 10Z", brass(0, 32), gold, 2);
-          jewel(0, 0, 12);
-        },
-      );
+      // At rest the brass, wood and hinges are identical on every tick.
+      if (mini && (open === 0 || open === 1)) {
+        lids[open] ??= off(660, 510, () => {
+          brush.ctx.translate(330, 400);
+          paintLid();
+        });
+        brush.ctx.drawImage(lids[open], -330, -400);
+      } else paintLid();
       if (open > 0) {
         group(
           0,
@@ -817,6 +829,7 @@ window.HWArtifacts = async function ({
       line("M58 -73Q31 -42 14 -32", "#f3ffa881", 1.6);
     });
   }
+  let clockFrame;
   function timepiece(t, state, mini = false) {
     if (!areas) measureSand();
     if (!mini) hall(t, 0.24);
@@ -845,50 +858,55 @@ window.HWArtifacts = async function ({
         });
       }
       glow(0, 0, 62, 50, "#ffb21a", 0.56 + 0.18 * sin(5 * t));
-      for (let side of [-1, 1]) {
-        const x = side * 136;
-        group(x, 0, 0, 1, () => {
-          rect(-7, -216, 14, 432, brass(0, 7));
-          for (let d of [1, -1])
-            group(0, 0, d === 1 ? 0 : pi, 1, () => {
-              path("M-14 198L-16 167 Q-5 151 -7 130 H7 Q5 151 16 167L14 198Z", brass(0, 15), "#653610", 1);
-              for (const [y, w] of [
-                [198, 19],
-                [187, 17],
-                [165, 17],
-                [151, 12],
-                [138, 10],
-                [66, 10],
-                [55, 10],
-                [18, 13],
-              ])
-                bevel(-w, y, w * 2, 7);
-              path("M-7 32Q-19 16 -9 0Q-19 -16 -7 -32H7Q19 -16 9 0Q19 16 7 32Z", brass(0, 13));
-            });
-          jewel(0, 0, 14);
-          star(0, 0, 26, gold);
-          oval(0, 0, 6, 6, "#62e8cb");
-        });
-        group(0, 0, side > 0 ? 0 : pi, 1, () => {
-          for (const [y, w, h] of [
-            [192, 114, 9],
-            [198, 128, 9],
-            [205, 165, 8],
-            [212, 155, 23],
-            [231, 166, 10],
-            [239, 153, 5],
-          ]) {
-            rect(-w, y, 2 * w, h, brass(0, w));
-            bevel(-w, y - 1, 2 * w, 4);
-          }
-          for (let i = -9; i <= 9; i++) {
-            let x = 151 * sin(i * 0.16);
-            star(x, 223, i % 3 ? 5 : 9, "#421802");
-            star(x - 1, 222, i % 3 ? 4 : 8, gold);
-          }
-          for (let x of [-137, 137]) jewel(x, 214, 10);
-        });
-      }
+      // Only the sand and highlights move. Reuse the metal frame at both sizes.
+      clockFrame ??= off(360, 504, () => {
+        brush.ctx.translate(180, 252);
+        for (let side of [-1, 1]) {
+          const x = side * 136;
+          group(x, 0, 0, 1, () => {
+            rect(-7, -216, 14, 432, brass(0, 7));
+            for (let d of [1, -1])
+              group(0, 0, d === 1 ? 0 : pi, 1, () => {
+                path("M-14 198L-16 167 Q-5 151 -7 130 H7 Q5 151 16 167L14 198Z", brass(0, 15), "#653610", 1);
+                for (const [y, w] of [
+                  [198, 19],
+                  [187, 17],
+                  [165, 17],
+                  [151, 12],
+                  [138, 10],
+                  [66, 10],
+                  [55, 10],
+                  [18, 13],
+                ])
+                  bevel(-w, y, w * 2, 7);
+                path("M-7 32Q-19 16 -9 0Q-19 -16 -7 -32H7Q19 -16 9 0Q19 16 7 32Z", brass(0, 13));
+              });
+            jewel(0, 0, 14);
+            star(0, 0, 26, gold);
+            oval(0, 0, 6, 6, "#62e8cb");
+          });
+          group(0, 0, side > 0 ? 0 : pi, 1, () => {
+            for (const [y, w, h] of [
+              [192, 114, 9],
+              [198, 128, 9],
+              [205, 165, 8],
+              [212, 155, 23],
+              [231, 166, 10],
+              [239, 153, 5],
+            ]) {
+              rect(-w, y, 2 * w, h, brass(0, w));
+              bevel(-w, y - 1, 2 * w, 4);
+            }
+            for (let i = -9; i <= 9; i++) {
+              let x = 151 * sin(i * 0.16);
+              star(x, 223, i % 3 ? 5 : 9, "#421802");
+              star(x - 1, 222, i % 3 ? 4 : 8, gold);
+            }
+            for (let x of [-137, 137]) jewel(x, 214, 10);
+          });
+        }
+      });
+      brush.ctx.drawImage(clockFrame, -180, -252);
       gleam(136, -164, 21, 0.76 + 0.24 * sin(t * 4));
       gleam(-110, 208, 13, 0.55 + 0.39 * cos(t * 6));
     });
@@ -912,7 +930,12 @@ window.HWArtifacts = async function ({
       }
   }
 
-  const shade = surface(64, 36);
+  function shading(width, height) {
+    const canvas = surface(width, height);
+    const ctx = canvas.getContext("2d");
+    return { canvas, ctx, pixels: ctx.createImageData(width, height) };
+  }
+  const fullShade = shading(64, 36);
   const houses = houseNames;
   function emblem(n) {
     const metal = linear(-85, -66, 49, 83, "#a65c13", "#ffeea2", "#e4a13a", "#ffefb1", "#c6841d");
@@ -983,6 +1006,21 @@ window.HWArtifacts = async function ({
     }
   }
   function prepareCloth() {
+    // All four banners use the same weave. Paint the grain once instead of
+    // submitting 74,160 individual rectangles as they scroll into view.
+    const grain = off(244, 504, () => {
+      const pixels = brush.ctx.createImageData(244, 504);
+      for (let i = 0; i < 18540; i++) {
+        const k = 4 * (Math.floor(rand(i * 19) * 244) + 244 * Math.floor(rand(i + 22) * 503));
+        for (const j of [k, k + 976]) {
+          pixels.data[j] = 3;
+          pixels.data[j + 1] = 8;
+          pixels.data[j + 2] = 21;
+          pixels.data[j + 3] += 41;
+        }
+      }
+      brush.ctx.putImageData(pixels, 0, 0);
+    });
     cloths = houses.map((h, n) =>
       off(244, 504, () => {
         brush.ctx.save();
@@ -998,7 +1036,7 @@ window.HWArtifacts = async function ({
         rect(0, 0, 244, 504, color);
         for (let y = 0; y < 505; y += 2) rect(0, y, 244, 1, "#09081039");
         for (let x = 0; x < 245; x += 3) rect(x, 0, 1, 502, "#ffe7ae10");
-        for (let i = 0; i < 18540; i++) rect(rand(i * 19) * 244, rand(i + 22) * 505, 1, 2, "#03081529");
+        brush.ctx.drawImage(grain, 0, 0);
         for (let a of [0, 1, 2]) {
           let m = [7, 15, 24][a];
           line(
@@ -1050,8 +1088,8 @@ window.HWArtifacts = async function ({
       let dy = v * wind * (14 * sin(u * 6 + n + 2 * K - 2 * v) + 4 * sin(u * 19 - 3 * K) + z * 0.28);
       return [cx + 244 * (u - 0.5) + dx + ((cx - 720) * z) / 4500, 98 + v * 504 + dy, z];
     };
-    const cols = mini ? 26 : 61,
-      rows = mini ? 12 : 16,
+    const cols = mini ? 7 : 36,
+      rows = mini ? 4 : 14,
       sw = 244 / cols,
       sh = 504 / rows;
     let prev = Array.from({ length: cols + 1 }, (_, i) => point(i / cols, 0));
@@ -1083,16 +1121,31 @@ window.HWArtifacts = async function ({
     // Directional silk highlights, with a soft occlusion band beneath the rail.
     brush.ctx.save();
     brush.ctx.globalCompositeOperation = "source-atop";
-    const q = shade.getContext("2d"),
-      buf = q.createImageData(64, 36);
-    for (let j = 0; j < 36; j++) {
-      const v = j / 35;
-      for (let i = 0; i < 64; i++) {
-        const u = ((i / 63) * 340 - 48) / 244,
+    if (mini) {
+      // At icon size a single diagonal band of folds follows the same wave.
+      // Avoid a separate pixel buffer and texture upload for each small flag.
+      const folds = brush.ctx.createLinearGradient(cx - 156, 320, cx + 156, 358);
+      for (let i = 0; i <= 24; i++) {
+        const u = (i / 24 - 0.5) * 1.28 + 0.5;
+        const slope = (wave(u + 0.008, 0.5) - wave(u - 0.008, 0.5)) * 2.5;
+        const light = cos(slope * 1.45 - 0.52) + 0.16 * wave(u, 0.5);
+        folds.addColorStop(i / 24, light > 0.9
+          ? `rgba(255,229,173,${(light - 0.9) * 0.74})`
+          : `rgba(4,2,10,${clamp((0.9 - light) * 0.34 + 0.07, 0, 0.65)})`);
+      }
+      rect(cx - 170, 98, 340, 550, folds);
+      brush.ctx.restore();
+      return;
+    }
+    const { canvas: shade, ctx: q, pixels: buf } = fullShade;
+    for (let j = 0; j < shade.height; j++) {
+      const v = j / (shade.height - 1);
+      for (let i = 0; i < shade.width; i++) {
+        const u = ((i / (shade.width - 1)) * 340 - 48) / 244,
           z = wave(u, v),
           nx = (wave(u + 0.008, v) - wave(u - 0.008, v)) * 2.5;
         const d = cos(nx * 1.45 - 0.52) + 0.16 * z,
-          k = (j * 64 + i) * 4;
+          k = (j * shade.width + i) * 4;
         if (d > 0.9) {
           buf.data[k] = 255;
           buf.data[k + 1] = 229;
@@ -1152,7 +1205,8 @@ window.HWArtifacts = async function ({
   const page = document.body.dataset.page;
   function mount(host, [x, y, w, h], draw, label, open) {
     if (!host) return;
-    const canvas = surface(Math.round(w * 0.44), Math.round(h * 0.44));
+    const scale = page === "event" ? 0.44 : 0.30;
+    const canvas = surface(Math.round(w * scale), Math.round(h * scale));
     canvas.className = "artifact";
     canvas.setAttribute("aria-hidden", "true");
     let node = canvas;
@@ -1180,7 +1234,7 @@ window.HWArtifacts = async function ({
         brush.ctx.translate(-x, -y);
         draw(t % 8);
       },
-      16,
+      15,
     );
   }
   function actions(markup) {
@@ -1281,17 +1335,21 @@ window.HWArtifacts = async function ({
     const timer = nav.firstElementChild;
     play(() => clockFace(false, timer), Infinity, "Time until Hackwarts begins", nav);
   }
+  let rail;
   function banner(n, t) {
     if (!cloths) prepareCloth();
     const cx = 252 + n * 312;
     fabric(n, t, 0.96 + 0.28 * sin((pi * t) / 4), true);
-    bevel(cx - 145, 82, 290, 18);
-    for (let j = -2; j <= 2; j++) {
-      const x = cx + 51 * j;
-      rect(x - 6, 77, 12, 37, brass(x, 7));
-      bevel(x - 7, 75, 14, 4);
-      jewel(x, 111, 6);
-    }
+    if (!rail) rail = off(300, 54, () => {
+      bevel(5, 12, 290, 18);
+      for (let j = -2; j <= 2; j++) {
+        const x = 150 + 51 * j;
+        rect(x - 6, 7, 12, 37, brass(x, 7));
+        bevel(x - 7, 5, 14, 4);
+        jewel(x, 41, 6);
+      }
+    });
+    brush.ctx.drawImage(rail, cx - 150, 70);
   }
   if (page === "event") await load({ hall: "tournament-hall" });
   document.querySelectorAll(".exp-mini-banner,.house-banner-slot,#track-options label img").forEach((host) => {

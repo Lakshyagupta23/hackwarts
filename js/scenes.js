@@ -69,6 +69,7 @@ window.HWPages.scenes = function (scope) {
     g.closePath();
     paint(fill, stroke, l);
   }
+  const glowCache = new Map();
   function glow(x, y, w, h, col, op = 1, mode = "lighter") {
     if (op <= 0 || w <= 0 || h <= 0) return;
     g.save();
@@ -76,10 +77,14 @@ window.HWPages.scenes = function (scope) {
     g.globalAlpha *= clamp(op);
     g.translate(x, y);
     g.scale(w, h);
-    const r = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-    r.addColorStop(0, col);
-    r.addColorStop(0.42, col + "70");
-    r.addColorStop(1, col + "00");
+    let r = glowCache.get(col);
+    if (!r) {
+      r = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      r.addColorStop(0, col);
+      r.addColorStop(0.42, col + "70");
+      r.addColorStop(1, col + "00");
+      glowCache.set(col, r);
+    }
     g.fillStyle = r;
     g.fillRect(-1, -1, 2, 2);
     g.restore();
@@ -126,8 +131,8 @@ window.HWPages.scenes = function (scope) {
   }
   const fireSurfaces = new Map();
   function fire(x, y, r, h, t, seed = 0, power = 1, large = false) {
-    const w = large ? 156 : 76,
-      hh = large ? 198 : 110;
+    const w = large ? 104 : 44,
+      hh = large ? 124 : 62;
     if (!fireSurfaces.has(w)) {
       const c = surface(w, hh),
         q = c.getContext("2d");
@@ -156,7 +161,7 @@ window.HWPages.scenes = function (scope) {
         const k = 4 * (j * w + i);
         data[k] = 255;
         data[k + 1] = 42 + 165 * bright + veil * 185;
-        data[k + 2] = 6 + 170 * pow(bright, 4);
+        data[k + 2] = 6 + 170 * bright * bright * bright * bright;
         data[k + 3] = 255 * alpha;
       }
     }
@@ -226,26 +231,38 @@ window.HWPages.scenes = function (scope) {
   const compact = matchMedia("(max-width: 640px)").matches;
   const castleFile = compact ? "lakeside-castle-small" : "lakeside-castle";
   const lowPower = compact || navigator.hardwareConcurrency <= 4 || navigator.connection?.saveData;
-  const frameInterval = lowPower ? 55 : 39;
+  const frameInterval = 1000 / (lowPower ? 20 : 30);
+  let due = 0;
+  function canDraw() {
+    if (document.hidden || scope.signal.aborted) return false;
+    const modal = $("dialog[open]");
+    if (!modal) return visible;
+    return modal.id === "lake-view" || (modal.id === "room-desk" && !$("#window")?.hidden);
+  }
   function wake() {
-    if (!pending && render && !document.hidden && (visible || $("#lake-view[open]"))) {
+    if (!pending && render && canDraw()) {
       pending = true;
       scope.frame(loop);
     }
   }
   function loop(now) {
     pending = false;
-    if (document.hidden || (!visible && !$("#lake-view[open]"))) return;
+    if (!canDraw()) {
+      last = due = 0;
+      return;
+    }
     const moving = enabled();
-    if (moving && now - last < frameInterval) {
+    if (moving && now < due - 1) {
       wake();
       return;
     }
-    const dt = moving ? Math.min((now - last) / 1000, 0.08) : 0;
+    const dt = moving && last ? Math.min((now - last) / 1000, 0.08) : 0;
+    due = (now - due > frameInterval ? now : due) + frameInterval;
     last = now;
     time += dt;
     g = world.getContext("2d");
     g.save();
+    g.scale(world.width / W, world.height / H);
     render(time, dt);
     g.restore();
     if (moving) wake();
@@ -269,19 +286,46 @@ window.HWPages.scenes = function (scope) {
       room: ["room", "common-room", lounge],
     }[document.body.dataset.page];
     const image = new Image();
+    if (key === "castle") {
+      // Have the browser choose a single supported encoding before fetching.
+      const picture = document.createElement("picture");
+      const source = document.createElement("source");
+      source.type = "image/avif";
+      source.srcset = "assets/img/" + file + ".avif";
+      picture.append(source, image);
+    }
     image.src = "assets/img/" + file + ".webp";
     await image.decode();
     if (scope.signal.aborted) return;
     img[key] = image;
+    // Render the embedded lake at its displayed size. The expanded panorama
+    // always gets the full resolution of its canvas.
+    if (key === "castle") {
+      function fit() {
+        const width = $("#lake-view").open ? W :
+          Math.min(W, Math.max(480, Math.ceil(world.clientWidth * Math.min(devicePixelRatio, 2) / 2) * 2));
+        if (world.width !== width) {
+          world.width = width;
+          world.height = width / 2;
+          wake();
+        }
+      }
+      fit();
+      scope.observe(new ResizeObserver(fit)).observe(world);
+      scope.observe(new MutationObserver(fit)).observe($("#lake-view"), { attributeFilter: ["open"] });
+    }
     g = world.getContext("2d");
     render = init(world);
     // Paint before exposing the interactive controls, also for a direct #lake visit.
     g.save();
+    g.scale(world.width / W, world.height / H);
     render(0, 0);
     g.restore();
     world.closest("[data-stage]").classList.add("scene-ready");
     scope.listen(document, "hackwarts:effects", wake);
     scope.listen(document, "visibilitychange", wake);
+    scope.listen(document, "close", wake, { capture: true });
+    scope.listen(document, "hw:resume", wake);
     scope.listen(window, "resize", wake);
     scope
       .observe(
@@ -290,38 +334,56 @@ window.HWPages.scenes = function (scope) {
             visible = entry.isIntersecting;
             wake();
           },
-          { rootMargin: "80px" },
+          { threshold: 0 },
         ),
       )
       .observe(world);
   }
   start().catch((e) => console.warn("Landscape unavailable", e));
   // Atmospheric planes, water and foreground silhouettes
+  const silhouettes = new Map();
   function pine(x, y, h, color) {
     group(x, y, 0, h / 160, () => {
-      rect(-1, -153, 2, 158, color);
-      for (let k = 1; k < 23; k++) {
-        const v = k / 22,
-          w = (3 + v * 26) * (0.64 + 0.48 * rand(k * x)),
-          a = -160 + v * 145;
-        poly(
-          [
-            [0, a - 17],
-            [-w * 0.68, a - 1],
-            [-w * 0.52, a],
-            [-w, a + 8],
-            [-w * 0.62, a + 6],
-            [-w * 0.82, a + 11],
-            [0, a + 3],
-            [w * 0.85, a + 13],
-            [w * 0.68, a + 7],
-            [w, a + 9],
-            [w * 0.4, a - 5],
-          ],
-          color,
-        );
+      // Reuse a handful of silhouettes across the distant mountainside.
+      const variant = Math.floor(rand(x) * 8);
+      const key = color + variant;
+      if (h < 65 && silhouettes.has(key)) {
+        g.drawImage(silhouettes.get(key), -36, -172);
+        return;
       }
+      if (h < 65) {
+        const tree = off(72, 180, () => {
+          g.translate(36, 172);
+          branches(variant + 1, color);
+        });
+        silhouettes.set(key, tree);
+        g.drawImage(tree, -36, -172);
+      } else branches(x, color);
     });
+  }
+  function branches(x, color) {
+    rect(-1, -153, 2, 158, color);
+    for (let k = 1; k < 23; k++) {
+      const v = k / 22,
+        w = (3 + v * 26) * (0.64 + 0.48 * rand(k * x)),
+        a = -160 + v * 145;
+      poly(
+        [
+          [0, a - 17],
+          [-w * 0.68, a - 1],
+          [-w * 0.52, a],
+          [-w, a + 8],
+          [-w * 0.62, a + 6],
+          [-w * 0.82, a + 11],
+          [0, a + 3],
+          [w * 0.85, a + 13],
+          [w * 0.68, a + 7],
+          [w, a + 9],
+          [w * 0.4, a - 5],
+        ],
+        color,
+      );
+    }
   }
 
   function writing(form) {
@@ -484,21 +546,22 @@ window.HWPages.scenes = function (scope) {
     // Paint the mist once per palette. Crossfade the ends of the noise
     // field so each bank can drift without a visible seam.
     function mistBank(day) {
-      const w = 480,
-        h = 88;
+      const w = 320,
+        h = 64;
       const layer = surface(w, h);
       const ctx = layer.getContext("2d");
       const pixels = ctx.createImageData(w, h);
       const [r, g, b] = day ? [255, 224, 178] : [184, 218, 241];
       for (let row = 0; row < h; row++) {
         const v = row / h;
+        const fade = sin(v * pi) ** 2;
+        function field(x) {
+          return 0.55 * n2(x * 6, v * 3) + 0.3 * n2(x * 16, v * 7) + 0.15 * n2(x * 51, v * 12);
+        }
         for (let col = 0; col < w; col++) {
           const u = col / w;
-          function field(x) {
-            return 0.55 * n2(x * 6, v * 3) + 0.3 * n2(x * 16, v * 7) + 0.15 * n2(x * 51, v * 12);
-          }
-          const cloud = mix(field(u), field(u - 1), step(0.67, 1, u));
-          const density = step(0.22, 0.78, cloud) * sin(v * pi) ** 2;
+          const cloud = u < 0.67 ? field(u) : mix(field(u), field(u - 1), step(0.67, 1, u));
+          const density = step(0.22, 0.78, cloud) * fade;
           const index = 4 * (row * w + col);
           pixels.data[index] = r;
           pixels.data[index + 1] = g;
@@ -568,20 +631,25 @@ window.HWPages.scenes = function (scope) {
           glow(0, 0, 120, 120, day ? "#ffba51" : "#afe1ff", day ? 0.74 : 0.17);
         });
       });
-      const cloud = off(950, 290, () => {
-        let im = g.createImageData(950, 290);
-        for (let y = 0; y < 290; y++)
-          for (let x = 0; x < 950; x++) {
+      // The cloud bank is deliberately diffuse. Sample its noise on a coarser grid.
+      const cloud = off(475, 145, () => {
+        const im = g.createImageData(475, 145);
+        for (let y = 0; y < 145; y++) {
+          const fade = sin((y * pi) / 145) ** 1.5 * (0.36 + (0.64 * y) / 145);
+          for (let x = 0; x < 475; x++) {
             let v = 0,
               a = 0.64;
             for (let k = 1; k <= 32; k *= 2) {
-              v += a * n2((x * k) / 116, (y * k) / 35);
+              v += a * n2((x * k) / 58, (y * k) / 17.5);
               a *= 0.53;
             }
-            const i = (y * 950 + x) * 4,
-              m = clamp((v - 0.54) * 3) * sin((y * pi) / 290) ** 1.5 * (0.36 + (0.64 * y) / 290);
-            im.data.set(day ? [255, 244, 208, 136 * m] : [164, 206, 240, 124 * m], i);
+            const i = (y * 475 + x) * 4;
+            im.data[i] = day ? 255 : 164;
+            im.data[i + 1] = day ? 244 : 206;
+            im.data[i + 2] = day ? 208 : 240;
+            im.data[i + 3] = (day ? 136 : 124) * clamp((v - 0.54) * 3) * fade;
           }
+        }
         g.putImageData(im, 0, 0);
       });
       const ranges = Array.from({ length: 3 }, (_, i) =>
@@ -626,7 +694,7 @@ window.HWPages.scenes = function (scope) {
       scapes.set(day, result);
       return result;
     }
-    const water = surface(W, H);
+    const water = surface(W, 284);
     function panorama(t, day) {
       const { sky, cloud, ranges, trees, moon, mist } = prepareSky(day);
       const x = aim.x * 1.28 + 0.36 * sin(t * 0.32),
@@ -708,13 +776,16 @@ window.HWPages.scenes = function (scope) {
           );
         }
       });
-      const q = water.getContext("2d");
-      q.drawImage(g.canvas, 0, 0, W, H);
       const top = Math.floor(level);
-      for (let row = top; row < H; row += 2) {
+      // Only the band above the waterline can appear in the reflection.
+      const q = water.getContext("2d"), pixelScale = g.canvas.height / H;
+      q.drawImage(g.canvas, 0, (top - water.height) * pixelScale, g.canvas.width,
+        water.height * pixelScale, 0, 0, W, water.height);
+      const strip = pixelScale < 0.6 ? 4 : 3;
+      for (let row = top; row < H; row += strip) {
         const v = row - top,
           wave = (1 + v * 0.047) * (sin(v * 0.41 + t * 2) + sin(0.17 * v - t * 1.54) + sin(v * 4.5 + t));
-        g.drawImage(water, 0, top - 3 - v * 1.43 + sin(v * 3 + t) * 2, 1440, 3, wave - 16, row, 1472, 2.05);
+        g.drawImage(water, 0, water.height - 5 - v * 1.43 + sin(v * 3 + t) * 2, W, 4, wave - 16, row, 1472, strip + 0.05);
       }
       rect(
         0,
@@ -774,7 +845,7 @@ window.HWPages.scenes = function (scope) {
     }
     tower.onclick = () => {
       viewer.showModal();
-      zoom.drawImage(world, 0, 0);
+      zoom.drawImage(world, 0, 0, W, H);
       wake();
     };
     $("#lake-close").onclick = () => viewer.close();
@@ -787,7 +858,7 @@ window.HWPages.scenes = function (scope) {
       if (day === hero.classList.contains("lumos")) return;
       day = !day;
       caption();
-      if (enabled()) transition = { before: off(W, H, () => g.drawImage(world, 0, 0)), start: time };
+      if (enabled()) transition = { before: off(W, H, () => g.drawImage(world, 0, 0, W, H)), start: time };
       wake();
     }
     scope.observe(new MutationObserver(lighting)).observe(hero, { attributeFilter: ["class"] });
@@ -818,7 +889,7 @@ window.HWPages.scenes = function (scope) {
         if (u >= 1) transition = null;
       }
 
-      if (viewer.open) zoom.drawImage(world, 0, 0);
+      if (viewer.open) zoom.drawImage(world, 0, 0, W, H);
     };
   }
   function lounge() {
@@ -900,7 +971,7 @@ window.HWPages.scenes = function (scope) {
       wake();
     });
     return (t) => {
-      room(t);
+      if (!$("#room-desk").open) room(t);
       if (panorama && !windowPanel.hidden && $("#room-desk").open) {
         const context = g;
         g = view.getContext("2d");

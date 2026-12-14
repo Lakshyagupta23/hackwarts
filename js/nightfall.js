@@ -33,18 +33,15 @@ window.replayNightfall = function (event) {
   const { signal } = controller;
   let idle, stall, started = false;
 
-  // An autoplay denial or failed download isn't a viewing. Remember an actual
-  // start (including a manual replay) or a deliberate skip, even before load.
+  // A private window can share localStorage with another private window.
+  // Keep the viewing marker in this tab and leave the audio preference shared.
   function rememberVisit() {
     if (started) return;
     started = true;
-    for (const name of ["localStorage", "sessionStorage"]) {
-      try {
-        window[name].setItem("hw_nightfall_seen", "1");
-        return;
-      } catch {
-        // A browser may allow reads but refuse persistent writes.
-      }
+    try {
+      sessionStorage.setItem("hw_nightfall_seen", "1");
+    } catch {
+      // The navigation type and referrer still protect reloads and internal links.
     }
   }
   function setMuted(muted) {
@@ -66,11 +63,13 @@ window.replayNightfall = function (event) {
     document.body.classList.remove("wand-active");
     document.querySelector("#wand-layer")?.remove();
     if (reason?.type !== "pagehide") {
+      document.dispatchEvent(new Event("hw:resume"));
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });
       resumeMusic?.();
     }
   }
   function wake() {
+    if (signal.aborted) return;
     dialog.classList.remove("quiet");
     clearTimeout(idle);
     if (!film.paused) idle = setTimeout(() => {
@@ -78,9 +77,22 @@ window.replayNightfall = function (event) {
         dialog.classList.add("quiet");
     }, 2800);
   }
+  function offerPlayback() {
+    clearTimeout(stall);
+    film.pause();
+    pause.textContent = "Play";
+    if (!started) {
+      setMuted(preferMuted);
+      controls.hidden = true;
+      board.hidden = false;
+      board.focus({ preventScroll: true });
+    }
+    wake();
+  }
   function waiting() {
     clearTimeout(stall);
-    stall = setTimeout(finish, 12000);
+    // Never dismiss a slow-loading train behind the visitor's back.
+    stall = setTimeout(offerPlayback, 20000);
   }
   function play(tryMuted = false) {
     if (!board.hidden) {
@@ -97,17 +109,7 @@ window.replayNightfall = function (event) {
         setMuted(true);
         return play(false);
       }
-      clearTimeout(stall);
-      pause.textContent = "Play";
-      if (film.currentTime === 0) {
-        // Some browsers block even muted playback. Restore the user's sound
-        // choice for the explicit boarding gesture.
-        setMuted(preferMuted);
-        controls.hidden = true;
-        board.hidden = false;
-        board.focus({ preventScroll: true });
-      }
-      wake();
+      offerPlayback();
     });
   }
   function toggle() {
@@ -195,8 +197,8 @@ window.replayNightfall = function (event) {
     // A manual replay still works with browser storage disabled.
   }
   setMuted(preferMuted);
-  film.poster = "assets/nightfall/" + (portrait ? "phone" : "wide") + "-platform.jpg?v=hd";
-  film.src = "assets/nightfall/Nightfall" + (portrait ? "-portrait" : "") + ".mp4?v=hd";
+  film.poster = "assets/nightfall/" + (portrait ? "phone" : "wide") + "-platform.jpg?v=fast1";
+  film.src = "assets/nightfall/Nightfall" + (portrait ? "-portrait" : "") + ".mp4?v=fast1";
   if (!startOnReturn) play(true);
 };
 
@@ -204,17 +206,17 @@ window.replayNightfall = function (event) {
 (() => {
   "use strict";
   if (["privacy", "lost"].includes(document.body.dataset.page)) return;
-  const key = "hw_nightfall_seen";
-  let canRemember = false;
-  for (const name of ["localStorage", "sessionStorage"]) {
-    try {
-      const storage = window[name];
-      if (storage.getItem(key) || storage.getItem("hw_fx") === "off") return;
-      canRemember = true;
-    } catch {
-      continue;
-    }
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.connection?.saveData) return;
+  if (location.hash && location.hash !== "#main") return;
+  try {
+    if (localStorage.getItem("hw_fx") === "off") return;
+  } catch { /* Private browsing may disallow persistent storage. */ }
+  try {
+    if (sessionStorage.getItem("hw_nightfall_seen")) return;
+  } catch {
+    if (performance.getEntriesByType("navigation")[0]?.type !== "navigate") return;
   }
-  if (canRemember && !matchMedia("(prefers-reduced-motion: reduce)").matches && !location.hash && !navigator.connection?.saveData)
-    window.replayNightfall();
+  // Following an internal link in another tab shouldn't interrupt that task.
+  if (document.referrer && new URL(document.referrer).origin === location.origin) return;
+  window.replayNightfall();
 })();

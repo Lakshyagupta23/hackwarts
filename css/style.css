@@ -1648,25 +1648,10 @@ body[data-page="home"] .home-hero,
   isolation: isolate;
   background: radial-gradient(ellipse at 50% 70%, #1b3029, #091714 72%);
 }
-body[data-page="home"] .home-hero::before,
-body[data-page="home"] .home-hero::after,
-:is([data-page="about"],[data-page="register"]) .hero-section::before,
-:is([data-page="about"],[data-page="register"]) .hero-section::after {
-  content: "";
+body[data-page="home"] .home-hero::before {
   position: absolute;
-  inset: 0 auto 0 0;
-  width: 35%;
-  background: url("../assets/img/invitation-books.webp") left center / cover no-repeat;
-  mask-image: linear-gradient(to right, black 52%, transparent);
   pointer-events: none;
   z-index: -1;
-}
-body[data-page="home"] .home-hero::after,
-:is([data-page="about"],[data-page="register"]) .hero-section::after {
-  inset: 0 0 0 auto;
-  background-image: url("../assets/img/moonlit-towers.webp");
-  background-position: right 28%;
-  mask-image: linear-gradient(to left, black 55%, transparent);
 }
 body[data-page="home"] .home-hero-inner { padding: 14px 0 20px; }
 .home-wordmark { margin:4px auto 0; width:min(590px,85%); }
@@ -1750,11 +1735,21 @@ body[data-page="home"] .home-hero {
   min-height:clamp(490px,41vw,730px);padding:0;isolation:isolate;
   background:#091816;overflow:hidden;
 }
+:root {
+  --academy-at-dusk: url("../assets/img/academy-at-dusk.webp");
+  --hackwarts-map-mobile: url("../assets/img/hackwarts-map-mobile.webp");
+}
+@supports (background-image: image-set(url("scene.avif") type("image/avif"))) {
+  :root {
+    --academy-at-dusk: image-set(url("../assets/img/academy-at-dusk.avif") type("image/avif"), url("../assets/img/academy-at-dusk.webp") type("image/webp"));
+    --hackwarts-map-mobile: image-set(url("../assets/img/hackwarts-map-mobile.avif") type("image/avif"), url("../assets/img/hackwarts-map-mobile.webp") type("image/webp"));
+  }
+}
 /* Keep the map and books. Cut the old skyline out of the backdrop, even
    before the browser loads the panorama or when a resource fails. */
 body[data-page="home"] .home-hero::before {
   content:""; inset:0; width:100%;
-  background:url("../assets/img/academy-at-dusk.webp") center / 100% 100% no-repeat;
+  background:var(--academy-at-dusk) center / 100% 100% no-repeat;
   mask-image:linear-gradient(to right, black 57%, transparent 71%),
              linear-gradient(to top, black 39%, transparent 55%);
 }
@@ -1771,7 +1766,7 @@ body[data-page="home"] .home-map-band {background:none;border:0;box-shadow:none;
 body[data-page="home"] .home-map-meta {width:auto;max-width:98%;gap:12px 20px;border-radius:5px;background:#f4deb8ed;padding:5px 12px;}
 body[data-page="home"] .map-meta-item {font-size:15px;}
 :is([data-page="about"],[data-page="register"]) .hero-section {
-  background:linear-gradient(0deg,#0d1a16 0%,transparent 16%),url("../assets/img/academy-at-dusk.webp") center top / 100% 135% no-repeat;
+  background:linear-gradient(0deg,#0d1a16 0%,transparent 16%),var(--academy-at-dusk) center top / 100% 135% no-repeat;
 }
 .registration-intro {max-width:440px;margin:2px auto 16px;font:italic 18px/1.35 Georgia,serif;color:#f9edd7;}
 .invitation-progress {margin:0 auto;max-width:510px;justify-content:space-around;gap:0;position:relative;flex-wrap:nowrap;}
@@ -1824,7 +1819,7 @@ body[data-page] .owl-post-sheet a:hover {color:#7b2430;text-decoration:underline
 @media(max-width:640px) {
   body[data-page="home"] .home-hero {min-height:540px;}
   body[data-page="home"] .home-hero::before {
-    background-image:url("../assets/img/hackwarts-map-mobile.webp");
+    background-image:var(--hackwarts-map-mobile);
     mask-image:linear-gradient(to right, black 48%, transparent 65%),
                linear-gradient(to top, black 68%, transparent 82%);
   }
@@ -1835,7 +1830,7 @@ body[data-page] .owl-post-sheet a:hover {color:#7b2430;text-decoration:underline
   body[data-page="home"] .home-map-meta .map-meta-item {text-shadow:0 0 4px #ffdfa4;}
   body[data-page="home"] .home-map-band .hero-actions {gap:5px;}
   body[data-page="home"] .home-map-band .hero-actions a {font:600 14px/1.2 Georgia,serif;padding:10px 12px;letter-spacing:0;}
-  :is([data-page="register"],[data-page="about"]) .hero-section {background-image:linear-gradient(180deg,transparent 0%,#05160f35 90px,#05160fbf 135px,#071b12 235px),url("../assets/img/hackwarts-map-mobile.webp");background-size:100% 100%,100% auto;}
+  :is([data-page="register"],[data-page="about"]) .hero-section {background-image:linear-gradient(180deg,transparent 0%,#05160f35 90px,#05160fbf 135px,#071b12 235px),var(--hackwarts-map-mobile);background-size:100% 100%,100% auto;}
 }
 
 /* Illustrated titles, printed borders and page-specific compositions. */

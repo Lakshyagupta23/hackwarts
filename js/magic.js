@@ -78,6 +78,7 @@ window.HWPages.magic = function (scope) {
     g.fillText(t, x, y, maxWidth);
     g.letterSpacing = "0px";
   }
+  const glowCache = new Map();
   function glow(x, y, w, h, col, op = 1, mode = "lighter") {
     if (op <= 0 || w <= 0 || h <= 0) return;
     g.save();
@@ -85,10 +86,14 @@ window.HWPages.magic = function (scope) {
     g.globalAlpha *= clamp(op);
     g.translate(x, y);
     g.scale(w, h);
-    const r = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-    r.addColorStop(0, col);
-    r.addColorStop(0.42, col + "70");
-    r.addColorStop(1, col + "00");
+    let r = glowCache.get(col);
+    if (!r) {
+      r = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      r.addColorStop(0, col);
+      r.addColorStop(0.42, col + "70");
+      r.addColorStop(1, col + "00");
+      glowCache.set(col, r);
+    }
     g.fillStyle = r;
     g.fillRect(-1, -1, 2, 2);
     g.restore();
@@ -117,8 +122,7 @@ window.HWPages.magic = function (scope) {
     );
   }
   const img = {};
-  let noise = new Float32Array(65536);
-  for (let i = 0; i < noise.length; i++) noise[i] = rand(i + 18);
+  let noise;
   function n2(x, y) {
     let X = Math.floor(x),
       Y = Math.floor(y),
@@ -135,8 +139,12 @@ window.HWPages.magic = function (scope) {
   }
   const fireSurfaces = new Map();
   function fire(x, y, r, h, t, seed = 0, power = 1, large = false) {
-    const w = large ? 156 : 76,
-      hh = large ? 198 : 110;
+    if (!noise) {
+      noise = new Float32Array(65536);
+      for (let i = 0; i < noise.length; i++) noise[i] = rand(i + 18);
+    }
+    const w = large ? 116 : 56,
+      hh = large ? 148 : 80;
     if (!fireSurfaces.has(w)) {
       const c = surface(w, hh),
         q = c.getContext("2d");
@@ -163,7 +171,7 @@ window.HWPages.magic = function (scope) {
         const bright = clamp(fuel * 1.09 + veil),
           alpha = clamp((fuel + 0.13) * 3.8) * clamp((1 - z) * 13) * clamp((1.35 - abs(u)) * 4);
         const k = 4 * (j * w + i);
-        data[k] = 9 + 215 * pow(bright, 4);
+        data[k] = 9 + 215 * bright * bright * bright * bright;
         data[k + 1] = 39 + 209 * bright + veil * 155;
         data[k + 2] = 255;
         data[k + 3] = 255 * alpha;
@@ -187,8 +195,14 @@ window.HWPages.magic = function (scope) {
     }
   }
   // Brass bowls are surfaces of revolution with elliptical rims and recessed flutes.
+  let bowl;
   function torch(x, y, s, t, seed = 0, intensity = 1) {
-    group(x, y, 0, s, () => {
+    if (!bowl) {
+      const original = g;
+      bowl = surface(256, 288);
+      g = bowl.getContext("2d");
+      g.translate(128, 24);
+      g.scale(1.5, 1.5);
       glow(0, 155, 80, 10, "#02050a", 0.85, "source-over");
       path(
         "M-52 0 Q-48 26 -25 41 L-11 51 L-14 60 Q-8 96 -14 120 L-21 126 Q-23 137 -43 141 L-47 151 Q0 164 47 151 L43 141 Q23 137 21 126 L14 120 Q8 96 14 60 L11 51 L25 41 Q48 26 52 0Z",
@@ -223,6 +237,10 @@ window.HWPages.magic = function (scope) {
         oval(0, yy - 1, r - 1, r * 0.075 + 1, null, "#f8bb6c", 1.1);
       }
       oval(0, 0, 51, 6, "#0a335e", "#8bc8ff", 2);
+      g = original;
+    }
+    group(x, y, 0, s, () => {
+      g.drawImage(bowl, -128 / 1.5, -16, 256 / 1.5, 192);
       fire(0, 0, 46 * intensity, 165 * intensity * (1 + 0.052 * sin(6 * t + seed)), t, seed);
       for (let k = -5; k <= 5; k++) oval(48 * sin(k * 0.23), 9 + 6 * cos(k * 0.23), 1.7, 1.8, "#ffe0a0");
     });
@@ -904,7 +922,9 @@ window.HWPages.magic = function (scope) {
       visible: false,
       elapsed: 0,
       interval: fps ? 1 / fps : 0,
-      nextDraw: 0,
+      // Alternate the small illustrations across ticks instead of redrawing
+      // every visible banner, chest and clock on the same frame.
+      nextDraw: fps && layers.length % 2 ? 0.5 / fps : 0,
     };
     layers.push(item);
     prepare.observe(target);
@@ -919,17 +939,19 @@ window.HWPages.magic = function (scope) {
     item.draw(item.elapsed);
     g.restore();
   }
-  const minFrameMs = navigator.hardwareConcurrency <= 4 || navigator.connection?.saveData ? 49 : 31;
+  const minFrameMs = 1000 / (navigator.hardwareConcurrency <= 4 || navigator.connection?.saveData ? 20 : 30);
+  let due = 0;
   function frame(now) {
     queued = false;
-    if (document.hidden || !enabled()) {
+    if (document.hidden || !enabled() || (!film && $("dialog[open]"))) {
       previous = null;
       return;
     }
-    if (previous !== null && now - previous < minFrameMs) {
+    if (previous !== null && now < due - 1) {
       requestFrame();
       return;
     }
+    due = (previous === null || now - due > minFrameMs ? now : due) + minFrameMs;
     const dt = previous === null ? 0 : Math.min(0.2, (now - previous) / 1000);
     previous = now;
     if (film) {
@@ -943,9 +965,9 @@ window.HWPages.magic = function (scope) {
     for (const item of layers) {
       if (!item.visible) continue;
       item.elapsed += dt;
-      if (!item.interval || item.elapsed >= item.nextDraw) {
+      if (!item.interval || item.elapsed + 0.002 >= item.nextDraw) {
         render(item);
-        item.nextDraw = item.elapsed + item.interval - 0.003;
+        item.nextDraw = Math.max(item.nextDraw + item.interval, item.elapsed + item.interval * 0.5);
       }
       active = true;
     }
@@ -1002,6 +1024,8 @@ window.HWPages.magic = function (scope) {
     requestFrame();
   }
   scope.listen(document, "hackwarts:effects", update);
+  scope.listen(document, "close", requestFrame, { capture: true });
+  scope.listen(document, "hw:resume", requestFrame);
   scope.listen(document, "visibilitychange", () => {
     previous = null;
     requestFrame();
@@ -1024,8 +1048,12 @@ window.HWPages.magic = function (scope) {
   function home() {
     const target = $(".candlelight");
     const resize = new ResizeObserver(() => {
-      target.width = Math.min(2100, Math.round(target.clientWidth * devicePixelRatio));
-      target.height = Math.round((target.width * target.clientHeight) / Math.max(1, target.clientWidth));
+      const w = Math.min(1600, Math.round(target.clientWidth * Math.min(devicePixelRatio, 1.5)));
+      const h = Math.round((w * target.clientHeight) / Math.max(1, target.clientWidth));
+      if (target.width !== w || target.height !== h) {
+        target.width = w;
+        target.height = h;
+      }
     });
     scope.observe(resize).observe(target);
     layer(target, (t) => {

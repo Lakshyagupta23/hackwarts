@@ -60,6 +60,16 @@ async function check(browser, width) {
         quality: 83,
       });
   };
+  // An older visit in shared browser storage must not suppress a new tab.
+  await tab.addInitScript(() => {
+    if (location.search === "?no-storage") {
+      for (const key of ["localStorage", "sessionStorage"]) {
+        Object.defineProperty(window, key, {
+          get() { throw new DOMException("Storage unavailable", "SecurityError"); },
+        });
+      }
+    } else localStorage.setItem("hw_nightfall_seen", "1");
+  });
   const links = new Map();
   if (!mobile) {
     // A request failure must release the page and leave the next visit eligible.
@@ -67,7 +77,7 @@ async function check(browser, width) {
     await go("index");
     await tab.waitForSelector(".scene-ready");
     assert.equal(await tab.locator("#nightfall").count(), 0);
-    assert.equal(await tab.evaluate(() => localStorage.getItem("hw_nightfall_seen")), null);
+    assert.equal(await tab.evaluate(() => sessionStorage.getItem("hw_nightfall_seen")), null);
     requests.clear();
   }
   for (const file of routes) {
@@ -81,7 +91,7 @@ async function check(browser, width) {
       assert(await movie.evaluate((v) => !v.paused && v.volume > 0 && document.querySelector("#ost").paused));
       assert.equal(await movie.evaluate((v) => new URL(v.src).pathname.endsWith("-portrait.mp4")), mobile);
       assert.deepEqual(await movie.evaluate((v) => [v.videoWidth, v.videoHeight]), mobile ? [1080, 1800] : [1920, 1080]);
-      assert.equal(await tab.evaluate(() => localStorage.getItem("hw_nightfall_seen")), "1");
+      assert.equal(await tab.evaluate(() => sessionStorage.getItem("hw_nightfall_seen")), "1");
       assert.equal([...requests].filter((x) => x.endsWith(".mp4")).length, 1);
       if (await movie.evaluate((v) => v.muted)) await tab.click(".ride-volume");
       assert(await movie.evaluate((v) => !v.muted && v.currentTime > 0));
@@ -97,7 +107,10 @@ async function check(browser, width) {
       await go(file);
       await tab.waitForSelector(".scene-ready");
       assert(![...requests].some((x) => x.endsWith(".mp3")), "Music downloaded before interaction");
-      assert(requests.has("/assets/img/lakeside-castle" + (mobile ? "-small" : "") + ".webp"));
+      const castle = "/assets/img/lakeside-castle" + (mobile ? "-small" : "");
+      assert(requests.has(castle + ".avif") && !requests.has(castle + ".webp"));
+      const hero = "/assets/img/" + (mobile ? "hackwarts-map-mobile" : "academy-at-dusk");
+      assert(requests.has(hero + ".avif") && !requests.has(hero + ".webp"));
       console.log(
         width,
         "home local bytes",
@@ -214,10 +227,10 @@ async function check(browser, width) {
   assert.equal(await tab.inputValue("#r-name"), "");
   console.log(width, "registration, preview and draft checks passed");
   await tab.emulateMedia({ reducedMotion: "reduce" });
-  await tab.evaluate(() => localStorage.removeItem("hw_nightfall_seen"));
+  await tab.evaluate(() => sessionStorage.removeItem("hw_nightfall_seen"));
   await go("index");
   assert.equal(await tab.locator("#nightfall,body.scene-motion").count(), 0);
-  assert.equal(await tab.evaluate(() => localStorage.getItem("hw_nightfall_seen")), null);
+  assert.equal(await tab.evaluate(() => sessionStorage.getItem("hw_nightfall_seen")), null);
   await tab.click(".sound-toggle");
   await tab.waitForFunction(() => !document.querySelector("#ost").paused);
   await tab.click("#mute-panel");
@@ -229,7 +242,7 @@ async function check(browser, width) {
     await tab.click(".ride-skip");
     await tab.waitForSelector("#nightfall", { state: "detached" });
     assert(await tab.evaluate(() => document.activeElement.matches(".replay-intro") &&
-      localStorage.getItem("hw_nightfall_seen") === "1"));
+      sessionStorage.getItem("hw_nightfall_seen") === "1"));
   };
   await replay(false);
   await tab.waitForFunction(() => !document.querySelector("#ost").paused);
@@ -245,6 +258,14 @@ async function check(browser, width) {
       () => document.querySelector("#ost").paused && localStorage.getItem("hw_music") === "off",
     ),
   );
+  if (!mobile) {
+    await tab.emulateMedia({ reducedMotion: "no-preference" });
+    await tab.goto(origin + "/index.html?no-storage");
+    await tab.waitForFunction(() => document.querySelector("#nightfall video")?.currentTime > 0);
+    await tab.click(".ride-skip");
+    await tab.reload();
+    assert.equal(await tab.locator("#nightfall").count(), 0, "Blocked storage repeated the intro on refresh");
+  }
   await tab.close();
   console.log(width, "motion, keyboard and music checks passed");
 }
