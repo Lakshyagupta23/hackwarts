@@ -83,6 +83,13 @@ async function check(browser, width) {
     const rect = await ticket.boundingBox();
     assert(rect.x >= 0 && rect.x + rect.width <= width && rect.y >= 0 && rect.y + rect.height <= 820);
   }
+  async function pauseNearEnd(seconds) {
+    await tab.locator("#nightfall video").evaluate((v, remaining) => {
+      v.pause();
+      v.currentTime = v.duration - remaining;
+    }, seconds);
+    await tab.waitForFunction(() => document.querySelector("#nightfall video")?.seeking === false);
+  }
   if (!mobile) {
     // A request failure must release the page and leave the next visit eligible.
     await tab.route("**/*.mp4*", (route) => route.abort("failed"), { times: 1 });
@@ -116,6 +123,34 @@ async function check(browser, width) {
       else await tab.keyboard.press("Escape");
       await tab.waitForSelector("#nightfall", { state: "detached" });
       await tab.waitForSelector(".scene-ready");
+      // A new arrival can rewind the final shot, then let the score finish.
+      await tab.evaluate(() => sessionStorage.removeItem("hw_nightfall_seen"));
+      await go("index");
+      await ticket.click();
+      await tab.waitForFunction(() => document.querySelector("#nightfall video")?.currentTime > 0);
+      await pauseNearEnd(4);
+      await tab.waitForSelector(".home-hero.scene-ready", { state: "attached" });
+      await pauseNearEnd(1);
+      await tab.waitForSelector("#nightfall.pullback .arrival-lake");
+      assert.equal(await tab.locator(".arrival-lake canvas").count(), 2);
+      assert(await tab.isHidden(".home-hero .lake-scene"));
+      await pauseNearEnd(.25);
+      const offset = await tab.evaluate(() => {
+        const rect = selector => document.querySelector(selector).getBoundingClientRect();
+        const sky = rect(".arrival-lake"), lake = rect(".home-hero .lake-scene");
+        return Math.max(...["x", "y", "width", "height"].map(k => Math.abs(sky[k] - lake[k])));
+      });
+      assert(offset < 1, "Arrival missed the home panorama");
+      await pauseNearEnd(2.5);
+      assert.equal(await tab.locator(".arrival-lake, #nightfall.arriving").count(), 0);
+      assert(await movie.evaluate(v => v.paused && getComputedStyle(v).opacity === "1"));
+      await tab.click(".ride-pause");
+      await tab.waitForSelector("#nightfall .arrival-lake");
+      await tab.waitForSelector("#nightfall", { state: "detached" });
+      assert(await tab.isVisible(".home-hero .lake-scene"));
+      assert.equal(await tab.locator(".arrival-lake").count(), 0);
+      assert.equal(await tab.locator(".sound-toggle").count(), 1);
+      console.log(width, "arrival, rewind and natural ending passed");
       requests.clear();
       await go(file);
       await tab.waitForSelector(".scene-ready");
@@ -315,6 +350,8 @@ async function check(browser, width) {
   assert(await tab.locator("#nightfall video").evaluate(v => v.muted));
   await ticket.waitFor({ state: "hidden" });
   assert.equal(await tab.locator("body.scene-motion").count(), 0);
+  await pauseNearEnd(1);
+  assert.equal(await tab.locator("#nightfall.arriving").count(), 0);
   await tab.click(".ride-skip");
   await tab.reload();
   assert.equal(await tab.locator("#nightfall,body.scene-motion").count(), 0);

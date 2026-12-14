@@ -7,7 +7,10 @@ window.replayNightfall = function (event) {
   dialog.id = "nightfall";
   dialog.setAttribute("aria-label", "Nightfall — the train to Hackwarts");
   dialog.innerHTML = `
-    <video playsinline preload="none" aria-describedby="ride-summary"></video>
+    <div class="ride-screen">
+      <div class="ride-dusk" aria-hidden="true"></div>
+      <video playsinline preload="none" aria-describedby="ride-summary"></video>
+    </div>
     <p id="ride-summary" hidden>A steam train leaves Platform 9¾. That idea you keep coming back to? Bring it with you. Golden rails lead across the lake to Hackwarts, a 24-hour college hackathon at IPEC, Ghaziabad.</p>
     <section class="station" aria-labelledby="platform-title" hidden>
       <div class="platform-view" aria-hidden="true">
@@ -64,6 +67,99 @@ window.replayNightfall = function (event) {
   const { signal } = controller;
   let idle, stall, started = false;
 
+  // Match the clock tower in each film master to the live lake. Measure the
+  // contained picture (excluding letterboxing), not the viewport or device type.
+  const screen = dialog.querySelector(".ride-screen");
+  const dusk = dialog.querySelector(".ride-dusk");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  // Allow one timeupdate interval to set up the layers before the first fade.
+  const leadTime = 2.1;
+  let approach = false, arrival, frame;
+  function alignLake() {
+    const lake = document.querySelector(".home-hero.scene-ready .lake-scene");
+    if (trigger || !lake?.arrivalView || scrollY > 1 || !film.videoWidth) return;
+    const box = lake.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const portrait = film.videoHeight > film.videoWidth;
+    const fit = Math.min(screen.clientWidth / film.videoWidth, screen.clientHeight / film.videoHeight);
+    const w = film.videoWidth * fit, h = film.videoHeight * fit;
+    const x = (screen.clientWidth - w) / 2 + w * (portrait ? .611 : .751);
+    const y = (screen.clientHeight - h) / 2 + h * (portrait ? .188 : .272);
+    // All geometry below uses the lake's 1440 × 720 coordinate system.
+    // No movie frame reads or canvas drawing in the transition's frame loop.
+    const { sky, moon } = lake.arrivalView();
+    const layer = document.createElement("div");
+    layer.className = "arrival-lake";
+    layer.setAttribute("aria-hidden", "true");
+    layer.append(sky, moon);
+    Object.assign(layer.style, {
+      left: box.left + "px", top: box.top + "px",
+      width: box.width + "px", height: box.height + "px",
+    });
+    film.before(layer);
+    const width = w * (portrait ? 1.88 : 1.065);
+    return {
+      layer, moon, portrait, dx: x - (box.left + box.width * .56), dy: y - (box.top + box.height * .30),
+      sx: width / box.width, sy: width / 2 / box.height,
+    };
+  }
+  function resetArrival() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    if (!arrival) return;
+    arrival.layer?.remove();
+    arrival = null;
+    dialog.classList.remove("arriving", "pullback");
+    film.style.opacity = screen.style.opacity = dusk.style.opacity = "";
+  }
+  function smooth(t) {
+    t = Math.max(0, Math.min(1, t));
+    return t * t * (3 - 2 * t);
+  }
+  // Follow media time through pauses, buffering and scrubbing. Let the score
+  // finish naturally and release the modal on ended, with no additional timer.
+  function arrive() {
+    frame = 0;
+    const left = durationSec() - film.currentTime;
+    if (signal.aborted || left > leadTime || reduced.matches || !document.body.classList.contains("scene-motion"))
+      return resetArrival();
+    if (!arrival) {
+      dialog.classList.add("arriving");
+      arrival = alignLake() || {};
+    }
+    if (arrival.layer) {
+      const { layer, moon, portrait, dx, dy, sx, sy } = arrival;
+      const t = smooth((left - .52) / .84);
+      layer.style.transform = `translate(${dx * t}px,${dy * t}px) scale(${1 + (sx - 1) * t},${1 + (sy - 1) * t})`;
+      // Match the larger moon in the portrait master, then settle at (998,144).
+      const mx = portrait ? -18 : -79, my = portrait ? 42 : -10;
+      moon.style.transform = `translate(${100 * mx * t / 270}%,${100 * my * t / 270}%) scale(${1 + (portrait ? .82 : .07) * t})`;
+      film.style.opacity = smooth((left - 1.28) / .52);
+      dialog.classList.toggle("pullback", t > 0);
+      dusk.style.opacity = smooth((left - .12) / 1.06);
+    }
+    screen.style.opacity = smooth(left / (arrival.layer ? .52 : .44));
+    if (!film.paused && !film.ended && !film.seeking && film.readyState >= 3)
+      frame = requestAnimationFrame(arrive);
+  }
+  function syncArrival() {
+    if (signal.aborted || !started || !Number.isFinite(film.duration)) return;
+    const left = film.duration - film.currentTime;
+    if (!approach && left <= 5) {
+      approach = true;
+      dialog.dispatchEvent(new Event("hw:approach"));
+    }
+    if (left > leadTime) {
+      if (arrival) resetArrival();
+    }
+    else if (!frame) arrive();
+  }
+  window.addEventListener("resize", () => {
+    if (!arrival) return;
+    resetArrival();
+    syncArrival();
+  }, { signal });
+
   // A private window can share localStorage with another private window.
   // Keep the viewing marker in this tab and leave the audio preference shared.
   function rememberVisit() {
@@ -86,6 +182,7 @@ window.replayNightfall = function (event) {
   function finish(reason) {
     if (signal.aborted) return;
     controller.abort();
+    resetArrival();
     clearTimeout(idle);
     clearTimeout(stall);
     film.pause();
@@ -186,6 +283,7 @@ window.replayNightfall = function (event) {
     rememberVisit();
     clearTimeout(stall);
     pause.textContent = "Pause";
+    syncArrival();
     wake();
   };
   film.onpause = () => {
@@ -198,11 +296,13 @@ window.replayNightfall = function (event) {
     seek.max = String(durationSec());
   };
   film.ontimeupdate = () => {
+    syncArrival();
     const total = durationSec();
     seek.max = String(total);
     seek.value = film.currentTime;
     seek.setAttribute("aria-valuetext", Math.floor(film.currentTime) + " of " + Math.round(total) + " seconds");
   };
+  film.onseeking = film.onseeked = syncArrival;
   seek.oninput = () => { film.currentTime = Number(seek.value); };
   pause.onclick = toggle;
   sound.onclick = () => {

@@ -79,8 +79,16 @@
       if (["home", "room", "register"].includes(page)) pages.scenes(scope);
     }
     const film = document.querySelector("#nightfall[open]");
-    if (film) scope.listen(film, "close", startScenes, { once: true });
-    else startScenes();
+    if (!film) return startScenes();
+    // Prepare the home panorama during the quiet final shot. Its continuous
+    // render loop stays asleep while the modal is open, including after a seek.
+    function prepare() {
+      film.removeEventListener("hw:approach", prepare);
+      film.removeEventListener("close", prepare);
+      startScenes();
+    }
+    scope.listen(film, "close", prepare);
+    if (page === "home") scope.listen(film, "hw:approach", prepare);
   }
 
   function loadScript(url) {

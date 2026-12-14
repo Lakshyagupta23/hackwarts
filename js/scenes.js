@@ -700,14 +700,14 @@ window.HWPages.scenes = function (scope) {
     }
     const water = surface(W / 2, 142);
     let reflectionTime = -1, reflectionDay;
-    function panorama(t, day) {
+    function panorama(t, day, separateMoon = false) {
       const { sky, cloud, ranges, trees, moon, mist } = scapes.get(day);
       const x = aim.x * 1.28 + 0.36 * sin(t * 0.32),
         y = aim.y + 0.28 * cos(t * 0.39);
       const level = 549 + 9 * y;
       g.drawImage(sky, -100 + 4 * x, -40 + 4 * y);
       const moonX = 998;
-      g.drawImage(moon, moonX - 135 + 4 * x, 143 - 135 + 4 * y);
+      if (!separateMoon) g.drawImage(moon, moonX - 135 + 4 * x, 143 - 135 + 4 * y);
       glow(moonX, 143, 270, 240, day ? "#ffb035" : "#78baff", 0.12);
       if (!day)
         for (let i = 0; i < 32; i++)
@@ -832,7 +832,15 @@ window.HWPages.scenes = function (scope) {
         if (scope.signal.aborted) return;
       }
     }
-    return { panorama, prepare };
+    // The train's final shot has a different focal length. Give the player
+    // separate sky and moon planes at scene resolution for the brief pullback.
+    function arrivalView() {
+      return {
+        sky: off(W, H, () => panorama(0, false, true)),
+        moon: off(270, 270, () => g.drawImage(scapes.get(false).moon, 0, 0)),
+      };
+    }
+    return { panorama, prepare, arrivalView };
   }
   async function lakeside(world) {
     const hero = $(".home-hero");
@@ -840,9 +848,13 @@ window.HWPages.scenes = function (scope) {
       target = { x: 0, y: 0 };
     let day = hero.classList.contains("lumos"),
       transition;
-    const { panorama, prepare } = createPanorama(aim);
+    const { panorama, prepare, arrivalView } = createPanorama(aim);
     await prepare(day);
     if (scope.signal.aborted) return;
+    if (!day && $("#nightfall[open]")) {
+      world.arrivalView = arrivalView;
+      scope.listen($("#nightfall"), "close", () => { delete world.arrivalView; }, { once: true });
+    }
     function move(e) {
       const b = e.currentTarget.getBoundingClientRect();
       target.x = clamp(1 - (2 * (e.clientX - b.left)) / b.width, -1, 1);
