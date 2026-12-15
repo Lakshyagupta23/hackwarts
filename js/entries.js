@@ -91,11 +91,24 @@ window.HWEntries = (() => {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload), signal: request.signal,
       });
-      if (!response.ok) throw Error();
+      if (!response.ok) {
+        const detail = await response.json().catch(() => ({}));
+        const messages = {
+          sign_in_required: "Sign in through Owl Post and retry with your saved details.",
+          identity_mismatch: "Sign in with the same email address as your team leader.",
+          entry_conflict: "An entry already exists. Check your receipt in the Common Room before editing.",
+          closed: "Registration is closed. Your draft is still here.",
+          duplicate_member: "Each team member needs a different email address.",
+          rate_limited: "Please wait a minute before trying again."
+        };
+        if (Object.hasOwn(messages, detail?.error)) throw new Error(messages[detail.error], { cause: "entry" });
+        throw Error();
+      }
       const result = await response.json();
       if (typeof result?.reference !== "string" || !result.reference.trim()) throw Error();
       return result.reference.trim();
-    } catch {
+    } catch (error) {
+      if (error?.cause === "entry") throw error;
       throw Error("We couldn’t confirm your entry. Your details are still here. Retry with the same details or contact the organizers.");
     } finally {
       clearTimeout(timeout);

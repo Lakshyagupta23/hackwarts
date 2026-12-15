@@ -1,6 +1,6 @@
 # Hackwarts backend roadmap and session handoff
 
-**Last reviewed 15 December 2026 · Phase 0 complete · Resume at Phase 1, task 1.1**
+**Last reviewed 15 December 2026 · API and database connected · Public sign-in and registration off**
 
 Hackwarts is a 24-hour student hackathon run by HackSphere at IPEC, Ghaziabad. Keep the existing website and build the backend incrementally. This file is the shared progress record for the organizer, Codex, Antigravity and other contributors. It is safe to read without the original chat.
 
@@ -9,12 +9,12 @@ Hackwarts is a 24-hour student hackathon run by HackSphere at IPEC, Ghaziabad. K
 | Checkpoint | State at last review |
 | --- | --- |
 | Repository | [Lakshyagupta23/hackwarts](https://github.com/Lakshyagupta23/hackwarts), public, production branch `main` |
-| Last verified application change | [1518e34](https://github.com/Lakshyagupta23/hackwarts/commit/1518e3408079d78a8f35c8689ede63a74bddb01c) · [successful Phase 0 deployment](https://github.com/Lakshyagupta23/hackwarts/actions/runs/49473543492) |
+| Phase 0 baseline | [1518e34](https://github.com/Lakshyagupta23/hackwarts/commit/1518e3408079d78a8f35c8689ede63a74bddb01c) · [successful Phase 0 deployment](https://github.com/Lakshyagupta23/hackwarts/actions/runs/49473543492) |
 | Production | [hackwarts-cyan.vercel.app](https://hackwarts-cyan.vercel.app/) · Vercel project `hackwarts` · GitHub Actions deploys the tested bundle |
-| Running today | Static frontend. Registration, receipts, Common Room and QR passes are demos. The project journal is local. |
-| Backend | No server API, database migrations, server package manifest or authentication in the baseline checkout. No Supabase or email provider setup verified. |
-| Open work | No Phase 1 implementation started. No known unfinished Phase 0 code. Inspect the checkout for any work since this checkpoint. |
-| First small deliverable | A locally tested TypeScript `GET /api/health`, with a separate staging build that still serves the existing pages. Keep public registration in demo mode. |
+| Running today | Vercel Functions and the static frontend. The participant experience, passes and journal remain demos. |
+| Backend | Existing Supabase Hackwart project in Ireland. Eight RLS tables, event data and registration RPC applied manually. Read [deployment notes](docs/backend-handoff.md) before future migrations. |
+| Open work | The owner chose to keep email sign-in off. No custom SMTP or separate hosted staging database yet. Production must remain closed. |
+| Next task | Finish Phase 1.6 staging restore rehearsal when an isolated project is available. In parallel, implement Phase 4 invitation acceptance and team controls with local fixtures. Resume inbox testing only after the owner approves the sender. |
 
 ### Paste this into a new assistant
 
@@ -73,7 +73,7 @@ Use `Asia/Kolkata` for display and unambiguous timestamps in storage. Recheck da
 | [Common Room](dashboard.html), [room.js](js/room.js), [pass.js](js/pass.js) | Team, notices, journal and sample pass rendering |
 | [Navigation](js/navigation.js), [sound](js/sound.js), [intro](js/nightfall.js) | Page swaps, audio continuity and first-visit behavior |
 | [Privacy](privacy.html), [configuration](js/config.js) | Demo copy, event settings and the `API_URL: null` switch |
-| [Packager](scripts/package.cjs), [workflow](.github/workflows/deploy.yml), [Vercel settings](vercel.json) | The current job uploads a generated static folder. Adding an API only at repository root will leave it out of that upload. |
+| [Packager](scripts/package.cjs), [workflow](.github/workflows/deploy.yml), [Vercel settings](vercel.json) | The current job uses scripts/stage.cjs to package the frontend under public/ with separate api/ and server/ source. |
 
 The current client sends `clientToken`, leader fields `name`, `email`, `college`, `course`, `year`, team fields `team`, `size` (string), `track`, member pairs `m2n` / `m2e` through `m5n` / `m5e` as needed, and `consent` with value `on`. Success requires a nonempty JSON reference such as `{"reference":"HW-TEST42"}`. The adapter times out after 15 seconds. Navigation can cancel a pending request after the server has saved it. The reference is a receipt identifier and grants no access by itself.
 
@@ -82,10 +82,10 @@ The current client sends `clientToken`, leader fields `name`, `email`, `college`
 | Phase | Deliverable | Status |
 | --- | --- | --- |
 | 0 | Ownership and deployment safeguards | Verified |
-| 1 | API foundation, staging, database and migrations | **Next** |
-| 2 | Accounts, email verification and protected sessions | Planned |
-| 3 | Durable registration and receipts | Planned |
-| 4 | Invitations and team membership | Planned |
+| 1 | API foundation, staging, database and migrations | Connected, hosted recovery rehearsal pending |
+| 2 | Accounts, email verification and protected sessions | Implemented behind a flag, email deferred |
+| 3 | Durable registration and receipts | Implemented behind flags, launch review pending |
+| 4 | Invitations and team membership | Pending invitation records only |
 | 5 | Transactional email delivery | Planned |
 | 6 | Organizer console and registration launch review | Planned |
 | 7 | Connected Common Room | Planned |
@@ -108,11 +108,11 @@ The APIs and tables below are proposed implementation targets. Record changes to
 
 ## Phase 1 — Foundation and database
 
-- [ ] **1.1** Inspect Node and package manager versions, existing manifests and the workflow. Add a root `package.json`, lockfile, strict `tsconfig.json`, server-only `api/` and `server/` directories as needed. Add repeatable typecheck and test scripts. Preserve the static local preview.
-- [ ] **1.2** Implement `GET /api/health` returning a minimal status, no credentials or internal configuration. Test success and unsupported methods locally. Keep database readiness separate so a provider outage is distinguishable from an API deployment failure.
-- [ ] **1.3** Build a staging deployment containing the static output, server functions and dependencies. Verify that function source files cannot be fetched as static assets. Keep existing asset hashing, media paths, browser checks and production page comparisons. Add an API smoke test to CI.
+- [x] **1.1** Inspect Node and package manager versions, existing manifests and the workflow. Add a root `package.json`, lockfile, strict `tsconfig.json`, server-only `api/` and `server/` directories as needed. Add repeatable typecheck and test scripts. Preserve the static local preview.
+- [x] **1.2** Implement `GET /api/health` returning a minimal status, no credentials or internal configuration. Test success and unsupported methods locally. Keep database readiness separate so a provider outage is distinguishable from an API deployment failure.
+- [x] **1.3** Build a staging deployment containing the static output, server functions and dependencies. Verify that function source files cannot be fetched as static assets. Keep existing asset hashing, media paths, browser checks and production page comparisons. Add an API smoke test to CI.
 - [ ] **1.4** Confirm the organizer's Supabase workspace, region and budget. Provision or reuse isolated development/staging and production environments. Document variable names in `.env.example` using placeholders only. Keep privileged secrets in server settings.
-- [ ] **1.5** Add versioned SQL under `supabase/migrations/`. Start with events, profiles, roles, teams, members, registrations and audit records. Define ownership, foreign keys, unique constraints, indexes and row-level access policies. Add later feature tables with their phases.
+- [x] **1.5** Add versioned SQL under `supabase/migrations/`. Start with events, profiles, roles, teams, members, registrations and audit records. Define ownership, foreign keys, unique constraints, indexes and row-level access policies. Add later feature tables with their phases.
 - [ ] **1.6** Seed a synthetic event and test users locally. Implement a server database readiness check and `GET /api/event` with only approved public fields. Verify the database can be rebuilt from migrations and rehearse recovery in staging.
 
 **Exit check** — A fresh checkout can install from the lockfile, typecheck, run tests and build. Staging serves both pages and the API. Anonymous clients cannot read private tables. Live registration still uses the demo adapter.
@@ -129,6 +129,8 @@ The APIs and tables below are proposed implementation targets. Record changes to
 | `judges`, `judge_assignments`, `evaluations` | Explicit assignments, rubric versions and one evaluation per assigned judge and submission. |
 | `passes`, `attendance`, `certificates` | Individual issuance, revocation, unique attendance per event and participant, separately verifiable certificates. |
 
+**Checkpoint** — Existing production project connected, local PGlite rebuild and RLS tests passed. The Vercel preview returned the page and health JSON, including JSON instead of source for the .ts alias. Staging used no production secrets. The temporary CLI preview credential was removed.
+
 ## Phase 2 — Authentication and accounts
 
 - [ ] Configure Supabase Auth email codes and a test mail transport. Arrange a verified sending domain and production SMTP early because real login depends on email delivery.
@@ -138,15 +140,19 @@ The APIs and tables below are proposed implementation targets. Record changes to
 
 **Exit check** — A test student signs in on two devices. Invalid, reused and expired codes fail. Logout ends access. Students cannot grant themselves privileges or read another team's records.
 
+**Checkpoint** — Owl Post UI, verification, refresh, logout, session checks and role visibility tested with simulated responses. SMTP, real device testing, staff MFA enrollment and production abuse controls remain open.
+
 ## Phase 3 — Real registration and receipts
 
 - [ ] Implement `POST /api/registrations` with the existing payload. Match the verified leader to the session. Validate consent, team size, unique member emails, track, eligibility, opening window, pause switch and any approved capacity on the server.
-- [ ] Save the team, pending invitations, entry and retry identity atomically. Scope the retry token to the event and verified leader. Identical retries return the same reference. For changed input with a reused token, return a conflict and offer recovery of the original receipt.
+- [x] Save the team, pending invitations, entry and retry identity atomically. Scope the retry token to the event and verified leader. Identical retries return the same reference. For changed input with a reused token, return a conflict and offer recovery of the original receipt.
 - [ ] Return 201 on creation, 200 on identical replay, 409 on conflict, 422 on invalid input, 429 for rate limits and 503 for temporary outages. Provide useful field errors without leaking another applicant's details.
 - [ ] Implement authenticated `GET /api/receipt` and basic cross-device status recovery. Play sealing and Goblet delivery once after durable success. Refresh restores the receipt without repeating the animation.
 - [ ] Preserve drafts on uncertain responses. Keep demo and real data separate. Update privacy text, confirmation copy and tests for both modes before activation.
 
 **Exit check** — Simulate simultaneous submissions, timeout after commit, a missing reference, storage failure, email outage and exact deadline boundaries. One accepted request produces one entry, one receipt and no admission claim.
+
+**Checkpoint** — Registration and owner receipt endpoints implemented. SQL replay, rollback, identity checks, closed event and role isolation tested locally. Confirm actual eligibility and capacity rules, simultaneous requests, cross-device recovery, consent and privacy before going live.
 
 ## Phase 4 — Team management
 
@@ -235,20 +241,23 @@ Rehearse a complete team submission, review, decision and participant notificati
 
 ## Testing, publishing and handing over
 
-### Commands that work at the Phase 0 baseline
+### Current commands
 
 Run in the repository root with Node installed. Choose a **new empty output directory** for every build. The two browser suites need Playwright resolvable by Node, Chrome installed and matching Firefox and WebKit binaries. See the [workflow](.github/workflows/deploy.yml) for the tested dependency versions.
 
 ```sh
-node --test tests/package.cjs
-node tests/schedule.cjs
+npm ci --ignore-scripts
+npm run typecheck
+npm test
 node scripts/package.cjs dist/check-001
 node tests/browser.cjs dist/check-001
 node tests/engines.cjs dist/check-001
+node tests/account.cjs dist/check-001
+npm run stage -- dist/release-001
 git diff --check
 ```
 
-The current schedule and browser tests assume a demo build and simulated responses. Keep that coverage and add separate staging integration tests before switching modes. Document real backend commands here once the scripts exist.
+The current schedule and browser tests assume a demo build and simulated responses. Keep that coverage and add separate staging integration tests before switching modes. See docs/backend-handoff.md for the local API and read-only smoke commands.
 
 ### End every work session here
 
@@ -262,5 +271,6 @@ The current schedule and browser tests assume a demo build and simulated respons
 | Date | Phase | Completed and verified | Remaining or blocked | Next action |
 | --- | --- | --- | --- | --- |
 | 15 Dec 2026 | 0 | Ownership, static packaging safeguards and automatic Vercel deployment verified at `1518e34` | No backend resources verified. Demo remains active. | Phase 1.1, inspect tooling and scaffold the TypeScript API. |
+| 15 Dec 2026 | 1–3 | Hosted SQL applied. Local API reads Hackwart. Typecheck, five Vitest tests, package, schedule and simulated sign-in at 390 and 1366 px passed. | SMTP deferred by owner, staging recovery and live rehearsal pending. Check latest release in Actions. | Keep production closed. Continue Phase 4 in isolation. |
 
 Append a row after each working session. Include the last verified commit or run, test results, pending files or migrations, and any decision the organizer needs to make.

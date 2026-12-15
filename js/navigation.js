@@ -70,6 +70,7 @@
     const page = document.body.dataset.page;
     scope = createScope();
     pages.main(scope);
+    if (page === "register" || page === "room") window.HWAccount?.(scope);
     window.hwHydrate();
     HWSound.attach();
     function startScenes() {
@@ -118,7 +119,7 @@
       const src = new URL(node.getAttribute("src"), url);
       if (
         src.origin === location.origin &&
-        /\/js\/(entries|qr|pass|artifacts|magic|room|scenes)\.js$/.test(src.pathname)
+        /\/js\/(account|entries|qr|pass|artifacts|magic|room|scenes)\.js$/.test(src.pathname)
       )
         tasks.push(loadScript(src));
     }

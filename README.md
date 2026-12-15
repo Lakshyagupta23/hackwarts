@@ -28,7 +28,7 @@ Official website for **Hackwarts** (*Where Magic Meets Code*), a 24-hour college
 
 ## Tech Stack & Architecture
 
-Pure static HTML, CSS, and vanilla JavaScript with **zero build tools or runtime dependencies**:
+The frontend runs as static HTML, CSS and vanilla JavaScript. The server uses Node.js 24, TypeScript, Zod and Supabase. Registration remains a browser demo and email login is disabled. See the [server setup and testing guide](docs/backend-handoff.md).
 
 - **No bundler required for local preview:** Every page works as a standalone HTML document.
 - **Persistent-audio navigation ([`js/navigation.js`](js/navigation.js)):** Over HTTP/HTTPS, internal page links swap DOM content in place so the looping soundtrack and audio preferences stay continuous across pages.
@@ -85,6 +85,17 @@ Pure static HTML, CSS, and vanilla JavaScript with **zero build tools or runtime
 ---
 
 ## Local Development
+
+For the full API and a local copy of the frontend, use Node 24 and a fresh output path for each release build.
+
+```sh
+npm ci --ignore-scripts
+npm run typecheck
+npm test
+npm run dev
+```
+
+Open http://localhost:8787. The server loads optional settings from the ignored `.env.local`. Without a project configured, health works and readiness returns 503. Restart after editing the static files. Use the simpler static preview below for frontend-only work.
 
 Serve the repository root over HTTP (required for `js/navigation.js` in-page routing and video range playback):
 
@@ -146,10 +157,10 @@ node tests/engines.cjs dist
 
 ### CI / Vercel Deployment
 Pushing to `main` triggers [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) on `ubuntu-24.04`, which:
-1. Packages the site via `node scripts/package.cjs`
-2. Runs `tests/browser.cjs` in Chrome and `tests/engines.cjs` in Firefox & WebKit
-3. Deploys the verified bundle to `https://hackwarts-cyan.vercel.app` via Vercel CLI
-4. Verifies every live HTML page, `sitemap.xml`, and `robots.txt` matches the build
+1. Installs locked dependencies, typechecks and tests the functions, SQL and browser packaging.
+2. Runs `npm run stage -- <fresh-directory>` to package functions alongside the public site.
+3. Exercises Chrome, Firefox and WebKit, including simulated account sessions in Chrome.
+4. Publishes through Vercel CLI, compares the live pages, sitemap and robots file, and checks the read-only API and disabled switches.
 
 ---
 

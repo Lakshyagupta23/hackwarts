@@ -1,0 +1,22 @@
+{
+  "name": "hackwarts",
+  "version": "1.0.0",
+  "private": true,
+  "engines": { "node": "24.x" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run && node --test tests/package.cjs && node tests/schedule.cjs",
+    "stage": "node scripts/stage.cjs",
+    "dev": "tsx --env-file-if-exists=.env.local scripts/dev.ts"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@types/node": "24",
+    "tsx": "4",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

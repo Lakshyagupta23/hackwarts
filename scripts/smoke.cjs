@@ -1,0 +1,20 @@
+const assert = require("node:assert/strict");
+const origin = new URL(process.argv[2]).origin;
+async function check(path, expected, method="GET") {
+  const res = await fetch(origin + path, {method,signal:AbortSignal.timeout(12000)});
+  assert.equal(res.status, expected, path + " returned " + res.status);
+  if(expected===200) return res.json();
+}
+(async()=>{
+  assert.deepEqual(await check("/api/health",200),{status:"ok"});
+  await check("/api/health",405,"POST");
+  assert.deepEqual(await check("/api/ready",200),{status:"ready"});
+  const event = await check("/api/event",200);
+  assert.equal(event.slug,"hackwarts-2027");
+  assert.equal(event.registration_enabled,false,"Demo builds must not enable registration");
+  await check("/api/auth",503);
+  await check("/api/receipt",503);
+  await check("/server/session.ts",404);
+  await check("/package.json",404);
+  console.log("API healthy, event available, registration disabled, private files excluded");
+})().catch(err=>{console.error(err.message);process.exitCode=1;});

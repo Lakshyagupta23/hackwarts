@@ -55,6 +55,7 @@ window.HW_CONFIG = {
 
   // Backend endpoint: set to your API URL accepting POST JSON and returning {"reference":"HW-XXXX"}.
   // While null, registration runs honestly in DEMO mode using browser localStorage.
+  AUTH_ENABLED: false,
   API_URL: null
 };
 

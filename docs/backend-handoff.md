@@ -16,9 +16,42 @@ be updated if ownership changes again.
   `js/` as public, including `js/config.js`. Use dummy values in examples.
 - Run `node --test tests/package.cjs` to check the public file filters. They
   check file types and paths only. Review the contents of allowed files.
-- The current deployment uploads a static directory. Phase 1 must package
-  server functions separately from browser assets and exercise them in a
-  staging deployment before switching on live submissions.
+
+## API and database checkpoint, 15 December 2026
+
+The owner's existing **Hackwart** Supabase project in Ireland is the production target. The dashboard showed zero public tables before setup. Both migrations in [supabase/migrations](../supabase/migrations/) were applied together through the SQL Editor, in order, in one transaction. The post-check showed eight tables with row-level security and registration disabled. The hosted database contains the event schedule. Synthetic users and teams exist only inside the tests.
+
+**Do not replay the baseline SQL against Hackwart.** SQL Editor application does not establish CLI migration history. Before the first CLI migration, compare the remote schema and policies with both SQL files, reconcile these two baseline versions in the migration history only after verifying equivalence, and review the dry run. Use a new migration for changes. Never reset the hosted database. A second hosted staging database and restore rehearsal remain open.
+
+### Development and deployment
+
+- Use Node 24. Run `npm ci --ignore-scripts`, `npm run typecheck` and `npm test`. Vitest builds a fresh embedded PostgreSQL database with mock Auth objects, tests access policies and transaction rollback, and intercepts outbound Auth requests. This does not verify email delivery.
+- Use a private `.env.local` based on [the example](../.env.example). The API uses `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` with the user's access token when required. The production Vercel environment also supplies `HACKWARTS_ORIGIN` as the exact HTTPS origin without a trailing slash. Keep provider credentials out of browser config.
+- `npm run dev` builds a temporary local site at http://localhost:8787. Run `node scripts/smoke.cjs http://localhost:8787` against a configured, closed event. Use an isolated test project for sign-in and registration tests. The local production connection is for public reads only.
+- `npm run stage -- dist/release-001` creates a deployment root with `public/`, `api/`, `server/`, the package files and Vercel config. Use an empty destination. Only `public/` serves static files. Existing browser suites plus `node tests/account.cjs dist/release-001/public` use intercepted requests. The latter enables the UI for its test contexts only.
+- The deployment workflow runs [the smoke test](../scripts/smoke.cjs) after publication. It expects a working database, a closed event, disabled account access and no publicly served server source. Update those expectations deliberately at each launch milestone.
+
+### Current HTTP surface
+
+| Endpoint | Contract |
+| --- | --- |
+| GET /api/health | Process liveness independent of Supabase |
+| GET /api/ready | Checks the configured event is readable. Returns 503 when unavailable. |
+| GET /api/event | Public schedule fields for hackwarts-2027 and an effective registration switch. Apply the time window separately. |
+| GET /api/auth | Read the verified session email |
+| POST /api/auth | JSON actions send, verify, refresh or logout. Requires the configured Origin. |
+| POST /api/registrations | Authenticated leader and existing form payload, with server and database checks |
+| GET /api/receipt | Latest registration reference, status and timestamp for the verified leader |
+
+### Before enabling accounts
+
+The owner asked to keep email login off. Both server flags default off. Public builds also keep `AUTH_ENABLED: false` and `API_URL: null` in browser config. The database has an independent registration switch. Keep the database switch off even when testing UI changes. Direct database RPCs enforce the event switch, verified identity and server time.
+
+1. Arrange a verified sender and custom SMTP. The dashboard currently locks template edits and shows a link template. In an isolated test environment configure six-digit codes for both new and returning users, provider rate limits, expiry and appropriate abuse protection. Test delivery to controlled inboxes before changing production.
+2. Test the sign-in and recovery flow on two physical devices. The API uses Secure, HttpOnly cookies, validates writes against the exact site origin and verifies the user with Supabase. Check resend limits, code expiry, logout, shared-device account changes, session expiry and provider outages. Add protection for peak requests behind the shared server before opening sign-in.
+3. For initial staff setup, verify the intended user's identity and completed MFA enrollment out of band. Only the database owner should insert the first event-scoped `super_admin` assignment, using the verified auth UUID and event UUID. Record the grant in the audit trail. A privileged role is visible only at assurance level `aal2`. No staff management API or MFA enrollment UI exists yet. Require the same checks in every future staff mutation.
+4. Confirm the eligibility, capacity, invited-member verification, retention and consent rules. The schema enforces one active membership per event, including the leader. Invitation rows are pending only. The registration transaction stores a normalized payload digest, returns the original receipt for an identical retry and rejects changed data for a reused token.
+5. Rehearse the complete launch checklist in the [roadmap](../BACKEND_ROADMAP.md). Confirm the application settings, demo copy and tests together. Pause the event in the database first if collection must stop.
 
 ## What runs today
 
@@ -47,8 +80,7 @@ Return a successful HTTP response with a nonempty JSON reference such as
 timeout or missing reference leaves the draft available for retry. Leaving
 the form cancels the browser request, but the server may already have saved it.
 Persist the token and registration together. An identical retry must return
-the original reference. Define how edits after an uncertain response are
-handled before enabling live registration.
+the original reference. Changed input with the same retry token returns a conflict. Retrieve the existing receipt before editing.
 
 ## Before switching on live entries
 

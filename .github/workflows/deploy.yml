@@ -24,29 +24,32 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Package the static website
+      - name: Check server and package the website with its API
         run: |
-          node --test tests/package.cjs
-          mkdir -p "$RUNNER_TEMP/site"
-          node scripts/package.cjs "$RUNNER_TEMP/site"
-          test -s "$RUNNER_TEMP/site/index.html"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          npm test
+          npm run stage -- "$RUNNER_TEMP/release"
+          test -s "$RUNNER_TEMP/release/public/index.html"
+          test -s "$RUNNER_TEMP/release/api/health.ts"
 
       - name: Check pages, registration, motion and music in Chrome
         run: |
           npm install --prefix "$RUNNER_TEMP/checks" --no-audit --no-fund playwright@1.56.1
-          NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/browser.cjs "$RUNNER_TEMP/site"
+          NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/browser.cjs "$RUNNER_TEMP/release/public"
+          NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/account.cjs "$RUNNER_TEMP/release/public"
 
       - name: Check navigation and participant flows in Firefox and WebKit
         run: |
           "$RUNNER_TEMP/checks/node_modules/.bin/playwright" install --with-deps firefox webkit
-          NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/engines.cjs "$RUNNER_TEMP/site"
+          NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/engines.cjs "$RUNNER_TEMP/release/public"
 
       - name: Install Vercel CLI
         working-directory: ${{ runner.temp }}
         run: npm install --prefix tools --no-audit --no-fund vercel@69.1.0
 
       - name: Publish to hackwarts-cyan.vercel.app
-        working-directory: ${{ runner.temp }}/site
+        working-directory: ${{ runner.temp }}/release
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: team_aapYQxw1obzeBpsTsNqzY6Zw
@@ -60,10 +63,10 @@ jobs:
             --meta githubCommitSha="$GITHUB_SHA" --meta githubCommitRef=main
 
       - name: Verify the production pages and discovery files
-        working-directory: ${{ runner.temp }}
+        working-directory: ${{ runner.temp }}/release
         run: |
-          for file in site/*.html site/sitemap.xml site/robots.txt; do
-            route=${file#site/}
+          for file in public/*.html public/sitemap.xml public/robots.txt; do
+            route=${file#public/}
             if [[ $route == index.html ]]; then route=""; fi
             for attempt in {1..6}; do
               if curl --fail --silent --show-error --location --max-time 15 \
@@ -76,4 +79,5 @@ jobs:
               sleep 5
             done
           done
+          node "$GITHUB_WORKSPACE/scripts/smoke.cjs" https://hackwarts-cyan.vercel.app
           echo "Verified $GITHUB_SHA at https://hackwarts-cyan.vercel.app" >> "$GITHUB_STEP_SUMMARY"
