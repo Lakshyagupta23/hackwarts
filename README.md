@@ -1,5 +1,7 @@
 # Hackwarts
 
+**Continuing backend work?** Start with the [backend roadmap and session handoff](BACKEND_ROADMAP.md) for the current checkpoint, phase checklists, tests and next task.
+
 Official website for **Hackwarts** (*Where Magic Meets Code*), a 24-hour college hackathon organized by **HackSphere** at **Inderprastha Engineering College (IPEC), Ghaziabad**.
 
 - **Live site:** https://hackwarts-cyan.vercel.app
