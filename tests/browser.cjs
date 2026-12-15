@@ -293,6 +293,10 @@ async function check(browser, width) {
       }
     }
   }
+  // The standalone portal is outside the student navigation and public sitemap.
+  const admin = fs.readFileSync(local(new URL("/admin.html", origin)), "utf8");
+  assert(admin.includes('id="staff-email"') && admin.includes('content="noindex,nofollow"'));
+  links.set("admin", { links: [], ids: [...admin.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]) });
   for (const [file, info] of links)
     for (const href of info.links) {
       const url = new URL(href);
