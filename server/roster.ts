@@ -61,7 +61,7 @@ function worksheet(s:Sheet){
   });
   const validation=s.name==="Teams"&&s.rows.length?'<dataValidations count="1"><dataValidation type="list" allowBlank="0" showErrorMessage="1" sqref="D2:D'+(s.rows.length+1)+'"><formula1>"Submitted,Waitlisted,Shortlisted,Not selected,Confirmed"</formula1></dataValidation></dataValidations>':"";
   return '<worksheet xmlns="'+ns+'"><sheetPr><tabColor rgb="FF22554B"/></sheetPr><dimension ref="'+range+'"/>'+
-    '<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>'+
+    '<sheetViews><sheetView workbookViewId="0" showGridLines="0" tabSelected="'+(s.name==="Students"?1:0)+'"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>'+
     '<cols>'+widths+'</cols><sheetData>'+rows.join("")+'</sheetData><autoFilter ref="'+range+'"/>'+validation+'</worksheet>';
 }
 const styles='<styleSheet xmlns="'+ns+'"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'+
@@ -83,7 +83,7 @@ export function workbook(data:Team[]){
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+
     [...files,["sheet.main","workbook.xml"],["styles","styles.xml"]].map(([type,path])=>'<Override PartName="/xl/'+path+'" ContentType="'+types+type+'+xml"/>').join("")+'</Types>');
   part("_rels/.rels",relationships([["officeDocument","xl/workbook.xml"]]));
-  part("xl/workbook.xml",'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><sheets>'+
+  part("xl/workbook.xml",'<workbook xmlns="'+ns+'" xmlns:r="'+rel+'"><bookViews><workbookView activeTab="1"/></bookViews><sheets>'+
     tabs.map((t,i)=>'<sheet name="'+t.name+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join("")+'</sheets></workbook>');
   part("xl/_rels/workbook.xml.rels",relationships([...files,["styles","styles.xml"]]));
   part("xl/styles.xml",styles);

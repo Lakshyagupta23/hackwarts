@@ -32,7 +32,20 @@
   <button id="staff-logout" type="button" hidden>Sign out</button>
   <noscript>Enable JavaScript to check your staff session.</noscript>
   <div id="desk" hidden>
-    <section class="numbers" id="numbers" aria-label="Registration summary"></section>
+    <section class="overview" aria-label="Registration summary">
+      <div class="numbers" id="numbers"></div>
+      <div id="workbook-note" hidden>
+        <div>
+          <h2>All registered students</h2>
+          <p id="workbook-scope"></p>
+          <p>The workbook opens on <strong>Students</strong>. Use <strong>Teams</strong> for shortlisting and <strong>Invitations</strong> for pending replies.</p>
+        </div>
+        <button type="button" id="workbook" aria-describedby="workbook-scope" hidden>
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+          Download all students (.xlsx)
+        </button>
+      </div>
+    </section>
     <details id="trends"><summary>Registration trends</summary><div class="split" id="insights"></div></details>
     <nav class="tools-nav" aria-label="Super admin tools">
       <a href="#records">Registrations</a><a href="#import">Excel decisions</a>
@@ -41,16 +54,13 @@
     </nav>
     <details id="import">
       <summary>Shortlist from Excel</summary>
-      <p>Download all registrations below. On the <strong>Teams</strong> sheet, edit only <strong>Selection status</strong>. Keep the registration references and Original status column intact.</p>
+      <p><a href="#workbook">Download the Excel workbook</a> above. On the <strong>Teams</strong> sheet, edit only <strong>Selection status</strong>. Keep the registration references and Original status column intact.</p>
       <p class="hint">Use Submitted, Waitlisted, Shortlisted, Not selected or Confirmed. Pause registration before importing. Only the changed decisions are submitted for review.</p>
       <div class="line"><input id="sheet" type="file" accept=".xlsx" aria-label="Completed Excel workbook"><button id="preview-sheet" type="button">Preview decisions</button></div>
       <div id="changes" role="status"></div>
     </details>
     <section id="records">
-      <div class="line"><h2>Registrations</h2>
-        <button type="button" id="workbook" hidden>Download all registrations (.xlsx) ↓</button>
-      </div>
-      <p id="workbook-note" class="hint" hidden>Includes every team, student and invitation, regardless of search filters. Store the workbook privately.</p>
+      <h2>Registrations</h2>
       <form id="filter" class="line">
         <input type="search" name="query" maxlength="90" placeholder="Team, reference, college or track" aria-label="Search applications">
         <select name="status" aria-label="Selection status"><option value="">All statuses</option></select>
@@ -110,7 +120,7 @@
     <form method="dialog"><button>Close</button></form>
     <h2 id="project-heading"></h2><div id="project-details"></div>
   </dialog>
-  <dialog id="confirm">
+  <dialog id="confirm" aria-labelledby="question" aria-describedby="preview">
     <form><h2 id="question"></h2><p id="preview"></p>
       <label>Reason for the audit log<input name="reason" minlength="5" maxlength="220" required></label>
       <div class="line"><button type="button">Cancel</button><button>Confirm</button></div>

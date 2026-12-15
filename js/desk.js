@@ -121,6 +121,9 @@
     const data=await call({action:"list",...filter,status:""});
     if(data.admin)Object.assign(data,await call({action:"directory",...filter}));
     $("#workbook").hidden=$("#workbook-note").hidden=!data.admin;
+    $("#workbook-scope").textContent=data.summary.members
+      ?"One row per student, including contact and college details. Covers all pages, regardless of filters."
+      :"No students have registered yet. You can still download the workbook with column headers.";
     $("#filter input").placeholder=data.admin?"Team, name, email, phone, college or reference":"Team, reference, college or track";
     $("#filter select").hidden=!data.admin;
     $("#selection-note").textContent=data.admin?"Publish manual decisions after registration closes or is paused. Teams see their status in the Common Room. No email is sent.":"";
@@ -140,7 +143,7 @@
       for(const [name,n] of entries)add(box,"div",name+" · "+n);
     }
     $("#entries").replaceChildren();
-    if(!data.rows.length)add($("#entries"),"p","No matching applications.");
+    if(!data.rows.length)add($("#entries"),"p",data.summary.teams?"No matching applications.":"Registrations will appear here when the first team submits.");
     for(const r of data.rows){
       const row=add($("#entries"),"div",undefined,"entry"),info=add(row,"div");
       add(info,"strong",r.team+" · "+r.track);
@@ -341,18 +344,29 @@
     $("#preview").textContent=preview;
     const form=$("#confirm form");
     form.reset();
+    const reasonField=form.elements.reason;
+    reasonField.setCustomValidity("");
+    reasonField.oninput=()=>reasonField.setCustomValidity("");
+    const download=command.action==="workbook"||command.action==="export";
+    form.querySelector("button:last-of-type").textContent=download?"Download":"Confirm";
+    form.elements.reason.placeholder=download?"e.g. Prepare the check-in list":"";
     form.onsubmit=e=>{
       e.preventDefault();
       const reason=values(form).reason.trim();
-      if(reason.length<5)return;
+      if(reason.length<5){
+        reasonField.setCustomValidity("Enter a reason of at least five characters, excluding surrounding spaces.");
+        reasonField.reportValidity();
+        return;
+      }
       dialog.close();
       run(async()=>{
+        if(download)message.textContent="Preparing download…";
         const result=await call({...command,reason});
         if(command.action==="export"||command.action==="workbook"){
           const a=document.createElement("a");
           a.href=URL.createObjectURL(result);a.download=command.action==="workbook"?"Hackwarts-registrations.xlsx":"hackwarts-page-"+(filter.page+1)+".csv";a.click();
           setTimeout(()=>URL.revokeObjectURL(a.href),10000);
-          message.textContent="Export prepared.";
+          message.textContent=command.action==="workbook"?"Excel file prepared. Check your downloads for Hackwarts-registrations.xlsx.":"Page summary prepared.";
         }else{
           if(command.action==="publish")$("#notice").reset();
           if(command.action==="announce")$("#announce").reset();

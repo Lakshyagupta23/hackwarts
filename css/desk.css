@@ -45,7 +45,17 @@ details[open]>summary{margin-bottom:18px}
 .kicker{text-transform:uppercase;letter-spacing:.19em}
 section,details,dialog{border:1px solid #977949;background:#0a211ef5;color:inherit;margin:16px 0;padding:clamp(15px,2vw,25px);border-radius:8px;overflow-wrap:anywhere}
 .numbers,.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px}
-.numbers{background:linear-gradient(110deg,#fae7be,#e7ca98);color:#402412}
+.overview{background:linear-gradient(110deg,#fae7be,#e7ca98);color:#402412;clear:both}
+#workbook-note{display:flex;align-items:center;justify-content:space-between;gap:14px 28px;flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:1px solid #99744580}
+#workbook-note>div{flex:1 1 430px}
+#workbook-note h2{margin:0 0 5px}
+#workbook-note p{font-size:14px;margin:3px 0}
+#workbook{display:inline-flex;align-items:center;justify-content:center;gap:10px;color:#fff4de;background:#651e2c;border:1px solid #49121d;padding:14px 18px;font-weight:650;scroll-margin:25px}
+#workbook:hover{background:#81263b}
+#workbook:focus-visible{outline-color:#442817}
+#workbook svg{flex:none}
+#import a{text-decoration:underline}
+@media(max-width:650px){#workbook{width:100%;font-size:14px}.overview .numbers{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:12px}.overview .numbers strong{font-size:30px}}
 .numbers strong{display:block;font:700 42px/1 Library,serif}
 button,input,select,textarea{font:inherit;border-radius:5px;padding:10px 13px;border:1px solid #977949;background:#061713;color:#fff4dd;max-width:100%;min-width:0}
 input,textarea{width:100%}

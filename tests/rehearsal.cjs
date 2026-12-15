@@ -15,6 +15,9 @@ const base="http://127.0.0.1:"+(/^879[2-9]$/.test(process.env.HW_REHEARSAL_PORT|
    await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
    await page.goto(base+"/admin");
    await page.waitForSelector("#entries .entry");
+   await page.getByRole("button",{name:"Download all students (.xlsx)"}).waitFor();
+   assert.match(await page.innerText("#workbook-scope"),/all pages/);
+   assert(await page.locator("#workbook").evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
    await page.click("#windows summary");
    await page.waitForSelector("#rounds form:nth-child(2)");
    assert(await page.inputValue("#rounds [name=open]"));
@@ -36,6 +39,8 @@ const base="http://127.0.0.1:"+(/^879[2-9]$/.test(process.env.HW_REHEARSAL_PORT|
    assert.equal(file.suggestedFilename(),"Hackwarts-registrations.xlsx");
    const bytes=require("node:fs").readFileSync(await file.path());
    const sheets=unzipSync(bytes);
+   assert.match(strFromU8(sheets["xl/workbook.xml"]),/activeTab="1"/);
+   assert.match(strFromU8(sheets["xl/worksheets/sheet2.xml"]),/tabSelected="1"/);
    const rows=n=>strFromU8(sheets["xl/worksheets/sheet"+n+".xml"]).match(/<row /g).length-1;
    assert.deepEqual([rows(1),rows(2),rows(3)],[6,12,6]);
    if(process.env.HW_SCREENSHOTS)await file.saveAs("dist/Hackwarts-sample.xlsx");

@@ -30,6 +30,9 @@ test("first administrator needs the reserved mailbox and a matching verified ema
     await run("insert into hw_private.initial_admin(event_id,email_hash) select id,sha256(convert_to('owner@example.test','UTF8')) from events");
     await as(other);
     await expect(desk()).rejects.toThrow(/forbidden/);
+    const exportAll=async()=>db.query("select public.roster_desk($1) as entries",
+      [JSON.stringify({action:"workbook",reason:"Empty registration rehearsal"})]);
+    await expect(exportAll()).rejects.toThrow(/forbidden/);
     await expect(run("select * from hw_private.initial_admin")).rejects.toThrow();
     await as(owner);
     await expect(desk()).rejects.toThrow(/forbidden/);
@@ -41,11 +44,13 @@ test("first administrator needs the reserved mailbox and a matching verified ema
     await as(owner);
     expect((await desk()).admin).toBe(true);
     expect((await desk()).admin).toBe(true);
+    expect((await exportAll()).rows).toEqual([{entries:[]}]);
     await run("reset role");
     expect((await db.query("select actor_id from audit_logs where action='staff.initial_admin'")).rows).toEqual([{actor_id:owner}]);
     await run("delete from event_roles where role='super_admin'");
     await as(owner);
     await expect(desk()).rejects.toThrow(/forbidden/);
+    await expect(exportAll()).rejects.toThrow(/forbidden/);
   } finally {await db.close();}
 },60000);
 

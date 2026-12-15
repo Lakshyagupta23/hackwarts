@@ -4,6 +4,20 @@ import {readFileSync,readdirSync} from "node:fs";
 import {unzipSync,strFromU8} from "fflate";
 import {workbook,type Team} from "../server/roster";
 
+test("before the first registration, Excel opens on Students and every sheet retains the headers",()=>{
+  const files=unzipSync(workbook([]));
+  expect(strFromU8(files["xl/workbook.xml"]!)).toContain('activeTab="1"');
+  for(const n of [1,2,3]){
+    const sheet=strFromU8(files["xl/worksheets/sheet"+n+".xml"]!);
+    expect(sheet.match(/<row /g)).toHaveLength(1);
+    expect(sheet).toContain("Registration reference");
+    if(n===2){
+      expect(sheet).toContain('tabSelected="1"');
+      for(const label of ["Phone","Name","Email","College","Year","Course / branch"])expect(sheet).toContain(label);
+    }
+  }
+});
+
 test("Excel keeps all five positions and treats formula-like names and phone numbers as text",()=>{
   const data:Team={team:'=2+2 & <team>',track:"Beyond",size:5,reference:"HW-TEST",status:"submitted",
     created:"2026-12-15T20:30:00Z",consent:"registration-v2",people:Array.from({length:5},(_,i)=>({
