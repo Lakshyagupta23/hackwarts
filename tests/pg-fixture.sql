@@ -1,5 +1,6 @@
 -- Disposable integration databases only. No credentials or hosted data.
 create role anon;
+create role service_role;
 create role authenticated;
 create schema auth;
 create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz);

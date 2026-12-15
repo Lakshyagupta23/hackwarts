@@ -69,7 +69,7 @@ for (const file of files(".")) {
     const expected = "https://hackwarts-cyan.vercel.app/" + (file === "index.html" ? "" : file);
     if (canonical !== expected || !html.includes('property="og:url" content="' + expected + '"'))
       throw Error("Incorrect canonical or share URL for " + file);
-    pages.push(canonical);
+    if (file !== "admin.html") pages.push(canonical);
   }
   write(file, html);
 }

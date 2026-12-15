@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Organizer desk · Hackwarts</title>
+  <link rel="canonical" href="https://hackwarts-cyan.vercel.app/admin.html">
+  <meta property="og:url" content="https://hackwarts-cyan.vercel.app/admin.html">
+  <meta property="og:image" content="https://hackwarts-cyan.vercel.app/assets/img/common-room.webp">
+  <link rel="stylesheet" href="css/desk.css">
+</head>
+<body>
+<header><a href="index.html"><img src="assets/img/masthead-crest.webp" alt="">Hackwarts</a>
+  <a href="dashboard.html">Common Room →</a></header>
+<main>
+  <p class="kicker" id="role">HackSphere &nbsp; ✦ &nbsp; Staff access</p>
+  <h1>Organizer desk</h1>
+  <p id="message" role="status">Checking access…</p>
+  <form id="step-up" hidden>
+    <label>Authenticator code<input autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
+    <button>Verify staff access</button>
+  </form>
+  <noscript>Enable JavaScript to check your staff session.</noscript>
+  <div id="desk" hidden>
+    <section class="numbers" id="numbers" aria-label="Registration summary"></section>
+    <details id="trends"><summary>Registration trends</summary><div class="split" id="insights"></div></details>
+    <section>
+      <h2>Applications</h2>
+      <form id="filter" class="line">
+        <input type="search" name="query" maxlength="90" placeholder="Team, reference, college or track" aria-label="Search applications">
+        <select name="status" aria-label="Review stage"><option value="">All review stages</option></select>
+        <button>Search</button>
+        <button type="button" id="export" hidden>Export page ↓</button>
+      </form>
+      <p class="hint">Review stages are private. Saving one does not publish results or send email.</p>
+      <div id="entries"></div>
+      <div class="line pager"><button id="prev">← Previous</button><span id="count"></span><button id="next">Next →</button></div>
+    </section>
+    <div id="organizer" hidden>
+      <details><summary>Registration and schedule</summary>
+        <p id="gate"></p><button id="pause">Pause registration</button>
+        <form id="schedule"><div class="split" id="dates"></div>
+          <p class="hint">Times are in India Standard Time. Pause registration before editing dates.</p>
+          <button hidden>Review dates</button>
+        </form>
+      </details>
+      <details><summary>Common Room notices</summary>
+        <form id="notice"><label>Audience<select name="audience"><option value="members">All members</option><option value="leaders">Team leaders</option><option value="shortlisted">Shortlisted and confirmed teams</option></select></label>
+        <label>Notice<textarea name="message" rows="3" maxlength="800" required></textarea></label>
+        <button>Review notice</button></form><div id="published"></div>
+      </details>
+      <details id="delivery"><summary>Owl Post delivery issues</summary><div id="failures"></div></details>
+    </div>
+  </div>
+  <dialog id="confirm">
+    <form><h2 id="question"></h2><p id="preview"></p>
+      <label>Reason for the audit log<input name="reason" minlength="5" maxlength="220" required></label>
+      <div class="line"><button type="button">Cancel</button><button>Confirm</button></div>
+    </form>
+  </dialog>
+</main>
+<script src="js/desk.js"></script>
+</body></html>

@@ -1,0 +1,88 @@
+import {PGlite} from "@electric-sql/pglite";
+import {readFileSync,readdirSync} from "node:fs";
+import {test,expect,vi} from "vitest";
+import operations,{csv} from "../api/operations";
+
+test("operations require same origin and a verified session, and neutralize spreadsheet formulas",async()=>{
+  const origin="https://example.test";
+  const send=(source:string)=>operations.fetch(new Request(origin+"/api/operations",{
+    method:"POST",body:'{"action":"list"}',headers:{origin:source,"content-type":"application/json"}}));
+  try {
+    vi.stubEnv("HACKWARTS_ORIGIN",origin);
+    vi.stubEnv("HACKWARTS_AUTH","on");
+    expect((await send("https://wrong.test")).status).toBe(403);
+    expect((await send(origin)).status).toBe(401);
+    expect(csv([{college:'\t=1+1',team:'@hidden',track:'"quoted"'}])).toContain(`"'@hidden","""quoted""","' =1+1"`);
+  } finally {vi.unstubAllEnvs();}
+});
+
+test("staff roles, internal reviews, notices, schedule, pause and team draft isolation",async()=>{
+  const db=new PGlite();
+  const run=(s:string)=>db.exec(s);
+  const uid=Array.from({length:5},()=>crypto.randomUUID());
+  const as=(n:number,level="aal2")=>run(`reset role;set role authenticated;set app.uid='${uid[n]}';set app.jwt='{"aal":"${level}"}'`);
+  const rpc=async(name:string,data:object)=>(await db.query<{result:any}>(`select public.${name}($1) result`,[JSON.stringify(data)])).rows[0]!.result;
+  const desk=(action="list",args:object={})=>rpc("event_desk",{action,reason:"Test review only",...args});
+  const room=(args:object={})=>rpc("common_room",{action:"room",...args});
+  try{
+    await run(readFileSync("tests/pg-fixture.sql","utf8"));
+    for(const f of readdirSync("supabase/migrations").sort()) await run(readFileSync("supabase/migrations/"+f,"utf8"));
+    await run(readFileSync("tests/pg-open.sql","utf8"));
+    for(const [i,id] of uid.entries())await db.query("insert into auth.users values($1,$2,now())",[id,i+"@example.test"]);
+    for(const [i,r] of ["reviewer","organizer","super_admin"].entries())
+      await db.query("insert into event_roles select id,$1,$2 from events",[uid[i+1],r]);
+    const payload={name:"Leader",team:"Quills",track:"Create",college:"IPEC",course:"CS",year:"1st Year",
+      clientToken:crypto.randomUUID(),email:"0@example.test",consent:"on",
+      members:[{name:"Member",email:"4@example.test"},{name:"Peer",email:"5@example.test"}]};
+    await as(0);
+    const saved=await rpc("register_team",payload);
+    await expect(desk()).rejects.toThrow(/forbidden/);
+    const invite=(await rpc("team_portal",{action:"read"})).team.pending[0].id;
+    const team=(await room()).team;
+    const draft={action:"save",team,project:"Example",idea:"Library",link:"https://example.test",version:0};
+    expect((await room(draft)).draft.version).toBe(1);
+    await as(4);
+    await expect(room(draft)).rejects.toThrow(/forbidden/);
+    await rpc("team_portal",{...payload,action:"accept",id:invite});
+    await expect(room(draft)).rejects.toThrow(/conflict/);
+    await expect(room({...draft,version:1,team:crypto.randomUUID()})).rejects.toThrow(/conflict/);
+    expect((await room({...draft,version:1})).draft.version).toBe(2);
+    await as(1,"aal1");
+    await expect(desk()).rejects.toThrow(/forbidden/);
+    await as(1);
+    const index=await desk();
+    expect(index.summary).toEqual({members:2,teams:1,incomplete:1,waiting:1});
+    expect(index.tracks).toEqual({Create:1});
+    expect(index.colleges).toEqual({IPEC:1});
+    expect((await desk("list",{page:1})).rows).toEqual([]);
+    expect((await desk("list",{query:"unknown"})).matches).toEqual(0);
+    const edit={id:index.rows[0].id,previous:"submitted",status:"waitlisted"};
+    await desk("review",edit);
+    await expect(desk("review",edit)).rejects.toThrow(/conflict/);
+    await expect(desk("export")).rejects.toThrow(/forbidden/);
+    await expect(desk("pause")).rejects.toThrow(/forbidden/);
+    await as(2);
+    await desk("publish",{audience:"leaders",message:"Check your roster"});
+    await expect(desk("export")).rejects.toThrow(/forbidden/);
+    await as(4);
+    expect((await room()).notices).toHaveLength(0);
+    await as(0);
+    expect((await room()).notices).toHaveLength(1);
+    expect((await room()).status).toBe("submitted");
+    await as(3);
+    const before=await desk();
+    expect((await desk("export"))[0].review).toBe("waitlisted");
+    await desk("withdraw",{id:before.notices[0].id});
+    const [open,close,start,end]=before.dates;
+    await expect(desk("schedule",{open,close,start,end})).rejects.toThrow(/pause_first/);
+    await desk("pause");
+    await desk("schedule",{open,close,start,end});
+    expect((await desk()).enabled).toBe(false);
+    await as(0);
+    expect((await rpc("register_team",payload)).reference).toBe(saved.reference);
+    expect((await room()).notices).toHaveLength(0);
+    await expect(rpc("team_portal",{action:"edit",team:"Blocked",track:"Create"})).rejects.toThrow(/locked/);
+    await run("reset role");
+    expect((await db.query("select action from audit_logs where reason is not null")).rows).toHaveLength(6);
+  }finally{await db.close();}
+},60000);

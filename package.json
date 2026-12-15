@@ -5,6 +5,7 @@
   "engines": { "node": "24.x" },
   "scripts": {
     "typecheck": "tsc --noEmit",
+    "rehearse": "tsx scripts/rehearsal.ts",
     "test": "vitest run && node --test tests/package.cjs && node tests/schedule.cjs",
     "stage": "node scripts/stage.cjs",
     "dev": "tsx --env-file-if-exists=.env.local scripts/dev.ts"

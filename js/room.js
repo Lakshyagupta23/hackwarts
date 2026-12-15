@@ -55,7 +55,7 @@ window.HWPages.room = function (scope) {
     });
   }
   function openPanel(id) {
-    if (live && (id === "pass" || id === "journal")) return;
+    if (live && id === "pass") return;
     const panel = panels.find((el) => el.id === id);
     if (!panel) return;
     const box = room.getBoundingClientRect();
@@ -75,6 +75,7 @@ window.HWPages.room = function (scope) {
     $(".sheet-content").scrollTop = 0;
     close.focus({ preventScroll: true });
     if (live && id === "team") refreshTeam();
+    if (live && (id === "journal" || id === "notices")) refreshRoom(id);
     if (document.body.classList.contains("magic")) {
       sheet.animate(
         [
@@ -110,15 +111,16 @@ window.HWPages.room = function (scope) {
     $("#room-dates").append(term, value);
   }
   const live = Boolean(C.AUTH_ENABLED && C.API_URL);
-  let refreshTeam;
+  let refreshTeam,refreshRoom;
   if (live) {
     // A signed-in roster never falls back to demo passes or local drafts.
-    for (const id of ["pass", "journal"]) room.querySelector('[data-panel="' + id + '"]').hidden = true;
+    room.querySelector('[data-panel="pass"]').hidden = true;
     $("#room-register").hidden = true;
     $("#room-status").textContent = "Open Team to manage your roster and invitations.";
     const team = $("#team");
     team.replaceChildren(team.querySelector(".room-heading"));
     refreshTeam = window.HWTeam(scope, () => openPanel("team"));
+    refreshRoom = window.HWJournal(scope);
     return;
   }
   $("#return-to-team").onclick = () => openPanel("team");

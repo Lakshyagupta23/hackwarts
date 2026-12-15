@@ -60,6 +60,14 @@ jobs:
           NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/account.cjs "$RUNNER_TEMP/release/public"
           NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/team.cjs "$RUNNER_TEMP/release/public"
 
+      - name: Rehearse organizer and team flows with synthetic data
+        run: |
+          node --import tsx scripts/rehearsal.ts &
+          rehearsal=$!
+          trap 'kill "$rehearsal" || true' EXIT
+          curl --retry 20 --retry-delay 1 --retry-connrefused --fail --silent http://127.0.0.1:8791/admin -o /dev/null
+          NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/rehearsal.cjs
+
       - name: Check navigation and participant flows in Firefox and WebKit
         run: |
           "$RUNNER_TEMP/checks/node_modules/.bin/playwright" install --with-deps firefox webkit

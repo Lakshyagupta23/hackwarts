@@ -8,7 +8,7 @@ test("clean migrations, RLS, atomic writes and scoped retry recovery", async () 
   try {
     // Supply only the Auth objects used by the migrations in this isolated database.
     await db.exec(`
-      create role anon; create role authenticated;
+      create role anon; create role authenticated; create role service_role;
       create schema auth;
       create table auth.users(id uuid primary key, email text, email_confirmed_at timestamptz);
       create function auth.uid() returns uuid language sql as $$select current_setting('app.uid',true)::uuid$$;

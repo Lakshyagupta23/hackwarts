@@ -13,8 +13,9 @@ Hackwarts is a 24-hour student hackathon run by HackSphere at IPEC, Ghaziabad. K
 | Production | [hackwarts-cyan.vercel.app](https://hackwarts-cyan.vercel.app/) · Vercel project `hackwarts` · GitHub Actions deploys the tested bundle |
 | Running today | Vercel Functions and the static frontend. The participant experience, passes and journal remain demos. |
 | Backend | Hackwart in Ireland has eight tables with row-level security, the event schedule, registration and team management. All three SQL files are installed. Read [deployment notes](docs/backend-handoff.md) before future migrations. |
-| Open work | The owner chose to keep email sign-in off. No custom SMTP or separate hosted staging database yet. Production must remain closed. |
-| Next task | Prepare Phase 5 templates and delivery tests offline. Defer sending until the owner approves a sender. Rehearse Phase 1.6 recovery and the multi-account team flow in isolated staging when available. |
+| Open work | Gmail setup deferred by owner. Keep sign-in, registration, staff access and sending off. Only the first three migrations are installed on Hackwart. |
+| Local rehearsal | Run `npm run rehearse` for the [desk, Common Room and email gallery](docs/owl-post.md). Everything runs on disposable fixtures. |
+| Next task | Confirm submission requirements, independent deadlines, accepted files and judging rubric for Phase 8. Keep provider testing separate. Rehearse Phase 1.6 recovery and multi-account flows in isolated staging. |
 
 ### Paste this into a new assistant
 
@@ -86,9 +87,9 @@ The current client sends `clientToken`, leader fields `name`, `email`, `college`
 | 2 | Accounts, email verification and protected sessions | Implemented behind a flag, email deferred |
 | 3 | Durable registration and receipts | Implemented behind flags, launch review pending |
 | 4 | Invitations and team membership | Implemented behind account and registration controls. Hosted participant rehearsal pending. |
-| 5 | Transactional email delivery | Planned |
-| 6 | Organizer console and registration launch review | Planned |
-| 7 | Connected Common Room | Planned |
+| 5 | Transactional email delivery | Offline queue, worker and templates tested. Gmail and hosted delivery pending. |
+| 6 | Organizer console and registration launch review | Local review, search, export, notices, schedule and pause implemented. Launch pending. |
+| 7 | Connected Common Room | Local team journal, notices and version conflicts tested. Real device and session checks pending. |
 | 8 | Round 1 and final submissions | Planned |
 | 9 | Judging, shortlisting and controlled results | Planned |
 | 10 | Individual passes and campus check-in | Planned |
@@ -165,13 +166,16 @@ The APIs and tables below are proposed implementation targets. Record changes to
 
 ## Phase 5 — Transactional emails
 
-- [ ] Configure Resend with a verified sender, Supabase SMTP for login, separate test recipients and production delivery limits appropriate to peak demand.
-- [ ] Prepare accessible HTML and plain text for registration receipts, invitations, membership confirmation, submission reminders, decisions, passes, event reminders and certificates. Enable each when its feature ships.
-- [ ] Queue delivery jobs with the business transaction. Retry temporary failures independently, deduplicate messages, process bounces and show authorized staff delivery failures and safe resend controls.
+- [ ] Configure the dedicated Gmail account for controlled sign-in and delivery tests. Check [Owl Post setup](docs/owl-post.md) before any deployment. Confirm production sender and rate limits before launch.
+- [x] Prepare HTML and plain text for receipts, invitations, membership confirmation, submission reminders, decisions, passes, event reminders and certificates. Only the first three have business triggers.
+- [x] Test transactional queueing, deduplication, retries, suppression, uncertain results, redacted failure reports and audited retry controls offline.
+- [ ] Test actual SMTP, verify delayed bounces and rehearse delivery failures in staging. No real mail has been sent.
 
 **Exit check** — Test with controlled inboxes. An email outage leaves the registration intact. Retrying the job delivers once and exposes no other team's details.
 
 ## Phase 6 — Organizer console
+
+The local desk supports counts, trends, college and track summaries, incomplete rosters, paginated search, private review stages, audit reasons, restricted exports, schedules, notices and emergency pause. Confirm actual staff enrollment, permission assignments, capacity and submission metrics in staging. Participant decisions remain separate from reviews.
 
 - [ ] Build a protected `/admin` with counts, registration trends, college and track distribution, incomplete teams, pending submissions and remaining capacity where applicable.
 - [ ] Add server-authorized search, pagination, filters, application details, review, waitlisting and audited status changes. Separate review, export, staff management and publication permissions.
@@ -187,6 +191,8 @@ Complete Phases 1–6 and the relevant reliability checks from Phase 12. Confirm
 Keep unfinished journal and pass features clearly labeled or unavailable. With organizer approval, enable the production endpoint and server switch, run a controlled verification, and monitor errors. If verification fails, pause new writes, preserve existing registrations and receipts, and communicate the pause. Never silently substitute a demo success for a live submission.
 
 ## Phase 7 — Connected Common Room
+
+The local rehearsal uses the existing room panels for team data, notices and shared versioned drafts. Import is explicit from a journal JSON export. The browser prompt preserves edits on a version conflict. Rehearse real session expiry, device switching and team changes in staging.
 
 - [ ] Load the signed-in student's roster, pending invitations, application status, deadlines and audience-specific notices into the existing in-room panels.
 - [ ] Save shared journal drafts to the cloud with conflict handling. Offer explicit import of a local draft into the correct team. Keep sample data isolated and clear private UI state on logout.
@@ -273,5 +279,7 @@ The current schedule and browser tests assume a demo build and simulated respons
 | 15 Dec 2026 | 0 | Ownership, static packaging safeguards and automatic Vercel deployment verified at `1518e34` | No backend resources verified. Demo remains active. | Phase 1.1, inspect tooling and scaffold the TypeScript API. |
 | 15 Dec 2026 | 1–3 | Hosted SQL applied. Local API reads Hackwart. Typecheck, five Vitest tests, package, schedule and simulated sign-in at 390 and 1366 px passed. | SMTP deferred by owner, staging recovery and live rehearsal pending. Check latest release in Actions. | Keep production closed. Continue Phase 4 in isolation. |
 | 15 Dec 2026 | 4 | Built on `858e460`. Verified both hosted team functions against the migration, eight protected tables, anonymous access denied and registration off. Local database tests and simulated team flows passed at 390 and 1366 px. | Check the Phase 4 Actions run for the two-session PostgreSQL tests and deployment. Hosted sign-in and email remain off. | Start offline Phase 5 templates and tests. Review team defaults before launch. |
+
+| 15 Dec 2026 | 5–7 offline | [Phase 4 release](https://github.com/Lakshyagupta23/hackwarts/actions/runs/49482810167) verified. 12 tests, typecheck, Deno check, package and schedule passed. Rehearsed at 390 and 1366 px. | Automatic approval review blocked hosted mail migration and worker deployment. Neither new migration nor worker is live. SMTP deferred. | Keep live flags off. Review [setup and tests](docs/owl-post.md), then scope Phase 8. |
 
 Append a row after each working session. Include the last verified commit or run, test results, pending files or migrations, and any decision the organizer needs to make.

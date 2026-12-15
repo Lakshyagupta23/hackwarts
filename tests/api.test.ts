@@ -24,6 +24,27 @@ beforeEach(()=>{
 });
 afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();api.mockReset();});
 
+test("staff step-up only uses a verified authenticator and renews HttpOnly cookies",async()=>{
+  const step=()=>auth.fetch(request({action:"step_up",code:"123456"},"__Host-hw_access=sample.access"));
+  vi.stubEnv("HACKWARTS_STAFF","off");
+  expect((await step()).status).toBe(503);
+  expect(api).not.toHaveBeenCalled();
+  vi.stubEnv("HACKWARTS_STAFF","on");
+  const id=crypto.randomUUID(), challenge=crypto.randomUUID();
+  respond(user);
+  respond({...user,factors:[{id,status:"unverified",factor_type:"totp"}]});
+  expect((await step()).status).toBe(403);
+  respond(user);
+  respond({...user,factors:[{id,status:"verified",factor_type:"totp"}]});
+  respond({id:challenge});
+  respond(session);
+  const verified=await step();
+  expect(await verified.json()).toEqual({email:user.email});
+  expect(verified.headers.getSetCookie()).toHaveLength(2);
+  expect(String(api.mock.lastCall![0])).toContain("/factors/"+id+"/verify");
+  expect(JSON.parse(api.mock.lastCall![1].body).challenge_id).toBe(challenge);
+});
+
 test("health is independent of database availability and enforces method",async()=>{
   expect(await (await health.fetch(request())).json()).toEqual({status:"ok"});
   expect((await health.fetch(request({}))).status).toBe(405);

@@ -119,7 +119,7 @@
       const src = new URL(node.getAttribute("src"), url);
       if (
         src.origin === location.origin &&
-        /\/js\/(account|entries|qr|pass|artifacts|magic|room|scenes|team)\.js$/.test(src.pathname)
+        /\/js\/(account|entries|qr|pass|artifacts|magic|room|scenes|team|journal)\.js$/.test(src.pathname)
       )
         tasks.push(loadScript(src));
     }
@@ -143,6 +143,7 @@
     await Promise.all(tasks);
   }
   async function navigate(href, back = false) {
+    if (!back && scope.confirmNavigation && !scope.confirmNavigation()) return;
     const url = new URL(href, document.baseURI);
     pending?.abort();
     const controller = (pending = new AbortController());

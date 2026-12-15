@@ -21,7 +21,9 @@ be updated if ownership changes again.
 
 The owner's **Hackwart** Supabase project in Ireland is the production target. The foundation and registration migrations were applied together in SQL Editor. Phase 4 added [team management](../supabase/migrations/20261215062947_team_management.sql) separately. Both hosted team function bodies match the checked-in SQL after normalizing line endings. Verified eight public tables with row-level security, registration disabled, zero teams and no anonymous execution of the team function. Synthetic users and teams exist only in tests.
 
-**Do not replay the installed SQL against Hackwart.** The hosted migration history is empty. Before the first CLI migration, compare the remote schema and policies with all three [SQL files](../supabase/migrations/), reconcile their versions only after verifying equivalence, and review the dry run. Use a new migration for changes. Never reset the hosted database. A second hosted staging database and restore rehearsal remain open.
+**Do not replay the installed SQL against Hackwart.** The hosted migration history is empty. Before the first CLI migration, compare the remote schema and policies with the first three [SQL files](../supabase/migrations/), reconcile those three versions only after verifying equivalence, and review the dry run. Never reset the hosted database. A second hosted staging database and restore rehearsal remain open.
+
+**Pending locally** — `20261215070341_email_delivery.sql` and `20261215071235_event_operations.sql` are uninstalled. The mail worker is undeployed. GitHub Actions packages only the site and Vercel routes. It does not run SQL, install the worker or ship the rehearsal server. Follow [Owl Post rehearsal and release](owl-post.md). The desk requires `HACKWARTS_STAFF=on` and authenticated staff at AAL2. All live switches stay off.
 
 ### Development and deployment
 
@@ -43,6 +45,7 @@ The owner's **Hackwart** Supabase project in Ireland is the production target. T
 | POST /api/registrations | Authenticated leader and existing form payload, with server and database checks |
 | GET /api/receipt | Latest registration reference, status and timestamp for the verified leader |
 | GET /api/team | Verified account's profile, invitation inbox and current roster. Only the leader can see outgoing addresses. |
+| POST /api/operations | Authenticated room reads and version-checked journal saves. Staff-only review, export, schedule, notices and mail operations require step-up and the staff switch. |
 | POST /api/team | Accept, decline, edit profile, leave, edit team, invite, renew, cancel, remove or replace. Requires the configured origin, enabled registration and a verified account. |
 
 ### Team management
