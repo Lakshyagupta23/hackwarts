@@ -15,7 +15,8 @@ Hackwarts is a 24-hour student hackathon run by HackSphere at IPEC, Ghaziabad. K
 | Backend | Hackwart in Ireland has eight tables with row-level security, the event schedule, registration and team management. Only the first three SQL migrations are installed. Read [deployment notes](docs/backend-handoff.md) before future migrations. |
 | Open work | Gmail setup deferred by owner. Keep sign-in, registration, staff access and sending off. Only the first three migrations are installed on Hackwart. |
 | Local rehearsal | Run `npm run rehearse` for the [desk, Common Room and email gallery](docs/owl-post.md) and [project submissions](docs/submissions.md). Everything runs on disposable fixtures. |
-| Next task | Phase 9 offline judging and shortlisting. Confirm Phase 8 eligibility, dates, file limits, retention and rubric before live use. Keep provider testing separate. Rehearse recovery, private Storage and multi-account flows in isolated staging. |
+| Current scope | Registration, team information and edits, email, the organizer desk and release testing. Organizers handle judging and scores in Word or Excel and receive project links through Drive. Keep project submissions disabled. |
+| Next task | [Rehearse registration and export](docs/registration.md). Set up isolated Supabase staging and the dedicated sender when available. Test live authentication, delivery, access and recovery there before opening registration. |
 
 ### Paste this into a new assistant
 
@@ -145,6 +146,8 @@ The APIs and tables below are proposed implementation targets. Record changes to
 
 ## Phase 3 — Real registration and receipts
 
+The local flow includes a verified leader address and a required contact number. Use the sample accounts for a complete registration rehearsal. Hosted authentication and real delivery still need staging verification.
+
 - [ ] Implement `POST /api/registrations` with the existing payload. Match the verified leader to the session. Validate consent, team size, unique member emails, track, eligibility, opening window, pause switch and any approved capacity on the server.
 - [x] Save the team, pending invitations, entry and retry identity atomically. Scope the retry token to the event and verified leader. Identical retries return the same reference. For changed input with a reused token, return a conflict and offer recovery of the original receipt.
 - [ ] Return 201 on creation, 200 on identical replay, 409 on conflict, 422 on invalid input, 429 for rate limits and 503 for temporary outages. Provide useful field errors without leaking another applicant's details.
@@ -156,6 +159,8 @@ The APIs and tables below are proposed implementation targets. Record changes to
 **Checkpoint** — Registration and owner receipt endpoints implemented. SQL replay, rollback, identity checks, closed event and role isolation tested locally. Confirm actual eligibility and capacity rules, simultaneous requests, cross-device recovery, consent and privacy before going live.
 
 ## Phase 4 — Team management
+
+- [x] Locally tested phone and academic profile edits plus team size changes within 3–5 seats. Shrinking below the joined members and active invitations is rejected atomically.
 
 - [x] Leaders can create, copy, renew and cancel invitations, replace or remove members and edit the team name and track. Members can accept or decline invitations, edit their profile and leave. Phase 5 covers email delivery.
 - [x] Require the invited verified address. Rotate single-use links on renewal. Pending invitations do not block joining another team.
@@ -175,7 +180,7 @@ The APIs and tables below are proposed implementation targets. Record changes to
 
 ## Phase 6 — Organizer console
 
-The local desk supports counts, trends, college and track summaries, incomplete rosters, paginated search, private review stages, audit reasons, restricted exports, schedules, notices and emergency pause. Confirm actual staff enrollment, permission assignments, capacity and submission metrics in staging. Participant decisions remain separate from reviews.
+The local desk supports counts, trends, incomplete rosters, paginated search, full registration workbooks, manual decisions, schedules, notices and emergency pause. Confirm staff enrollment and permissions in staging.
 
 - [ ] Build a protected `/admin` with counts, registration trends, college and track distribution, incomplete teams, pending submissions and remaining capacity where applicable.
 - [ ] Add server-authorized search, pagination, filters, application details, review, waitlisting and audited status changes. Separate review, export, staff management and publication permissions.
@@ -209,13 +214,9 @@ The local rehearsal uses the existing room panels for team data, notices and sha
 
 **Exit check** — Recover interrupted uploads and concurrent edits. Repeated finalization creates one submission. Reviewers see the correct frozen version. Late changes are blocked.
 
-## Phase 9 — Judging and shortlisting
+## Phase 9 — External judging and manual decisions
 
-- [ ] Assign projects to judges and reviewers with conflict-of-interest handling. Restrict each judge to assigned entries. Track missing evaluations.
-- [ ] Have organizers approve separate rubrics and tie rules. A draft weighting is innovation 25%, implementation 25%, relevance 20%, feasibility 15%, presentation 10% and experience 5%.
-- [ ] Validate scores, save feedback, aggregate results and provide a private preview. Require an authorized publication action for shortlist, waitlist and non-selection decisions. Notify teams only after publication.
-
-**Exit check** — Compare seeded scores with hand-calculated totals. Test ties, missing scores, revised evaluations, unauthorized access and duplicate publication.
+The organizer chose to skip the judging portal. Do not implement judge accounts, scoring or automated ranking. A super administrator records the team status after manual evaluation. Publishing changes the Common Room status without sending email. Later pass and certificate work is outside the current registration scope.
 
 ### Milestone B — Online round ready
 
@@ -283,5 +284,7 @@ The current schedule and browser tests assume a demo build and simulated respons
 
 | 15 Dec 2026 | 5–7 offline | [Phase 4 release](https://github.com/Lakshyagupta23/hackwarts/actions/runs/49482810167) verified. 12 tests, typecheck, Deno check, package and schedule passed. Rehearsed at 390 and 1366 px. | Automatic approval review blocked hosted mail migration and worker deployment. Neither new migration nor worker is live. SMTP deferred. | Keep live flags off. Review [setup and tests](docs/owl-post.md), then scope Phase 8. |
 | 15 Dec 2026 | 8 offline | [Previous release](https://github.com/Lakshyagupta23/hackwarts/actions/runs/49487741228) verified. TypeScript, Deno, 14 tests, packaging, schedule and rehearsal at 390 and 1366 px passed. Participant and organizer receipts matched. | Submission SQL and file worker pending alongside Phases 5–7. No live deadlines or uploads. | Verify the latest main workflow, then start Phase 9 offline. See [submission checks](docs/submissions.md). |
+
+| 15 Dec 2026 | Registration scope | [Previous release](https://github.com/Lakshyagupta23/hackwarts/actions/runs/49491863103) passed. Tested the local three-account flow, inbox, manual decision and full Excel export. 16 tests passed, including 1,001 teams and 3,003 students. | Hosted SQL after Phase 4, real SMTP, staff enrollment and account recovery still need staging. | Verify latest workflow, then follow [registration release checks](docs/registration.md). |
 
 Append a row after each working session. Include the last verified commit or run, test results, pending files or migrations, and any decision the organizer needs to make.

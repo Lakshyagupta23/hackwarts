@@ -4,7 +4,7 @@
 
 Run `npm run rehearse` with Node 24 and the repository dependencies installed. Open [the desk](http://127.0.0.1:8791/admin), [the Common Room](http://127.0.0.1:8791/dashboard.html) and [the email gallery](http://127.0.0.1:8791/letters). Set `HW_REHEARSAL_PORT=8792` for the alternate port. This loopback-only server starts a fresh in-memory database. It never loads a provider credential or sends mail. Stop it with Ctrl+C. Never expose this test server over a public tunnel.
 
-The desk simulates an administrator. The room simulates the leader of Midnight Makers. Save a review and check that it stays private. Publish a member notice and open Notices in the room. Save a journal entry, edit the same draft from a second tab, and confirm that stale saves preserve the unsaved text. Restart the rehearsal to discard all changes. Run `node tests/rehearsal.cjs` with Playwright and Chrome available for an automated walkthrough.
+The desk simulates an administrator. The room starts with the leader of Midnight Makers. See [the registration walkthrough](registration.md) to switch among sample accounts and inspect the actual queued receipts, invitations and membership confirmations in the local inbox. Restart the rehearsal to discard all changes. The automated project regression tests use `HW_TEST_PROJECTS=yes` only in a separate rehearsal.
 
 ## Deferred Gmail setup
 

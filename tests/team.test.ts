@@ -51,7 +51,7 @@ test("rosters, competing invites, renewal, privacy, replacement rollback and dea
   type View={team:null|{name:string;complete:boolean;editable:boolean;leader:boolean;members:{name:string;id:string;leader:boolean}[];pending:{id:string;email:string;expired:boolean}[]};profile:{name:string};invitations:{id:string;team:string}[]};
   const run=async(action="read",args:object={})=>(await db.query<{data:View}>(
     "select public.team_portal($1::jsonb) data",[JSON.stringify({action,...args})])).rows[0]!.data;
-  const info={name:"Verified",college:"IPEC",course:"CS",year:"1st Year"};
+  const info={name:"Verified",college:"IPEC",course:"CS",phone:"+919000000001",year:"1st Year"};
   const accept=(id:string)=>run("accept",{id,...info,consent:"on"});
   try {
     await exec(readFileSync("tests/pg-fixture.sql","utf8"));
@@ -70,6 +70,12 @@ test("rosters, competing invites, renewal, privacy, replacement rollback and dea
     const first=(await run()).team!;
     const old=first.pending.find(i=>i.email===email(2))!.id;
     expect(first.complete).toBe(false);
+    expect((await run("edit",{team:"T0",track:"Create",size:"4"})).team).toMatchObject({capacity:4});
+    const extra=(await run("invite",{name:"Fourth",email:email(6)})).team!.pending.find(i=>i.email===email(6))!;
+    await expect(run("edit",{team:"Too small",track:"Create",size:"3"})).rejects.toThrow(/full/);
+    expect((await run()).team).toMatchObject({name:"T0",capacity:4});
+    await run("cancel",{id:extra.id});
+    await run("edit",{team:"T0",track:"Create",size:"3"});
     await expect(run("remove",{id:first.members[0]!.id})).rejects.toThrow(/forbidden/);
     await expect(run("invite",{name:"X",email:email(6)})).rejects.toThrow(/full/);
     await expect(run("leave")).rejects.toThrow(/forbidden/);
@@ -82,6 +88,7 @@ test("rosters, competing invites, renewal, privacy, replacement rollback and dea
     await as(2);
     await expect(accept(old)).rejects.toThrow();
     const invitations=(await run()).invitations;
+    await expect(run("accept",{id:fresh,...info,phone:"oops",consent:"on"})).rejects.toThrow(/invalid_phone/);
     expect(invitations).toHaveLength(2);
     const joined=await accept(fresh);
     expect(joined.team!.members).toHaveLength(2);
@@ -92,8 +99,9 @@ test("rosters, competing invites, renewal, privacy, replacement rollback and dea
     await expect(accept(other)).rejects.toThrow(/already_joined/);
     expect((await run("decline",{id:other})).invitations).toEqual([]);
     await expect(run("edit",{team:"Wrong",track:"Create"})).rejects.toThrow(/forbidden/);
-    expect((await run("profile",{...info,name:"Updated"})).profile.name).toBe("Updated");
+    expect((await run("profile",{...info,name:"Updated",phone:"09000 009999"})).profile).toMatchObject({name:"Updated",phone:"09000009999"});
     await as(3);
+    expect(JSON.stringify(await run())).not.toContain("09000009999");
     const last=(await run()).invitations[0]!.id;
     expect((await accept(last)).team!.complete).toBe(true);
     await as(0);

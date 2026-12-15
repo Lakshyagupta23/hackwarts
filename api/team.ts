@@ -1,16 +1,17 @@
 import { z } from "zod";
 import { endpoint, Failure, input, json, provider } from "../server/http";
 import { identity } from "../server/session";
+import {phone} from "../server/phone";
 
 const text = z.string().trim().min(1).max(180);
 const id = z.uuid();
-const profile = { name: text, college: text, course: text,
+const profile = { name: text, phone, college: text, course: text,
   year: z.enum(["1st Year","2nd Year","3rd Year","4th Year","Postgraduate"]) };
 const invite = { name: text, email: z.string().trim().toLowerCase().max(254).pipe(z.email()) };
 const action = z.discriminatedUnion("action", [
   z.strictObject({ action:z.literal("accept"), id, ...profile, consent:z.literal("on") }),
   z.strictObject({ action:z.literal("profile"), ...profile }),
-  z.strictObject({ action:z.literal("edit"), team:text, track:z.enum(["Innovate","Create","Automate","Beyond"]) }),
+  z.strictObject({ action:z.literal("edit"), team:text, size:z.enum(["3","4","5"]).optional(), track:z.enum(["Innovate","Create","Automate","Beyond"]) }),
   z.strictObject({ action:z.literal("invite"), ...invite }),
   z.strictObject({ action:z.literal("replace"), id, ...invite }),
   z.strictObject({ action:z.enum(["decline","renew","cancel","remove"]), id }),

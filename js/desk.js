@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const $=selector=>document.querySelector(selector);
-  const stages=["submitted","under_review","waitlisted","shortlisted","not_selected"];
+  const stages=["submitted","waitlisted","shortlisted","not_selected","confirmed"];
   const title=s=>s.charAt(0).toUpperCase()+s.slice(1).replaceAll("_"," ");
   const date=s=>new Date(s).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"});
   const stagesList=select=>stages.forEach(s=>select.add(new Option(title(s),s)));
@@ -23,8 +23,11 @@
   }
   async function call(command){
     const response=await fetch(command.round?"/api/submissions":"/api/operations",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(command)});
-    if(!response.ok)throw response.status;
-    return command.action==="export"?response.blob():response.json();
+    if(!response.ok){
+      const error=(await response.json().catch(()=>({}))).error;
+      throw ["incomplete","pause_first"].includes(error)?error:response.status;
+    }
+    return ["export","workbook"].includes(command.action)?response.blob():response.json();
   }
   async function run(fn){
     if(busy)return;
@@ -35,6 +38,8 @@
       if([401,403,503].includes(status)||!ready)desk.hidden=true;
       if(status===403)$("#step-up").hidden=false;
       message.textContent=({
+        incomplete:"At least three students must join before a team can be shortlisted or confirmed.",
+        pause_first:"Wait for registration to close or pause it before publishing selection results.",
         401:"Sign in through the Common Room with your staff account.",
         403:"This desk requires a staff role and two-factor verification.",
         409:"The record changed or is locked. Refresh to see the latest version.",
@@ -102,11 +107,16 @@
   $("#windows").ontoggle=()=>{if($("#windows").open)run(windows);};
   $("#snapshot").onclose=()=>$("#project-details").replaceChildren();
   async function load(note=""){
-    const data=await call({action:"list",...filter});
+    const data=await call({action:"list",...filter,status:""});
+    if(data.admin)Object.assign(data,await call({action:"directory",...filter}));
+    $("#workbook").hidden=$("#workbook-note").hidden=!data.admin;
+    $("#filter input").placeholder=data.admin?"Team, name, email, phone, college or reference":"Team, reference, college or track";
+    $("#filter select").hidden=!data.admin;
+    $("#selection-note").textContent=data.admin?"Publish manual decisions after registration closes or is paused. Teams see their status in the Common Room. No email is sent.":"";
     $("#role").textContent="HackSphere  ✦  "+(data.admin?"Administrator":data.staff?"Organizer":"Reviewer");
     const stats=$("#numbers");
     stats.replaceChildren();
-    for(const [key,label] of Object.entries({teams:"Teams",members:"Members",incomplete:"Incomplete rosters",waiting:"Awaiting review"})){
+    for(const [key,label] of Object.entries({teams:"Teams",members:"Joined students",incomplete:"Incomplete rosters"})){
       const box=add(stats,"div");
       add(box,"strong",data.summary[key]);add(box,"span",label);
     }
@@ -125,15 +135,29 @@
       add(info,"strong",r.team+" · "+r.track);
       add(info,"div",r.college+" · "+r.confirmed+"/"+r.size+" members · "+title(r.status));
       add(info,"small",r.reference+" · "+date(r.created)+" IST");
+      if(data.admin){
+        const roster=add(info,"details");
+        add(roster,"summary","View roster and contacts");
+        for(const p of r.people){
+          add(roster,"h3",p.name+" · "+(p.leader?"Leader":p.state));
+          add(roster,"div",[p.email,p.phone].filter(Boolean).join(" · "));
+          add(roster,"small",[p.college,p.course,p.year].filter(Boolean).join(" · "));
+        }
+      }
       const controls=add(row,"div",undefined,"line");
-      const select=add(controls,"select");
-      select.setAttribute("aria-label","Review "+r.team);
-      stagesList(select);select.value=r.review;
-      const save=button(controls,"Save review",()=>ask("Save private review?",r.team+" · "+title(select.value),
-        {action:"review",id:r.id,previous:r.review,status:select.value}));
-      save.disabled=true;
-      select.disabled=!["submitted","under_review"].includes(r.status);
-      select.onchange=()=>{save.disabled=select.value===r.review;};
+      if(data.admin&&r.status!=="cancelled"){
+        const select=add(controls,"select");
+        select.setAttribute("aria-label","Selection for "+r.team);
+        stagesList(select);
+        if(!stages.includes(r.status))select.add(new Option(title(r.status),r.status));
+        select.value=r.status;
+        const save=button(controls,"Publish status",()=>ask("Show this decision to the team?",
+          r.team+" · "+title(r.status)+" → "+title(select.value)+"\nThis updates the Common Room immediately.",
+          {action:"decision",id:r.id,previous:r.status,status:select.value}));
+        save.disabled=true;
+        select.disabled=data.enabled && Date.now()<Date.parse(data.dates[1]);
+        select.onchange=()=>{save.disabled=select.value===r.status;};
+      }
       if(HW_CONFIG.SUBMISSIONS)for(const [round,label] of Object.entries(rounds)){
         button(controls,label,()=>run(()=>inspect(r,round)));
       }
@@ -141,7 +165,7 @@
     $("#count").textContent="Page "+(filter.page+1)+" · "+data.matches+" results";
     $("#prev").disabled=!filter.page;
     $("#next").disabled=(filter.page+1)*20>=data.matches;
-    $("#export").hidden=!data.admin||!data.rows.length;
+    $("#export").hidden=!data.admin||!data.rows.length||Boolean(filter.status||filter.query);
     $("#organizer").hidden=!data.staff;
     $("#windows").hidden=!data.admin||!HW_CONFIG.SUBMISSIONS;
     if(data.staff){
@@ -178,9 +202,9 @@
       dialog.close();
       run(async()=>{
         const result=await call({...command,reason});
-        if(command.action==="export"){
+        if(command.action==="export"||command.action==="workbook"){
           const a=document.createElement("a");
-          a.href=URL.createObjectURL(result);a.download="hackwarts-page-"+(filter.page+1)+".csv";a.click();
+          a.href=URL.createObjectURL(result);a.download=command.action==="workbook"?"Hackwarts-registrations.xlsx":"hackwarts-page-"+(filter.page+1)+".csv";a.click();
           setTimeout(()=>URL.revokeObjectURL(a.href),10000);
           message.textContent="Export prepared.";
         }else{
@@ -220,6 +244,8 @@
     });
   };
   stagesList($("#filter select"));
+  for(const s of ["under_review","cancelled"])$("#filter select").add(new Option(title(s),s));
+  $("#workbook").onclick=()=>ask("Download all registrations?","Includes private phone numbers, email addresses and academic details for all registered teams. This download is logged.",{action:"workbook"});
   $("#filter").onsubmit=e=>{e.preventDefault();filter={...values(e.target),page:0};run(()=>load());};
   $("#prev").onclick=()=>{filter.page--;run(()=>load());};
   $("#next").onclick=()=>{filter.page++;run(()=>load());};

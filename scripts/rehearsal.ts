@@ -4,8 +4,11 @@ import { readFileSync, readdirSync, mkdirSync, writeFileSync, createReadStream, 
 import { createServer } from "node:http";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
-import { letter,type Kind } from "../supabase/functions/owl-post/mail";
+import { letter,type Kind,type Job } from "../supabase/functions/owl-post/mail";
 import { csv } from "../api/operations";
+import {rosterFile} from "../server/roster";
+import {registrationPayload} from "../api/registrations";
+import {Failure} from "../server/http";
 import {submissionCommand,maxBody} from "../api/submissions";
 import {cleanup,processFile,InvalidDeck,type Files} from "../supabase/functions/project-files/files";
 
@@ -27,6 +30,11 @@ async function start(){
   for(const f of readdirSync("supabase/migrations").sort())await db.exec(readFileSync("supabase/migrations/"+f,"utf8"));
   await db.exec(readFileSync("tests/pg-open.sql","utf8"));
   const staff=uid(),member=uid();
+  const actors=new Map([["lead0",member]]);
+  for(const who of ["leader","second","third"]){
+    const id=uid();actors.set(who,id);
+    await db.query("insert into auth.users values($1,$2,now())",[id,who+"@example.test"]);
+  }
   await db.query("insert into auth.users values($1,'staff@example.test',now())",[staff]);
   await db.query("insert into event_roles select id,$1,'super_admin' from events",[staff]);
   const names=["Midnight Makers","Quill Collective","The Timekeepers","Orbit Lab","Paper Dragons","Lantern Code"];
@@ -34,19 +42,19 @@ async function start(){
     const leader=i===0?member:uid(),email="lead"+i+"@example.test";
     await db.query("insert into auth.users values($1,$2,now())",[leader,email]);
     await db.exec(`set app.uid='${leader}'`);
-    await db.query("select public.register_team($1)",[JSON.stringify({name:"Test leader",email,team:names[i],clientToken:uid(),
+    await db.query("select public.register_team($1)",[JSON.stringify({name:"Test leader "+i,phone:"+91900000000"+i,email,team:names[i],clientToken:uid(),
       track:["Create","Innovate","Automate","Beyond"][i%4],course:"CS",year:"1st Year",consent:"on",college:["North College","Lake College","Hill College"][i%3],
       members:[1,2].map(j=>({name:"Student "+j,email:"student"+i+j+"@example.test"}))})]);
     for(let j=1;j<=i%3;j++){
       const student=uid(),address="student"+i+j+"@example.test";
       await db.query("insert into auth.users values($1,$2,now())",[student,address]);
       await db.exec(`set app.uid='${student}'`);
-      await db.query("select public.team_portal(jsonb_build_object('id',invite_id,'action','accept','name','Student','college','College','course','CS','year','1st Year','consent','on')) from team_invitations where email=$1",[address]);
+      await db.query("select public.team_portal(jsonb_build_object('id',invite_id,'action','accept','name','Student','phone','+919000000101','college','College','course','CS','year','1st Year','consent','on')) from team_invitations where email=$1",[address]);
     }
   }
   await db.exec(`update registrations set created_at=created_at-interval '1 day'
     from auth.users u where u.id=leader_id and u.email like 'lead1%'`);
-  const handlers:Record<string,string>={mail:"mail_support",retry:"mail_support",bounce:"mail_support",room:"common_room",save:"common_room",team:"team_portal"};
+  const handlers:Record<string,string>={directory:"roster_desk",workbook:"roster_desk",decision:"roster_desk",mail:"mail_support",retry:"mail_support",bounce:"mail_support",room:"common_room",save:"common_room",team:"team_portal"};
   await db.exec(`insert into hw_private.submission_windows select id,'round1',now()-interval '1 day',now()+interval '1 day' from events;
     insert into hw_private.submission_windows select id,'final',now()+interval '2 days',now()+interval '3 days' from events`);
   const decks=new Map<string,Uint8Array>();
@@ -77,6 +85,28 @@ async function start(){
     try{
       if(req.headers.host!=="127.0.0.1:"+port || (req.method==="POST"&&req.headers.origin!==origin))return json({},403);
       const route=new URL(req.url||"/",origin).pathname;
+      const identity=req.headers.cookie?.match(/(?:^|; )rehearsal=(\w+)/)?.[1]||"lead0";
+      const who=actors.has(identity)?identity:"lead0",student=actors.get(who)!;
+      if(route==="/inbox"){
+        // Only show current jobs for the selected simulated address. No SMTP or external links.
+        const messages=await db.query<Job>(`
+          select j.id,j.kind,$1::text recipient,r.reference,i.invite_id invite
+          from hw_private.email_jobs j
+          left join public.registrations r on j.kind='receipt' and r.id=j.source_id
+          left join public.team_invitations i on j.kind='invitation' and i.invite_id=j.source_id and i.expires_at>now()
+          left join public.team_members m on j.kind='membership' and m.member_id=j.source_id
+          where j.recipient_hash=sha256(convert_to($1,'UTF8')) and (r.id is not null or i.invite_id is not null or m.member_id is not null)
+          order by j.created_at desc`,[who+"@example.test"]);
+        const previews=messages.rows.map(job=>letter(job,"example@gmail.com").html.split(/<body[^>]*>/)[1]!
+          .split("</body>")[0]!.replaceAll("https://hackwarts-cyan.vercel.app",""));
+        res.writeHead(200,{"Content-Type":"text/html; charset=utf-8"}).end('<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rehearsal inbox</title><body style="background:#112721;color:#ffe9c4;text-align:center;font-family:Georgia"><h1>Owl Post</h1><p>Local inbox · '+who+'@example.test · No emails sent</p><a style="color:inherit" href="/dashboard.html">Common Room</a>'+(previews.join("")||"<p>No active messages.</p>")+"</body></html>");
+        return;
+      }
+      if(route.startsWith("/as/")&&actors.has(route.slice(4))){
+        const next=route.slice(4);
+        res.writeHead(303,{"Set-Cookie":"rehearsal="+next+"; Path=/; HttpOnly; SameSite=Strict",
+          Location:next==="leader"?"/register.html":"/dashboard.html"}).end();return;
+      }
       if(route.startsWith("/files/")){
         const link=links.get(route.slice(7));
         if(!link||link.expires<=Date.now()||!decks.has(link.id))return json({},404);
@@ -104,18 +134,26 @@ async function start(){
           return json({error:"invalid_input"},422);
         }
       }
-      if(route==="/api/auth")return json({email:"lead0@example.test"});
-      if(route==="/api/receipt")return json({},404);
-      if(route==="/api/operations"||route==="/api/team"){
+      if(route==="/api/auth")return json({email:who+"@example.test"});
+      if(route==="/api/receipt"){
+        const receipt=(await db.query("select reference,status from registrations where leader_id=$1",[student])).rows[0];
+        return receipt?json(receipt):json({},404);
+      }
+      if(route==="/api/operations"||route==="/api/team"||route==="/api/registrations"){
+        if(req.method!=="POST"&&!(req.method==="GET"&&route==="/api/team"))return json({},405);
         let raw="";
         for await(const part of req){raw+=part;if(raw.length>16384)return json({},413);}
-        const input=JSON.parse(raw||'{"action":"read"}');
-        const rpc=route==="/api/team"?"team_portal":Object.hasOwn(handlers,input.action)?handlers[input.action]!:"event_desk";
-        const actor=rpc==="common_room"||rpc==="team_portal"?member:staff;
+        const input=route==="/api/registrations"?registrationPayload(JSON.parse(raw),who+"@example.test"):JSON.parse(raw||'{"action":"read"}');
+        const rpc=route==="/api/registrations"?"register_team":route==="/api/team"?"team_portal":Object.hasOwn(handlers,input.action)?handlers[input.action]!:"event_desk";
+        const actor=["common_room","team_portal","register_team"].includes(rpc)?student:staff;
         const data=await db.transaction(async tx=>{
           await tx.exec(`set local role authenticated;set local app.uid='${actor}';set local app.jwt='{"aal":"aal2"}'`);
           return (await tx.query<{value:any}>("select public."+rpc+"($1) as value",[JSON.stringify(input.action==="mail"?{action:"list"}:input)])).rows[0]!.value;
         });
+        if(input.action==="workbook"){
+          const response=rosterFile(data);
+          res.writeHead(200,Object.fromEntries(response.headers)).end(Buffer.from(await response.arrayBuffer()));return;
+        }
         if(input.action==="export"){res.writeHead(200,{"Content-Type":"text/csv"}).end(csv(data));return;}
         return json(data);
       }
@@ -123,12 +161,30 @@ async function start(){
       const file=path.resolve(root,"."+name);
       if(!file.startsWith(root+path.sep)||!statSync(file,{throwIfNoEntry:false})?.isFile())return json({},404);
       res.setHeader("Content-Type",types[path.extname(file).slice(1)]||"application/octet-stream");
-      if(name==="/js/config.js"){res.end(readFileSync(file,"utf8")+'\nHW_CONFIG.AUTH_ENABLED=true;HW_CONFIG.API_URL="/api/registrations";HW_CONFIG.SUBMISSIONS=true;');return;}
-      if(name==="/admin.html"||name==="/dashboard.html"){
-        res.end(readFileSync(file,"utf8").replace("<main",'<div style="text-align:center;background:#f5d99c;color:#351d12;padding:10px;font:14px sans-serif">Local rehearsal · Synthetic data only &nbsp; <a style="color:inherit;text-decoration:underline" href="/admin">Desk</a> · <a style="color:inherit;text-decoration:underline" href="/dashboard.html">Room</a> · <a style="color:inherit;text-decoration:underline" href="/letters">Emails</a></div><main'));return;
+      if(name==="/js/config.js"){
+        const ev=(await db.query<{registration_enabled:boolean;opens_at:Date;closes_at:Date;starts_at:Date;ends_at:Date}>(
+          "select registration_enabled,opens_at,closes_at,starts_at,ends_at from events")).rows[0]!;
+        const overrides={AUTH_ENABLED:true,API_URL:"/api/registrations",SUBMISSIONS:process.env.HW_TEST_PROJECTS==="yes",
+          REG_OPEN:ev.registration_enabled,REG_START:ev.opens_at,REG_DEADLINE:ev.closes_at,
+          EVENT_START:ev.starts_at,EVENT_END:ev.ends_at,ROUND1_RESULT_DAY:null,JUDGING_START:null,WINNERS_AT:null};
+        res.end(readFileSync(file,"utf8").replace("const c = window.HW_CONFIG;",
+          "const c = Object.assign(window.HW_CONFIG,"+JSON.stringify(overrides)+");"));return;
+      }
+      if(["/admin.html","/dashboard.html","/register.html"].includes(name)){
+        const links=[["/admin","Desk"],["/dashboard.html","Room"],["/inbox","My inbox"],["/letters","Templates"],["/as/lead0","Sample team"],
+          ["/as/leader","New leader"],["/as/second","Second"],["/as/third","Third"]];
+        res.end(readFileSync(file,"utf8").replace("<main",'<div style="text-align:center;background:#f5d99c;color:#351d12;padding:10px;font:14px sans-serif">Local rehearsal · Sample data only · '+who+'@example.test<br>'+
+          links.map(([href,label])=>'<a style="color:inherit;text-decoration:underline" href="'+href+'">'+label+'</a>').join(' · ')+
+          (name==="/register.html"?"<br>Invite second@example.test and third@example.test":"")+'</div><main'));return;
       }
       createReadStream(file).pipe(res);
-    }catch(error){json({},(error as {code?:string}).code==="P0001"?409:403);}
+    }catch(error){
+      if(error instanceof Failure)return json({error:error.code},error.status);
+      const {code,message}=error as {code?:string;message?:string};
+      if(code==="P0001")return json({error:message},409);
+      if(code==="23505")return json({error:"entry_conflict"},409);
+      json({error:"invalid_input"},422);
+    }
   }).listen(port,"127.0.0.1",()=>console.log("Synthetic Hackwarts rehearsal at "+origin+"/admin"));
 }
 start().catch(e=>{console.error(e.message);process.exitCode=1;});

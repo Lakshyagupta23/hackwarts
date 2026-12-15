@@ -16,6 +16,11 @@ async function check(path, expected, method="GET") {
   await check("/api/receipt",503);
   await check("/api/team",503);
   await check("/api/operations",405);
+  const workbook=await fetch(origin+"/api/operations",{method:"POST",headers:{origin,"Content-Type":"application/json"},
+    body:JSON.stringify({action:"workbook",reason:"Closed access test"}),signal:AbortSignal.timeout(12000)});
+  assert.equal(workbook.status,503,"Staff exports must remain disabled during preview");
+  await check("/server/roster.ts",404);
+  await check("/inbox",404);
   await check("/api/submissions",405);
   const closed=await fetch(origin+"/api/submissions",{method:"POST",headers:{origin,"Content-Type":"application/json"},
     body:JSON.stringify({action:"read",round:"round1"}),signal:AbortSignal.timeout(12000)});

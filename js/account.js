@@ -65,7 +65,10 @@ window.HWAccount = function (scope) {
         receipt.textContent = status === 404 ? "" : "Receipt unavailable. Refresh to retry.";
       }
       const leader = document.querySelector("#r-email");
-      if (leader && !leader.value) leader.value = user.email;
+      if (leader) {
+        leader.value = leader.defaultValue = user.email;
+        leader.readOnly = true;
+      }
     }
   }
   async function run(fn) {

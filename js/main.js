@@ -380,7 +380,10 @@ window.HWPages.main = function (scope) {
   if (regForm) {
     if (C.API_URL) {
       $("#demo-review").hidden = true;
-      $("#consent-copy").textContent = "I confirm the details are accurate and agree to the Hackwarts rules and code of conduct.";
+      $("#phone-field").hidden=false;
+      $("#r-phone").disabled=false;
+      $("#r-college").closest(".field").classList.remove("full");
+      $("#consent-copy").textContent = "I agree to the rules and the use of my contact details for event coordination. I have permission to invite these teammates.";
     }
     if (C.API_URL || !C.REG_OPEN) $(".reg-preview-note").hidden = true;
     var formWrap = $("#reg-form-wrap");
@@ -501,6 +504,8 @@ window.HWPages.main = function (scope) {
         $$("input,select,textarea", steps[n]).forEach(function (el) {
           clearError(el);
           if (el.disabled) return;
+          if(el.name==="phone"&&!/^\+?(?!0+$)[0-9]{8,15}$/.test(el.value.trim().replace(/[ ()-]/g,"")))
+            el.setCustomValidity("Enter a phone number with 8–15 digits, including the country code if needed.");
           if (el.type === "text" && el.required && !el.value.trim()) el.setCustomValidity("Enter a value.");
           if (el.type === "email" && el.value) {
             var address = el.value.trim().toLowerCase();
@@ -540,6 +545,7 @@ window.HWPages.main = function (scope) {
         var rows = [
           ["Leader Name", d.name],
           ["Email", d.email],
+          ...(d.phone?[["Phone", d.phone]]:[]),
           ["College", d.college],
           ["Course & Year", d.course + " — " + d.year],
           ["Team Name", d.team + " (" + d.size + " members)"],
@@ -614,6 +620,7 @@ window.HWPages.main = function (scope) {
         clearDraft();
         regForm.reset();
         fields.forEach(function (field) {
+            if (field.readOnly) return;
           if (field.type === "radio") field.checked = field === $("input[name=track]", regForm);
           else if (field.tagName === "SELECT") field.selectedIndex = 0;
           else field.value = "";

@@ -27,14 +27,17 @@
     <section class="numbers" id="numbers" aria-label="Registration summary"></section>
     <details id="trends"><summary>Registration trends</summary><div class="split" id="insights"></div></details>
     <section>
-      <h2>Applications</h2>
+      <div class="line"><h2>Registrations</h2>
+        <button type="button" id="workbook" hidden>Download all registrations (.xlsx) ↓</button>
+      </div>
+      <p id="workbook-note" class="hint" hidden>Includes every team, student and invitation, regardless of search filters. Store the workbook privately.</p>
       <form id="filter" class="line">
         <input type="search" name="query" maxlength="90" placeholder="Team, reference, college or track" aria-label="Search applications">
-        <select name="status" aria-label="Review stage"><option value="">All review stages</option></select>
+        <select name="status" aria-label="Selection status"><option value="">All statuses</option></select>
         <button>Search</button>
-        <button type="button" id="export" hidden>Export page ↓</button>
+        <button type="button" id="export" hidden>Page summary (.csv) ↓</button>
       </form>
-      <p class="hint">Review stages are private. Saving one does not publish results or send email.</p>
+      <p class="hint" id="selection-note"></p>
       <div id="entries"></div>
       <div class="line pager"><button id="prev">← Previous</button><span id="count"></span><button id="next">Next →</button></div>
     </section>

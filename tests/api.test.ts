@@ -97,12 +97,16 @@ test("OTP delivery, invalid/reused code, rate limiting and secure sessions",asyn
 test("registration validates identity and members, supports replay and receipt recovery",async()=>{
   const cookie="__Host-hw_access=sample.access";
   const data={clientToken:crypto.randomUUID(),name:"Leader",email:user.email,college:"IPEC",course:"CS",
-    year:"2nd Year",size:"3",track:"Create",team:"A",m2n:"B",m2e:"b@example.test",m3n:"C",m3e:"c@example.test",consent:"on"};
+    phone:"+919000000001",year:"2nd Year",size:"3",track:"Create",team:"A",m2n:"B",m2e:"b@example.test",m3n:"C",m3e:"c@example.test",consent:"on"};
   expect((await registrations.fetch(request(data))).status).toBe(401);
   respond(user);
   expect((await registrations.fetch(request({...data,email:"other@example.test"},cookie))).status).toBe(403);
   respond(user);
   expect((await registrations.fetch(request({...data,m2e:data.m3e},cookie))).status).toBe(422);
+    for(const phone of ["","00000000","123","1e900000001","+1234567890123456"]){
+      respond(user);
+      expect((await registrations.fetch(request({...data,phone},cookie))).status).toBe(422);
+    }
   for(const replayed of [false,true]) {
     respond(user);respond({reference:"HW-EXAMPLE",replayed});
     const res=await registrations.fetch(request(data,cookie));

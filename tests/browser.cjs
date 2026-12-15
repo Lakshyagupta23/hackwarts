@@ -547,6 +547,7 @@ async function checkEntryRecovery(browser) {
   assert(await tab.evaluate(() => HWEntries.teams().length === 0 && !HWEntries.receipt()));
   await tab.fill("#r-name", "Test Leader");
   await tab.fill("#r-email", "lead@example.com");
+  await tab.fill("#r-phone", "+91 90000 00001");
   await tab.fill("#r-course", "Design");
   await tab.fill("#r-college", "Sample College");
   await tab.selectOption("#r-year", { index: 1 });

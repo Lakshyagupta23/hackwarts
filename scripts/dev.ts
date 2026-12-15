@@ -41,7 +41,7 @@ createServer(async(req,res)=>{
         body:chunks.length ? Buffer.concat(chunks).toString() : undefined}));
       result.headers.forEach((v,k)=>{if(k!=="set-cookie")res.setHeader(k,v);});
       if (result.headers.has("set-cookie")) res.setHeader("Set-Cookie",result.headers.getSetCookie());
-      res.writeHead(result.status).end(await result.text());
+      res.writeHead(result.status).end(Buffer.from(await result.arrayBuffer()));
       return;
     }
     const file=path.resolve(site,"."+ (route==="/" ? "/index.html" : route));

@@ -20,7 +20,7 @@ test("clean migrations, RLS, atomic writes and scoped retry recovery", async () 
       await db.exec(readFileSync("supabase/migrations/" + name,"utf8"));
     const payload = {
       clientToken: crypto.randomUUID(), email:"a@example.test", name:"Student A", college:"College",
-      course:"CS", year:"1st Year", team:"Team", track:"Innovate", consent:"on",
+      course:"CS", phone:"+919000000001",year:"1st Year", team:"Team", track:"Innovate", consent:"on",
       members:[{name:"B",email:"b@example.test"},{name:"C",email:"c@example.test"}]
     };
     const submit = async (body = payload) => (await db.query<{result:{reference:string,replayed:boolean}}>(

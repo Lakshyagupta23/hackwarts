@@ -1,6 +1,7 @@
 // Run against the disposable rehearsal server only.
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
+const {unzipSync,strFromU8}=require("fflate");
 const base="http://127.0.0.1:"+(process.env.HW_REHEARSAL_PORT==="8792"?8792:8791);
 (async()=>{
  const browser=await chromium.launch({channel:"chrome"});
@@ -21,17 +22,23 @@ const base="http://127.0.0.1:"+(process.env.HW_REHEARSAL_PORT==="8792"?8792:8791
    if(process.env.HW_SCREENSHOTS)await page.screenshot({path:"dist/desk-"+width+".png"});
    assert.equal(await page.locator("#entries .entry").count(),6);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
-   await page.fill("[name=query]","Midnight");
+   await page.fill("[name=query]","lead0@example.test");
    await page.click("#filter button:first-of-type");
    await page.waitForFunction(()=>document.querySelectorAll("#entries .entry").length===1);
-   const select=page.locator("#entries select").first();
-   const status=await select.inputValue()==="waitlisted"?"under_review":"waitlisted";
-   await select.selectOption(status);
-   await page.click("#entries button");
-   await page.fill("[name=reason]","Synthetic review");
+   assert(await page.locator("#entries select").first().isDisabled());
+   await page.click("#entries summary");
+   await page.locator("#entries").getByText(/919000000000/).waitFor();
+   await page.click("#workbook");
+   await page.fill("[name=reason]","Synthetic workbook");
+   const downloaded=page.waitForEvent("download");
    await page.click("#confirm button:last-of-type");
-   await page.getByText("Changes saved.").waitFor();
-   assert.equal(await select.inputValue(),status);
+   const file=await downloaded;
+   assert.equal(file.suggestedFilename(),"Hackwarts-registrations.xlsx");
+   const bytes=require("node:fs").readFileSync(await file.path());
+   const sheets=unzipSync(bytes);
+   const rows=n=>strFromU8(sheets["xl/worksheets/sheet"+n+".xml"]).match(/<row /g).length-1;
+   assert.deepEqual([rows(1),rows(2),rows(3)],[6,12,6]);
+   if(process.env.HW_SCREENSHOTS)await file.saveAs("dist/Hackwarts-sample.xlsx");
    await page.getByText("Common Room notices",{exact:true}).click();
    const message="Rehearsal "+width+" "+Date.now();
    await page.fill("[name=message]",message);

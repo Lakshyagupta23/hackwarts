@@ -40,7 +40,7 @@ test("mail is transactional, private, single-claim and resilient to SMTP outages
   const claim=(key:string)=>value<Job[]>("public.mail_claim($1)",[key]);
   const finish=(key:string,state:string)=>value("public.mail_finish($1,$2)",[key,state]);
   const staff=(action:string,id?:string)=>value<{id:string;retryable:boolean}[]>("public.mail_support($1)",[JSON.stringify({action,id})]);
-  const data={name:"Example",email:"a@example.test",college:"College",year:"1st Year",course:"CS",
+  const data={name:"Example",email:"a@example.test",college:"College",phone:"+919000000001",year:"1st Year",course:"CS",
     team:"Team",consent:"on",track:"Create",clientToken:id(),
     members:[{name:"B",email:"b@example.test"},{name:"C",email:"c@example.test"}]};
   const register=()=>value("public.register_team($1)",[JSON.stringify(data)]);

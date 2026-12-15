@@ -2,6 +2,8 @@
 
 ## Phase 0 infrastructure
 
+The latest priority is [registration and team management](registration.md). The additional pending migration is `20261215105433_registration_roster.sql`. It adds private profile phone numbers, team resizing, contact search, administrator exports and manual decisions. Keep the project submission flag off. A Drive folder will handle project links.
+
 The production source is `Lakshyagupta23/hackwarts` on `main`. GitHub Actions
 tests the static bundle and uploads it to the existing Vercel project
 `hackwarts` at https://hackwarts-cyan.vercel.app/. Keep one production

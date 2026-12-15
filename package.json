@@ -2,7 +2,9 @@
   "name": "hackwarts",
   "version": "1.0.0",
   "private": true,
-  "engines": { "node": "24.x" },
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "rehearse": "tsx scripts/rehearsal.ts",
@@ -11,6 +13,7 @@
     "dev": "tsx --env-file-if-exists=.env.local scripts/dev.ts"
   },
   "dependencies": {
+    "fflate": "0.8.4",
     "zod": "4.6.7"
   },
   "devDependencies": {

@@ -56,7 +56,7 @@ test("private files, conflicts, stale saves, independent deadlines, frozen revie
   for(const [i,id] of users.entries())await db.query("insert into auth.users values($1,$2,now())",[id,i+"@example.test"]);
   for(const [i,role] of [[3,"reviewer"],[4,"super_admin"]] as const)
     await db.query("insert into event_roles select id,$1,$2 from events",[users[i],role]);
-  const info={name:"Leader",college:"IPEC",year:"1st Year",track:"Create",course:"CS",consent:"on"};
+  const info={name:"Leader",college:"IPEC",phone:"+919000000001",year:"1st Year",track:"Create",course:"CS",consent:"on"};
   for(const i of [0,2]){
     await as(i);
     await rpc("register_team",{...info,team:"Team"+i,email:i+"@example.test",clientToken:uuid(),

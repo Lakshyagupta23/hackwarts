@@ -2,7 +2,7 @@
 
 ## Try it locally
 
-Run `npm run rehearse` with Node 24. The rehearsal uses synthetic accounts, an embedded database and temporary files held in memory. Restart it for a fresh team. Use sample data only. No email is sent.
+Submissions are parked. The normal rehearsal focuses on registration. For the optional local project regression only, set `HW_TEST_PROJECTS=yes` in the rehearsal process environment, then run `npm run rehearse` with Node 24. Use the default sample team. The rehearsal uses synthetic accounts, an embedded database and temporary files held in memory. Restart it for a fresh team. Use sample data only. No email is sent.
 
 1. Open the [Common Room](http://127.0.0.1:8791/dashboard.html). In **Journal**, choose **Project submissions**. The rehearsal signs you in as the leader of Midnight Makers. Round 1 is open. The campus final is closed.
 2. Copy notes or start fresh. Change the title, wait for a saved version, then edit again. Restore a previous version using **Version history**. Restoring adds a version. Two tabs can be used to test stale saves. Export your edits before reloading after a conflict. The JSON export contains text fields only.

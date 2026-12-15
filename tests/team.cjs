@@ -9,7 +9,7 @@ const site=path.resolve(process.argv[2]), base="https://hackwarts.test";
   for(const width of [390,1366]){
    const tab=await browser.newPage({viewport:{width,height:850}, reducedMotion:"reduce"});
    const errors=[], requests=[];
-   const profile={name:"Arun",college:"IPEC",course:"CS",year:"1st Year"};
+   const profile={name:"Arun",college:"IPEC",course:"CS",phone:"+919000000001",year:"1st Year"};
    const deadline="2027-01-30T23:59:00+05:30";
    const invitation={id:"a1",team:"Ravens",track:"Create",editable:true,expires:deadline};
    const team={name:"Ravens",track:"Create",capacity:3,editable:true,status:"submitted",complete:false,
@@ -45,7 +45,7 @@ const site=path.resolve(process.argv[2]), base="https://hackwarts.test";
    const box=tab.locator("#team");
    const click=text=>box.getByText(text,{exact:true}).click();
    await click("Accept invitation");
-   for (const k of ["name","college","course"])await box.locator('[name="'+k+'"]').fill(profile[k]);
+   for (const k of ["name","phone","college","course"])await box.locator('[name="'+k+'"]').fill(profile[k]);
    await box.locator("[name=year]").selectOption(profile.year);
    await box.locator("[name=consent]").check();
    await click("Join team");

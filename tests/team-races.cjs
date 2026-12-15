@@ -18,7 +18,7 @@ const uid=Array.from({length:9},()=>randomUUID());
 const email=i=>"student"+i+"@example.test";
 uid.forEach((id,i)=>sql("insert into auth.users values('"+id+"','"+email(i)+"',now())"));
 const as=i=>"set role authenticated;set app.uid='"+uid[i]+"';";
-const profile={name:"Example",college:"College",course:"CS",year:"1st Year",consent:"on"};
+const profile={name:"Example",college:"College",course:"CS",phone:"+919000000001",year:"1st Year",consent:"on"};
 function register(i,b,c){
   const data={...profile,email:email(i),track:"Create",team:"Team "+i,clientToken:randomUUID(),
     members:[b,c].map(j=>({name:"Member",email:email(j)}))};

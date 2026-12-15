@@ -18,7 +18,7 @@ window.HWTeam = function (scope, openTeam) {
     stale: "This invitation has expired or changed. Ask the leader for a fresh invitation.",
     unavailable: "This action is unavailable for your account. Refresh your team to check.",
     duplicate: "That person already has a place or an invitation on this team.",
-    full: "All seats are filled or reserved. Cancel an invitation to free a seat.",
+    full: "The team size must cover joined members and active invitations. Cancel unused invitations or increase the size.",
     locked: "Roster changes are closed. Contact the organizers if you need help.",
     sign_in_required: "Sign in through Owl Post, then reopen Team.",
     invalid_input: "Check your details and try again.",
@@ -64,17 +64,21 @@ window.HWTeam = function (scope, openTeam) {
     const form = element(details(parent,title),"form");
     if (action === "edit") {
       field(form,"Team name","team",values.name);
+      field(form,"Team size","size",String(values.capacity),["3","4","5"]);
       field(form,"Track","track",values.track,HW_CONFIG.TRACKS.map(t=>t.name));
     } else {
       field(form,"Full name","name",values.name);
       if (action === "invite" || action === "replace") {
         field(form,"Email address","email");
       } else {
+        const tel=field(form,"Phone number","phone",values.phone||"");
+        tel.type="tel";tel.autocomplete="tel";tel.maxLength=25;tel.placeholder="+91 98765 43210";
+        tel.oninput=()=>tel.setCustomValidity(/^\+?(?!0+$)[0-9]{8,15}$/.test(tel.value.trim().replace(/[ ()-]/g,""))?"":"Enter 8–15 digits with an optional leading +.");
         field(form,"College","college",values.college);
         field(form,"Course","course",values.course);
         field(form,"Year","year",values.year,["1st Year","2nd Year","3rd Year","4th Year","Postgraduate"]);
         if (action === "accept") {
-          const check = field(form,"I agree to the Hackwarts rules and code of conduct.","consent","on");
+          const check = field(form,"I agree to the rules and the use of my contact details for event coordination.","consent","on");
           check.type = "checkbox";
         }
       }
@@ -110,7 +114,7 @@ window.HWTeam = function (scope, openTeam) {
       if (team.leader) {
         element(content,"h4","Invitations");
         if (!team.pending.length) element(content,"p","No pending invitations.");
-        if (team.editable) element(content,"p","Copy a link to share privately. Only the invited email can accept. Email delivery is off.");
+        if (team.editable) element(content,"p","Share each invitation privately. Only the invited email can accept. Teammates add their own phone and college details when joining.");
         for (const item of team.pending) {
           const row = element(content,"div",undefined,"team-line");
           element(row,"strong",item.name+" · "+item.email);
@@ -135,6 +139,7 @@ window.HWTeam = function (scope, openTeam) {
       if (profile) {
         element(content,"h4","My profile");
         element(content,"p",[profile.name,profile.college,profile.course,profile.year].join(" · "));
+        if(profile.email)element(content,"p",[profile.email,profile.phone].filter(Boolean).join(" · "));
         if (team.editable) editor(content,"Edit my profile","profile",undefined,profile);
       }
       if (team.editable && !team.leader)
