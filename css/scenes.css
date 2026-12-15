@@ -520,6 +520,11 @@ html:has(#room-desk[open]) {
 #room-desk .team-book p { margin:0; }
 #room-desk .team-book [type=submit] { justify-self:start; }
 #room-desk .team-book summary { line-height:1.35; }
+#registration-guide { max-width:34rem; margin:1rem auto; text-align:center; color:#432716; }
+#registration-guide ol { margin:1.4rem 0 1.8rem; text-align:left; padding:0; list-style:none; counter-reset:step; }
+#registration-guide li { position:relative; padding:1.1rem 0 1.1rem 3.4rem; border-top:1px solid #99694073; font:17px/1.45 Georgia,serif; }
+#registration-guide li::before { counter-increment:step; content:counter(step,decimal-leading-zero); position:absolute; left:.2rem; color:#742334; font:bold 24px Georgia,serif; }
+#registration-guide strong { display:block; margin-bottom:5px; color:#391a0e; font-size:20px; }
 #room-desk.submitting .room-sheet { width:min(100%,800px); }
 .submission-book { min-width:0; overflow-wrap:anywhere; text-align:left; }
 .submission-book .round-tabs,.submission-book .draft-tools { display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin:14px 0; }

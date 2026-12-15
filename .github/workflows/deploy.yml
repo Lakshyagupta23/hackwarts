@@ -74,12 +74,17 @@ jobs:
           "$RUNNER_TEMP/checks/node_modules/.bin/playwright" install --with-deps firefox webkit
           NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/engines.cjs "$RUNNER_TEMP/release/public"
 
+      - name: Build and check the connected production site
+        run: |
+          npm run stage -- "$RUNNER_TEMP/hosted" --hosted
+          NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/hosted.cjs "$RUNNER_TEMP/hosted/public"
+
       - name: Install Vercel CLI
         working-directory: ${{ runner.temp }}
         run: npm install --prefix tools --no-audit --no-fund vercel@69.1.0
 
       - name: Publish to hackwarts-cyan.vercel.app
-        working-directory: ${{ runner.temp }}/release
+        working-directory: ${{ runner.temp }}/hosted
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: team_aapYQxw1obzeBpsTsNqzY6Zw
@@ -93,7 +98,7 @@ jobs:
             --meta githubCommitSha="$GITHUB_SHA" --meta githubCommitRef=main
 
       - name: Verify the production pages and discovery files
-        working-directory: ${{ runner.temp }}/release
+        working-directory: ${{ runner.temp }}/hosted
         run: |
           for file in public/*.html public/sitemap.xml public/robots.txt; do
             route=${file#public/}

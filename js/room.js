@@ -117,6 +117,18 @@ window.HWPages.room = function (scope) {
     room.querySelector('[data-panel="pass"]').hidden = true;
     $("#room-register").hidden = true;
     $("#room-status").textContent = "Open Team to manage your roster and invitations.";
+    if(C.HOSTED){
+      const refreshAccess=()=>{
+        const signedIn=Boolean(scope.accountReady);
+        for(const control of room.querySelectorAll("button[data-panel]"))control.hidden=!signedIn||control.dataset.panel==="pass";
+        $("#room-status").textContent=signedIn?"Open Team to manage your roster and invitations.":
+          "Your team, invitations and notices are available after sign-in.";
+        $("#room-register").hidden=signedIn;
+        $("#room-register").textContent="Registration details →";
+      };
+      scope.listen(window,"hw-session-ready",refreshAccess);
+      refreshAccess();
+    }
     const team = $("#team");
     team.replaceChildren(team.querySelector(".room-heading"));
     refreshTeam = window.HWTeam(scope, () => openPanel("team"));

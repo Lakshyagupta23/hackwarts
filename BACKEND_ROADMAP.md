@@ -11,12 +11,12 @@ Hackwarts is a 24-hour student hackathon run by HackSphere at IPEC, Ghaziabad. K
 | Repository | [Lakshyagupta23/hackwarts](https://github.com/Lakshyagupta23/hackwarts), public, production branch `main` |
 | Phase 0 baseline | [1518e34](https://github.com/Lakshyagupta23/hackwarts/commit/1518e3408079d78a8f35c8689ede63a74bddb01c) · [successful Phase 0 deployment](https://github.com/Lakshyagupta23/hackwarts/actions/runs/49473543492) |
 | Production | [hackwarts-cyan.vercel.app](https://hackwarts-cyan.vercel.app/) · Vercel project `hackwarts` · GitHub Actions deploys the tested bundle |
-| Running today | Vercel Functions and the static frontend. The participant experience, passes and journal remain demos. |
-| Backend | Hackwart in Ireland has eight tables with row-level security, the event schedule, registration and team management. Only the first three SQL migrations are installed. Read [deployment notes](docs/backend-handoff.md) before future migrations. |
-| Open work | Gmail setup deferred by owner. Keep sign-in, registration, staff access and sending off. Only the first three migrations are installed on Hackwart. |
+| Running today | The connected production bundle uses the live schedule and verified sessions. The rehearsal is local only. |
+| Backend | Hackwart in Ireland has the foundation, registration, team, event operations, roster and staff enrollment migrations. See [deployment notes](docs/backend-handoff.md) before applying SQL. |
+| Open work | Gmail is deferred. Email sign-in and database registration remain off. No organizer identity has been granted access. Staff access requires a verified account, an event role and a second factor. |
 | Local rehearsal | Run `npm run rehearse` for the [desk, Common Room and email gallery](docs/owl-post.md) and [project submissions](docs/submissions.md). Everything runs on disposable fixtures. |
 | Current scope | Registration, team information and edits, email, the organizer desk and release testing. Organizers handle judging and scores in Word or Excel and receive project links through Drive. Keep project submissions disabled. |
-| Next task | [Rehearse registration and export](docs/registration.md). Set up isolated Supabase staging and the dedicated sender when available. Test live authentication, delivery, access and recovery there before opening registration. |
+| Next task | Follow [release checks](docs/registration.md) and [Gmail setup](docs/owl-post.md). Verify delivery with approved inboxes, assign the confirmed organizer account and test access before opening registration. |
 
 ### Paste this into a new assistant
 

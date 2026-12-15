@@ -1,5 +1,4 @@
-// Optional same-origin sign-in. Public builds keep the demo until SMTP and
-// registration have both been rehearsed. Credentials stay in HttpOnly cookies.
+// Session cookies stay HttpOnly. Email login is a separate server capability.
 window.HWAccount = function (scope) {
   const root = document.querySelector("[data-account]");
   if (!root || !HW_CONFIG.AUTH_ENABLED) return;
@@ -22,6 +21,7 @@ window.HWAccount = function (scope) {
   const submit = form.querySelector("[type=submit]"), out = root.querySelector("[data-out]");
   const change = root.querySelector("[data-change]"), resend = root.querySelector("[data-resend]");
   const note = root.querySelector("[role=status]"), receipt = root.querySelector(".account-receipt");
+  if(HW_CONFIG.HOSTED)form.hidden=true;
   let timer, busy = false, until = 0;
   const signal = scope.signal;
   scope.disposeWith(() => clearInterval(timer));
@@ -56,6 +56,7 @@ window.HWAccount = function (scope) {
     out.hidden = false;
     note.textContent = "Signed in as " + user.email;
     scope.accountReady = true;
+    window.dispatchEvent(new Event("hw-session-ready"));
     scope.onAccountReady?.();
     if (HW_CONFIG.API_URL) {
       try {
@@ -122,7 +123,18 @@ window.HWAccount = function (scope) {
     catch (status) {
       if (status !== 401) throw status;
       try { user = await api({action:"refresh"}); }
-      catch (status) { if (status === 401) return reset(); throw status; }
+      catch (status) {
+        if(status!==401)throw status;
+        if(HW_CONFIG.HOSTED){
+          await HW_CONFIG.eventReady;
+          if(signal.aborted)return;
+          if(!HW_CONFIG.emailSignIn){
+            note.textContent="Email sign-in is currently unavailable. No code has been sent.";
+            return;
+          }
+        }
+        return reset();
+      }
     }
     await signedIn(user);
   });

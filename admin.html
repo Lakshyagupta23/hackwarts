@@ -19,6 +19,8 @@
   <h1>Organizer desk</h1>
   <p id="message" role="status">Checking access…</p>
   <form id="step-up" hidden>
+    <button type="button" id="enroll">Set up an authenticator</button>
+    <p id="factor-help" hidden>Enter this private setup key into your authenticator app. Then enter the six-digit code below. Never share this key.<br><code id="factor-key"></code></p>
     <label>Authenticator code<input autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
     <button>Verify staff access</button>
   </form>

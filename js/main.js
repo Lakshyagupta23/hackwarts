@@ -117,7 +117,7 @@ window.HWPages.main = function (scope) {
     var caption = state.available ? (C.API_URL ? "Register now" : "Preview registration")
       : state.phase === "upcoming" && C.REG_OPEN ? "Opens " + C.labels.opening : "Registration closed";
     regLinks.forEach(function (link) {
-      if (state.available) {
+      if (state.available || C.HOSTED) {
         link.href = "register.html";
         link.removeAttribute("aria-disabled");
       } else {
@@ -131,9 +131,29 @@ window.HWPages.main = function (scope) {
       } else link.lastChild.textContent = " " + caption + (state.available ? " →" : "");
     });
     if ($("#reg-form-wrap")) {
-      $("#reg-form-wrap").hidden = $(".progress-chips").hidden = !state.available;
-      $("#reg-unavailable").hidden = state.available;
-      $("#reg-unavailable").textContent = state.available ? "" : caption + ". See Event Details for the schedule.";
+      const showForm=state.available && (!C.HOSTED || scope.accountReady);
+      $("#reg-form-wrap").hidden = $(".progress-chips").hidden = !showForm;
+      $("#reg-unavailable").hidden = showForm;
+      $("#reg-unavailable").textContent = C.HOSTED ?
+        (C.eventError?"Unable to check registration. Please try again shortly.":
+          state.available?"Verify your email to register a team.":
+          state.phase==="upcoming"?"Registration opens "+C.labels.opening:
+          state.phase==="open"?"Registration is paused":"Registration has closed")
+        :caption+". See Event Details for the schedule.";
+      $("#registration-guide").hidden=!C.HOSTED||showForm;
+    }
+  }
+  if(C.HOSTED){
+    const refresh=()=>{
+      $$("[data-event-label]").forEach(el=>{el.textContent=C.labels[el.dataset.eventLabel];});
+      lastAvailability=null;updateAvailability();
+    };
+    scope.listen(window,"hw-event-ready",refresh);
+    scope.listen(window,"hw-session-ready",refresh);
+    scope.listen(document,"visibilitychange",()=>{if(!document.hidden)C.syncEvent();});
+    if(page==="register"){
+      const poll=setInterval(()=>{if(!document.hidden)C.syncEvent();},60000);
+      scope.disposeWith(()=>clearInterval(poll));
     }
   }
   updateAvailability();

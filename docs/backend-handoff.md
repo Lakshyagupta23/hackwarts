@@ -2,7 +2,7 @@
 
 ## Phase 0 infrastructure
 
-The latest priority is [registration and team management](registration.md). The additional pending migration is `20261215105433_registration_roster.sql`. It adds private profile phone numbers, team resizing, contact search, administrator exports and manual decisions. Keep the project submission flag off. A Drive folder will handle project links.
+The current scope is [registration and team management](registration.md), contact search, private Excel export and manual decisions. Keep project submissions off. Organizers use Drive for links and score entries separately.
 
 The production source is `Lakshyagupta23/hackwarts` on `main`. GitHub Actions
 tests the static bundle and uploads it to the existing Vercel project
@@ -21,19 +21,19 @@ be updated if ownership changes again.
 
 ## API and database checkpoint, 15 December 2026
 
-The owner's **Hackwart** Supabase project in Ireland is the production target. The foundation and registration migrations were applied together in SQL Editor. Phase 4 added [team management](../supabase/migrations/20261215062947_team_management.sql) separately. Both hosted team function bodies match the checked-in SQL after normalizing line endings. Verified eight public tables with row-level security, registration disabled, zero teams and no anonymous execution of the team function. Synthetic users and teams exist only in tests.
+The production database is **Hackwart** in Ireland. The first three migrations (foundation, registration and team management) were installed through SQL Editor. Event operations, registration roster and registration access are now installed as well. Verification found no users or teams, registration paused and anonymous export denied.
 
-**Do not replay the installed SQL against Hackwart.** The hosted migration history is empty. Before the first CLI migration, compare the remote schema and policies with the first three [SQL files](../supabase/migrations/), reconcile those three versions only after verifying equivalence, and review the dry run. Never reset the hosted database. A second hosted staging database and restore rehearsal remain open.
+**Do not replay the installed SQL against Hackwart.** The first three migrations have no ledger entries. The remote ledger records event_operations at `20261215111739`, registration_roster at `20261215111755` and registration_access at `20261215112202`. The local timestamps differ. Compare the installed definitions with the six corresponding files before reconciling versions and reviewing a CLI dry run. Never reset the hosted database. Staging and restore rehearsal remain open.
 
-**Pending locally** — The migrations for email delivery, event operations and project submissions through `20261215073624_project_submissions.sql` are uninstalled. The mail and project file workers are undeployed. GitHub Actions packages only the site and Vercel routes. It does not run SQL, install the workers or ship the rehearsal server. Follow [Owl Post rehearsal and release](owl-post.md) and [submission rehearsal and release](submissions.md). The desk requires `HACKWARTS_STAFF=on` and authenticated staff at AAL2. All live switches stay off.
+**Production configuration** — `HACKWARTS_AUTH`, `HACKWARTS_REGISTRATION` and `HACKWARTS_STAFF` are on. `HACKWARTS_EMAIL_AUTH` and `HACKWARTS_SUBMISSIONS` are off. Supabase `events.registration_enabled` is false. Mail and project submission migrations and workers remain undeployed. GitHub Actions deploys only the website and Vercel routes.
 
 ### Development and deployment
 
 - Use Node 24. Run `npm ci --ignore-scripts`, `npm run typecheck` and `npm test`. Vitest builds a fresh embedded PostgreSQL database with mock Auth objects, tests access policies and transaction rollback, and intercepts outbound Auth requests. This does not verify email delivery.
 - Use a private `.env.local` based on [the example](../.env.example). The API uses `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` with the user's access token when required. The production Vercel environment also supplies `HACKWARTS_ORIGIN` as the exact HTTPS origin without a trailing slash. Keep provider credentials out of browser config.
-- `npm run dev` builds a temporary local site at http://localhost:8787. Run `node scripts/smoke.cjs http://localhost:8787` against a configured, closed event. Use an isolated test project for sign-in and registration tests. The local production connection is for public reads only.
-- `npm run stage -- dist/release-001` creates a deployment root with `public/`, `api/`, `server/`, the package files and Vercel config. Use an empty destination. Only `public/` serves static files. Existing browser suites plus `node tests/account.cjs dist/release-001/public` use intercepted requests. The latter enables the UI for its test contexts only.
-- The deployment workflow runs [the smoke test](../scripts/smoke.cjs) after publication. It expects a working database, a closed event, disabled account access and no publicly served server source. Update those expectations deliberately at each launch milestone.
+- `npm run dev` creates a local preview. Use a separate test project for authenticated testing. The production connection is for public reads only.
+- `npm run stage -- dist/release-001 --hosted` creates the connected build in an empty destination. Run `node tests/hosted.cjs dist/release-001/public` with Chrome and Playwright for intercepted browser checks. Omitting `--hosted` builds the isolated preview used by older browser tests.
+- The deployment workflow runs [production smoke checks](../scripts/smoke.cjs). Update the paused-event and email assertions when enabling those features. Keep the anonymous access checks.
 
 ### Current HTTP surface
 
@@ -43,7 +43,7 @@ The owner's **Hackwart** Supabase project in Ireland is the production target. T
 | GET /api/ready | Checks the configured event is readable. Returns 503 when unavailable. |
 | GET /api/event | Public schedule fields for hackwarts-2027 and an effective registration switch. Apply the time window separately. |
 | GET /api/auth | Read the verified session email |
-| POST /api/auth | JSON actions send, verify, refresh or logout. Requires the configured Origin. |
+| POST /api/auth | Same-origin actions for email send/verify (gated), refresh, logout, staff TOTP enrollment and step-up |
 | POST /api/registrations | Authenticated leader and existing form payload, with server and database checks |
 | GET /api/receipt | Latest registration reference, status and timestamp for the verified leader |
 | GET /api/team | Verified account's profile, invitation inbox and current roster. Only the leader can see outgoing addresses. |

@@ -47,6 +47,10 @@ const pages = [];
 const code = new Map();
 for (const file of [...files("css"), ...files("js")]) {
   let text = versionAssets(fs.readFileSync(file, "utf8"));
+  if(file==="js/config.js"&&process.argv.includes("--hosted")){
+    if(!text.includes("HOSTED: false"))throw Error("Hosted configuration missing");
+    text=text.replace("HOSTED: false","HOSTED: true");
+  }
   if (file.endsWith(".css")) text = text.replaceAll("../static/", "../../../static/")
     .replaceAll("../assets/nightfall/", "../../../assets/nightfall/");
   const dest = file === "js/config.js" ? file : "static/" + digest(text) + "/" + file;

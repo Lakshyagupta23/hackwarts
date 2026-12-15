@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Registration — Hackwarts | The Invitation</title>
-  <meta name="description" content="Preview team registration for Hackwarts at IPEC, Ghaziabad. Demo entries stay in your browser.">
+  <meta name="description" content="Register a team of 3–5 students for Hackwarts at IPEC, Ghaziabad. Check dates, eligibility and invitation steps.">
   <link rel="preload" href="js/nightfall.js?v=ticket1" as="script">
   <link rel="stylesheet" href="css/style.css?v=quiet1">
   <link rel="icon" href="assets/img/masthead-crest.webp">
@@ -14,7 +14,7 @@
   <meta property="og:site_name" content="Hackwarts">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Registration — Hackwarts | The Invitation">
-  <meta property="og:description" content="Preview team registration for Hackwarts at IPEC, Ghaziabad. Demo entries stay in your browser.">
+  <meta property="og:description" content="Register a team of 3–5 students for Hackwarts at IPEC, Ghaziabad. Check dates, eligibility and invitation steps.">
   <meta property="og:image" content="https://hackwarts-cyan.vercel.app/assets/img/bg-greathall.webp">
   <meta property="og:image:alt" content="The great hall at Hackwarts">
   <meta name="twitter:card" content="summary_large_image">
@@ -50,7 +50,16 @@
         <!-- Parchment Letter Panel inside Gold Frame -->
         <div class="reg-main invitation-sheet">
           <div class="parchment-strip">
-            <p id="reg-unavailable" role="status" hidden></p>
+            <p id="reg-unavailable" class="invitation-heading" role="status" hidden></p>
+            <div id="registration-guide" hidden>
+              <p class="letter-kicker">Your invitation</p>
+              <ol>
+                <li><strong>Gather your team</strong>Choose a leader and two to four teammates. Have everyone’s name and email ready.</li>
+                <li><strong>Register once</strong>The leader verifies their email, enters their phone and college details, and chooses the team’s track.</li>
+                <li><strong>Confirm your place</strong>Each teammate signs in with their invited address and completes their own profile. Check your roster before the deadline.</li>
+              </ol>
+              <a class="btn-primary" href="dashboard.html">Visit the Common Room →</a>
+            </div>
             <div id="reg-form-wrap">
               <img class="invitation-flap" src="assets/img/letter-seal.webp" width="672" height="107" alt="">
               <p class="letter-kicker">The Invitation</p>
@@ -161,7 +170,7 @@
           <div class="dark-panel">
             <div class="panel-head"><i data-ico="scroll" class="ico-gold"></i><h3>Instructions</h3></div>
             <ul class="rules-list">
-              <li>Use sample details in this preview.</li>
+              <li>Use an email address you can access throughout the event.</li>
               <li>Save your reference ID from the receipt on Event Details.</li>
               <li>Shortlisted teams will receive campus check-in instructions.</li>
             </ul>
@@ -170,7 +179,7 @@
             <div class="panel-head"><i data-ico="help" class="ico-gold"></i><h3>Frequently Asked Questions</h3></div>
             <details><summary>Who can register?</summary><p>Students from any college can enter in teams of <span data-event-label="team">3–5</span>.</p></details>
             <details><summary>Is registration free?</summary><p>Yes. There is no team registration fee.</p></details>
-            <details><summary>What happens after submission?</summary><p>In preview mode, your demo team and sample pass appear in the Common Room.</p></details>
+            <details><summary>What happens after submission?</summary><p>Save your registration reference. Check Team in the Common Room to see who has joined and which invitations are still pending.</p></details>
             <a href="event.html#faq">All event questions →</a>
           </div>
         </aside>

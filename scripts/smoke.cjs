@@ -11,14 +11,19 @@ async function check(path, expected, method="GET") {
   assert.deepEqual(await check("/api/ready",200),{status:"ready"});
   const event = await check("/api/event",200);
   assert.equal(event.slug,"hackwarts-2027");
-  assert.equal(event.registration_enabled,false,"Demo builds must not enable registration");
-  await check("/api/auth",503);
-  await check("/api/receipt",503);
-  await check("/api/team",503);
+  assert.equal(event.registration_enabled,false,"Registration must stay paused until launch");
+  assert.equal(event.email_sign_in,false,"Email sign-in is deferred");
+  const config=await fetch(origin+"/js/config.js",{cache:"no-store"});
+  assert((await config.text()).includes("HOSTED: true"),"Connected browser build required");
+  await check("/api/auth",401);
+  await check("/api/receipt",401);
+  await check("/api/team",401);
+  const write=await fetch(origin+"/api/registrations",{method:"POST",headers:{origin,"Content-Type":"application/json"},body:"{}"});
+  assert.equal(write.status,401,"Registration requires a verified session");
   await check("/api/operations",405);
   const workbook=await fetch(origin+"/api/operations",{method:"POST",headers:{origin,"Content-Type":"application/json"},
     body:JSON.stringify({action:"workbook",reason:"Closed access test"}),signal:AbortSignal.timeout(12000)});
-  assert.equal(workbook.status,503,"Staff exports must remain disabled during preview");
+  assert.equal(workbook.status,401,"Anonymous visitors cannot export contacts");
   await check("/server/roster.ts",404);
   await check("/inbox",404);
   await check("/api/submissions",405);

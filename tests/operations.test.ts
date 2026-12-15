@@ -36,6 +36,8 @@ test("staff roles, internal reviews, notices, schedule, pause and team draft iso
       members:[{name:"Member",email:"4@example.test"},{name:"Peer",email:"5@example.test"}]};
     await as(0);
     const saved=await rpc("register_team",payload);
+    const eligible=async()=>(await db.query<{ok:boolean}>("select public.can_enroll_staff() ok")).rows[0]!.ok;
+    expect(await eligible()).toBe(false);
     const roster=(action:string,extra:object={})=>rpc("roster_desk",{action,reason:"Registration test",...extra});
     await expect(roster("workbook")).rejects.toThrow(/forbidden/);
     await expect(run("select * from hw_private.roster_people")).rejects.toThrow();
@@ -52,6 +54,7 @@ test("staff roles, internal reviews, notices, schedule, pause and team draft iso
     await expect(room({...draft,version:1,team:crypto.randomUUID()})).rejects.toThrow(/conflict/);
     expect((await room({...draft,version:1})).draft.version).toBe(2);
     await as(1,"aal1");
+    expect(await eligible()).toBe(true);
     await expect(desk()).rejects.toThrow(/forbidden/);
     await as(1);
     await expect(roster("workbook")).rejects.toThrow(/forbidden/);

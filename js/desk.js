@@ -37,10 +37,11 @@
     catch(status){
       if([401,403,503].includes(status)||!ready)desk.hidden=true;
       if(status===403)$("#step-up").hidden=false;
+      if(status===401)$("#step-up").hidden=true;
       message.textContent=({
         incomplete:"At least three students must join before a team can be shortlisted or confirmed.",
         pause_first:"Wait for registration to close or pause it before publishing selection results.",
-        401:"Sign in through the Common Room with your staff account.",
+        401:HW_CONFIG.HOSTED&&!HW_CONFIG.emailSignIn?"Staff sign-in is currently unavailable.":"Sign in through the Common Room with your staff account.",
         403:"This desk requires a staff role and two-factor verification.",
         409:"The record changed or is locked. Refresh to see the latest version.",
         422:"Check the dates, selection and audit reason.",
@@ -167,6 +168,7 @@
     $("#next").disabled=(filter.page+1)*20>=data.matches;
     $("#export").hidden=!data.admin||!data.rows.length||Boolean(filter.status||filter.query);
     $("#organizer").hidden=!data.staff;
+    $("#delivery").hidden=Boolean(HW_CONFIG.HOSTED);
     $("#windows").hidden=!data.admin||!HW_CONFIG.SUBMISSIONS;
     if(data.staff){
       $("#gate").textContent=data.enabled?"Registration switch enabled":"Registration paused";
@@ -229,18 +231,35 @@
     }
   }
   $("#delivery").ontoggle=()=>{if($("#delivery").open)run(failures);};
+  let enrollment;
+  function clearSetup(){
+    enrollment=undefined;$("#factor-key").textContent="";$("#factor-help").hidden=true;
+    $("#enroll").hidden=false;
+  }
+  $("#enroll").onclick=()=>run(async()=>{
+    const result=await fetch("/api/auth",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action:"enroll"})});
+    const data=await result.json();
+    if(!result.ok){
+      message.textContent=data.error==="already_enrolled"?"Enter a code from your existing authenticator.":"Enrollment requires an authorized staff account.";
+      return;
+    }
+    enrollment=data.id;
+    $("#factor-key").textContent=data.secret;$("#factor-help").hidden=false;$("#enroll").hidden=true;
+    $("#step-up input").focus();
+  });
   $("#step-up").onsubmit=e=>{
     e.preventDefault();
     const code=$("#step-up input").value;
     e.target.reset();
     run(async()=>{
       const result=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({action:"step_up",code})});
+        body:JSON.stringify({action:"step_up",code,enrollment})});
       if(!result.ok){
         message.textContent=result.status===401?"Code expired or incorrect. Try again.":"Verification unavailable. Check your staff account and enrolled authenticator.";
         return;
       }
-      await load();
+      clearSetup();await load();
     });
   };
   stagesList($("#filter select"));
@@ -262,7 +281,7 @@
     const {audience,message}=values(e.target);
     ask("Publish to "+audience+"?",message,{action:"publish",audience,message});
   };
-  window.addEventListener("pagehide",()=>{desk.hidden=true;dialog.close();$("#snapshot").close();});
+  window.addEventListener("pagehide",()=>{clearSetup();desk.hidden=true;dialog.close();$("#snapshot").close();});
   window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
-  run(()=>load());
+  run(async()=>{await HW_CONFIG.eventReady;await load();});
 })();

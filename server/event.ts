@@ -12,6 +12,7 @@ export async function readEvent() {
   if (!res.ok) throw new Failure(503, "unavailable");
   const data = schema.safeParse((await res.json())[0]);
   if (!data.success) throw new Failure(503, "unavailable");
-  return { ...data.data, registration_enabled: data.data.registration_enabled &&
+  const email_sign_in=process.env.HACKWARTS_AUTH==="on" && process.env.HACKWARTS_EMAIL_AUTH==="on";
+  return { ...data.data, email_sign_in, registration_enabled: data.data.registration_enabled &&
     process.env.HACKWARTS_REGISTRATION === "on" && process.env.HACKWARTS_AUTH === "on" };
 }

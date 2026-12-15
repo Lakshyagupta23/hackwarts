@@ -56,6 +56,7 @@ window.HW_CONFIG = {
   // Backend endpoint: set to your API URL accepting POST JSON and returning {"reference":"HW-XXXX"}.
   // While null, registration runs honestly in DEMO mode using browser localStorage.
   AUTH_ENABLED: false,
+  HOSTED: false,
   SUBMISSIONS: false,
   API_URL: null
 };
@@ -63,6 +64,12 @@ window.HW_CONFIG = {
 // Format every published date from the same IST timestamps used by the clocks.
 (() => {
   const c = window.HW_CONFIG;
+  if(c.HOSTED){
+    c.AUTH_ENABLED=true;
+    c.API_URL="/api/registrations";
+    c.registrationEnabled=false;
+    c.emailSignIn=false;
+  }
   const day = new Intl.DateTimeFormat("en-GB", {
     timeZone: c.TZ, day: "numeric", month: "short", year: "numeric",
   });
@@ -82,9 +89,9 @@ window.HW_CONFIG = {
   };
   // All boundaries are instants in IST. The results notice covers a whole
   // calendar day. The demo remains available outside the submission window.
-  const opens = Date.parse(c.REG_START), closes = Date.parse(c.REG_DEADLINE);
+  let opens = Date.parse(c.REG_START), closes = Date.parse(c.REG_DEADLINE);
   const results = Date.parse(c.ROUND1_RESULT_DAY);
-  const begins = Date.parse(c.EVENT_START), ends = Date.parse(c.EVENT_END);
+  let begins = Date.parse(c.EVENT_START), ends = Date.parse(c.EVENT_END);
   const judging = Date.parse(c.JUDGING_START), winners = Date.parse(c.WINNERS_AT);
   c.schedule = (now = Date.now()) => {
     let phase = "unscheduled", milestone = -1, label = "";
@@ -98,6 +105,28 @@ window.HW_CONFIG = {
     else if (now >= opens && now < closes)
       [phase, milestone, label] = ["open", 0, !c.REG_OPEN ? "Paused" : c.API_URL ? "Open now" : "Preview only"];
     else if (now < opens) [phase, milestone, label] = ["upcoming", 0, "Up next"];
-    return { phase, milestone, label, available: c.REG_OPEN && (!c.API_URL || phase === "open") };
+    const ready=!c.HOSTED||c.registrationEnabled;
+    if(!ready&&phase==="open")label="Paused";
+    return { phase, milestone, label, available: ready && c.REG_OPEN && (!c.API_URL || phase === "open") };
   };
+  if(c.HOSTED){
+    let pending;
+    c.syncEvent=()=>{
+      if(pending)return pending;
+      pending=fetch("/api/event",{cache:"no-store",signal:AbortSignal.timeout(8000)})
+        .then(r=>{if(!r.ok)throw Error();return r.json();})
+        .then(event=>{
+          const dates=[event.opens_at,event.closes_at,event.starts_at,event.ends_at].map(Date.parse);
+          if(event.slug!=="hackwarts-2027"||!dates.every(Number.isFinite)||dates[0]>=dates[1]||dates[1]>dates[2]||dates[2]>=dates[3])throw Error();
+          [opens,closes,begins,ends]=dates;
+          Object.assign(c,{REG_START:event.opens_at,REG_DEADLINE:event.closes_at,EVENT_START:event.starts_at,EVENT_END:event.ends_at,
+            registrationEnabled:event.registration_enabled===true,emailSignIn:event.email_sign_in===true,eventError:false});
+          Object.assign(c.labels,{opening:date(event.opens_at),deadline:date(event.closes_at),
+            time:new Intl.DateTimeFormat("en-US",{timeZone:c.TZ,hour:"numeric",minute:"2-digit"}).format(closes)+" IST"});
+        }).catch(()=>{c.eventError=true;c.registrationEnabled=false;c.emailSignIn=false;})
+        .finally(()=>{pending=null;window.dispatchEvent(new Event("hw-event-ready"));});
+      return pending;
+    };
+    c.eventReady=c.syncEvent();
+  }
 })();

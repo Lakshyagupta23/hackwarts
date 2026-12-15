@@ -5,7 +5,7 @@ const { execFileSync } = require("node:child_process");
 const target = path.resolve(process.argv[2] || "dist/release");
 if (fs.existsSync(target) && fs.readdirSync(target).length) throw Error("Select a fresh release directory");
 const site = path.join(target, "public");
-execFileSync(process.execPath, ["scripts/package.cjs", site], {stdio: "inherit"});
+execFileSync(process.execPath, ["scripts/package.cjs", site, ...(process.argv.includes("--hosted")?["--hosted"]:[])], {stdio:"inherit"});
 fs.renameSync(path.join(site, "vercel.json"), path.join(target, "vercel.json"));
 for (const name of ["package.json", "package-lock.json", "tsconfig.json"]) {
   fs.copyFileSync(name, path.join(target, name));
