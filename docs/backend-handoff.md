@@ -25,7 +25,9 @@ The production database is **Hackwart** in Ireland. The first three migrations (
 
 **Do not replay the installed SQL against Hackwart.** The first three migrations have no ledger entries. The remote ledger records event_operations at `20261215111739`, registration_roster at `20261215111755` and registration_access at `20261215112202`. The local timestamps differ. Compare the installed definitions with the six corresponding files before reconciling versions and reviewing a CLI dry run. Never reset the hosted database. Staging and restore rehearsal remain open.
 
-**Production configuration** — `HACKWARTS_AUTH`, `HACKWARTS_REGISTRATION` and `HACKWARTS_STAFF` are on. `HACKWARTS_EMAIL_AUTH` and `HACKWARTS_SUBMISSIONS` are off. Supabase `events.registration_enabled` is false. Mail and project submission migrations and workers remain undeployed. GitHub Actions deploys only the website and Vercel routes.
+**Private setup** — The mail and first administrator migrations are installed (remote versions `20261215131252` and `20261215131751`). Owl Post v2 is deployed with an extra private sender check. Preserve this restriction in any redeployment. Participant mail, submissions and registration are disabled. The API accepts a pre-issued email code only for `HACKWARTS_SETUP_EMAIL` during setup. It cannot send a code in this mode. Keep that setting and the designated mailbox out of version control.
+
+Use `/admin#verify` with the designated account and its emailed code. Enroll a personal authenticator and verify the second factor. The first successful authorized desk read consumes the private database reservation and audits the assignment. Check the role, remove the setup variable when normal sign-in is ready and redeploy. An account change later requires an explicit role transfer. A consumed reservation cannot restore removed access.
 
 ### Development and deployment
 

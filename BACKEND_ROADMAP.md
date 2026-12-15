@@ -13,10 +13,10 @@ Hackwarts is a 24-hour student hackathon run by HackSphere at IPEC, Ghaziabad. K
 | Production | [hackwarts-cyan.vercel.app](https://hackwarts-cyan.vercel.app/) · Vercel project `hackwarts` · GitHub Actions deploys the tested bundle |
 | Running today | The connected production bundle uses the live schedule and verified sessions. The rehearsal is local only. |
 | Backend | Hackwart in Ireland has the foundation, registration, team, event operations, roster and staff enrollment migrations. See [deployment notes](docs/backend-handoff.md) before applying SQL. |
-| Open work | Gmail is deferred. Email sign-in and database registration remain off. No organizer identity has been granted access. Staff access requires a verified account, an event role and a second factor. |
+| Open work | Gmail SMTP configured. Owl Post accepted one controlled test. Participant mail, general sign-in and registration remain off. The first administrator is reserved privately, pending email verification and authenticator setup. |
 | Local rehearsal | Run `npm run rehearse` for the [desk, Common Room and email gallery](docs/owl-post.md) and [project submissions](docs/submissions.md). Everything runs on disposable fixtures. |
 | Current scope | Registration, team information and edits, email, the organizer desk and release testing. Organizers handle judging and scores in Word or Excel and receive project links through Drive. Keep project submissions disabled. |
-| Next task | Follow [release checks](docs/registration.md) and [Gmail setup](docs/owl-post.md). Verify delivery with approved inboxes, assign the confirmed organizer account and test access before opening registration. |
+| Next task | Complete the [private administrator setup](docs/backend-handoff.md), confirm receipt, rotate both App Passwords, then run the [release checks](docs/registration.md) before public sign-in. |
 
 ### Paste this into a new assistant
 

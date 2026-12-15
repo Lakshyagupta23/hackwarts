@@ -18,6 +18,11 @@
   <p class="kicker" id="role">HackSphere &nbsp; ✦ &nbsp; Staff access</p>
   <h1>Organizer desk</h1>
   <p id="message" role="status">Checking access…</p>
+  <form id="staff-email" hidden>
+    <label>Staff email<input type="email" name="email" autocomplete="email" required></label>
+    <label>Email code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label>
+    <button>Verify email</button>
+  </form>
   <form id="step-up" hidden>
     <button type="button" id="enroll">Set up an authenticator</button>
     <p id="factor-help" hidden>Enter this private setup key into your authenticator app. Then enter the six-digit code below. Never share this key.<br><code id="factor-key"></code></p>

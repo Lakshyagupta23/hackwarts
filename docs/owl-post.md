@@ -6,9 +6,9 @@ Run `npm run rehearse` with Node 24 and the repository dependencies installed. O
 
 The desk simulates an administrator. The room starts with the leader of Midnight Makers. See [the registration walkthrough](registration.md) to switch among sample accounts and inspect the actual queued receipts, invitations and membership confirmations in the local inbox. Restart the rehearsal to discard all changes. The automated project regression tests use `HW_TEST_PROJECTS=yes` only in a separate rehearsal.
 
-## Deferred Gmail setup
+## Gmail setup
 
-The dedicated Gmail sender is deferred. Production has the protected staff console and no provisioned users. Email sign-in, the mail migration and worker are pending. Never put passwords or tokens in chat, GitHub, screenshots, the public site or test fixtures.
+Production SMTP is configured and a single Owl Post test passed SMTP handoff. Verify inbox arrival separately. The sender is pinned privately in the deployed worker. Participant delivery remains off. Keep App Passwords out of chat, screenshots and repositories.
 
 1. When ready, enable [Google two-step verification and App Passwords](https://support.google.com/accounts/answer/185833). Keep separate, revocable app passwords for Supabase Auth and the event mail worker.
 2. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) in isolated staging. Use the dedicated Gmail address as sender and username, Hackwarts as sender name, `smtp.gmail.com`, implicit TLS on port 465 and the Auth app password. Set OTP length to six digits. Update both the new-account confirmation and returning-user magic link templates with [the sign-in template](../supabase/templates/sign-in.html). Test both paths before enabling public access.

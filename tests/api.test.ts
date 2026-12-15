@@ -36,6 +36,19 @@ test("verified sessions stay independent of the email delivery switch",async()=>
   expect((await auth.fetch(request(undefined,"__Host-hw_access=sample.access"))).status).toBe(200);
 });
 
+test("private setup verifies only a pre-issued code for the configured account",async()=>{
+  vi.stubEnv("HACKWARTS_EMAIL_AUTH","off");
+  vi.stubEnv("HACKWARTS_SETUP_EMAIL",user.email);
+  vi.stubEnv("HACKWARTS_STAFF","on");
+  const body={action:"verify",email:user.email,code:"12345678"};
+  expect((await auth.fetch(request({...body,email:"other@example.test"}))).status).toBe(503);
+  expect((await auth.fetch(request({action:"send",email:user.email}))).status).toBe(503);
+  expect(api).not.toHaveBeenCalled();
+  respond(session);
+  expect((await auth.fetch(request(body))).status).toBe(200);
+  expect(String(api.mock.lastCall![0])).toContain("/auth/v1/verify");
+});
+
 test("staff step-up only uses a verified authenticator and renews HttpOnly cookies",async()=>{
   const step=()=>auth.fetch(request({action:"step_up",code:"123456"},"__Host-hw_access=sample.access"));
   vi.stubEnv("HACKWARTS_STAFF","off");

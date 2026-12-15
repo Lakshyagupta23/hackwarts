@@ -38,10 +38,12 @@
       if([401,403,503].includes(status)||!ready)desk.hidden=true;
       if(status===403)$("#step-up").hidden=false;
       if(status===401)$("#step-up").hidden=true;
+      const setup=status===401 && location.hash==="#verify";
+      $("#staff-email").hidden=!setup;
       message.textContent=({
         incomplete:"At least three students must join before a team can be shortlisted or confirmed.",
         pause_first:"Wait for registration to close or pause it before publishing selection results.",
-        401:HW_CONFIG.HOSTED&&!HW_CONFIG.emailSignIn?"Staff sign-in is currently unavailable.":"Sign in through the Common Room with your staff account.",
+        401:setup?"Enter the code sent to your staff email.":HW_CONFIG.HOSTED&&!HW_CONFIG.emailSignIn?"Staff sign-in is currently unavailable.":"Sign in through the Common Room with your staff account.",
         403:"This desk requires a staff role and two-factor verification.",
         409:"The record changed or is locked. Refresh to see the latest version.",
         422:"Check the dates, selection and audit reason.",
@@ -168,7 +170,7 @@
     $("#next").disabled=(filter.page+1)*20>=data.matches;
     $("#export").hidden=!data.admin||!data.rows.length||Boolean(filter.status||filter.query);
     $("#organizer").hidden=!data.staff;
-    $("#delivery").hidden=Boolean(HW_CONFIG.HOSTED);
+    $("#delivery").hidden=!data.admin&&!data.staff;
     $("#windows").hidden=!data.admin||!HW_CONFIG.SUBMISSIONS;
     if(data.staff){
       $("#gate").textContent=data.enabled?"Registration switch enabled":"Registration paused";
@@ -231,6 +233,22 @@
     }
   }
   $("#delivery").ontoggle=()=>{if($("#delivery").open)run(failures);};
+  $("#staff-email").onsubmit=e=>{
+    e.preventDefault();
+    const form=e.target;
+    run(async()=>{
+      const body=JSON.stringify({action:"verify",...values(form)});
+      form.elements.code.value="";
+      const result=await fetch("/api/auth",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body});
+      if(!result.ok){
+        message.textContent=result.status===429?"Please wait before trying again.":"Unable to verify. Check the email address and code.";
+        return;
+      }
+      form.reset();form.hidden=true;
+      history.replaceState(null,"",location.pathname);
+      await load();
+    });
+  };
   let enrollment;
   function clearSetup(){
     enrollment=undefined;$("#factor-key").textContent="";$("#factor-help").hidden=true;

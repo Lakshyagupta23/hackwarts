@@ -5,7 +5,7 @@ import { identity, renew, requireAuth, sessionResponse, signOut } from "../serve
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 const actions = z.discriminatedUnion("action", [
   z.strictObject({action:z.literal("send"), email}),
-  z.strictObject({action:z.literal("verify"), email, code:z.string().regex(/^\d{6}$/)}),
+  z.strictObject({action:z.literal("verify"), email, code:z.string().regex(/^\d{6,10}$/)}),
   z.strictObject({action:z.literal("enroll")}),
   z.strictObject({action:z.literal("step_up"),code:z.string().regex(/^\d{6}$/),enrollment:z.uuid().optional()}),
   z.strictObject({action:z.literal("refresh")}),
@@ -16,7 +16,11 @@ export default endpoint(["GET","POST"], async request => {
   if (request.method === "GET") return json({email:(await identity(request)).email});
   const action = actions.parse(await input(request));
   requireAuth();
-  if ((action.action==="send"||action.action==="verify") && process.env.HACKWARTS_EMAIL_AUTH!=="on")
+  // During private setup only a pre-issued code for the designated account
+  // can be verified. The public API still cannot send email or grant a role.
+  const setup = action.action==="verify" && process.env.HACKWARTS_STAFF==="on" &&
+    action.email===process.env.HACKWARTS_SETUP_EMAIL?.trim().toLowerCase();
+  if ((action.action==="send"||action.action==="verify") && !setup && process.env.HACKWARTS_EMAIL_AUTH!=="on")
     throw new Failure(503,"email_sign_in_disabled");
   if (action.action === "step_up" || action.action === "enroll") {
     if (process.env.HACKWARTS_STAFF !== "on") throw new Failure(503,"staff_disabled");
