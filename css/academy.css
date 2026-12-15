@@ -1016,6 +1016,8 @@ body .chronicle-turn {
   padding: 4px;
 }
 #review-list dd { overflow-wrap: anywhere; }
+#team-members-box .member-fields { margin-top:1.1rem; padding-top:.9rem; border-top:1px solid #93632966; }
+#team-members-box .member-fields h3 { margin:0; font-size:1.16rem; }
 #team-members-box [hidden] { display: none; }
 
 /* Keep navigation and the form steady as fonts, icons and controls arrive. */

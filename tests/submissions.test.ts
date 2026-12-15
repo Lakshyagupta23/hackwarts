@@ -51,7 +51,8 @@ test("private files, conflicts, stale saves, independent deadlines, frozen revie
  const windowArgs={open:"2020-01-01T00:00:00Z",close:"2099-01-01T00:00:00Z",reason:"Test schedule"};
  try{
   await run(readFileSync("tests/pg-fixture.sql","utf8"));
-  for(const f of readdirSync("supabase/migrations").sort())await run(readFileSync("supabase/migrations/"+f,"utf8"));
+  // Historical shared submission flow, never deployed. Current rosters are leader-only.
+  for(const f of readdirSync("supabase/migrations").sort().filter(f=>f<"20261215183614"))await run(readFileSync("supabase/migrations/"+f,"utf8"));
   await run(readFileSync("tests/pg-open.sql","utf8"));
   for(const [i,id] of users.entries())await db.query("insert into auth.users values($1,$2,now())",[id,i+"@example.test"]);
   for(const [i,role] of [[4,"super_admin"]] as const)

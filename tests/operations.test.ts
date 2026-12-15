@@ -71,7 +71,7 @@ test("staff roles, internal reviews, notices, schedule, pause and team draft iso
       await db.query("insert into event_roles select id,$1,$2 from events",[uid[i+1],r]);
     const payload={name:"Leader",team:"Quills",track:"Create",college:"IPEC",course:"CS",phone:"+919000000001",year:"1st Year",
       clientToken:crypto.randomUUID(),email:"0@example.test",consent:"on",
-      members:[{name:"Member",email:"4@example.test"},{name:"Peer",email:"5@example.test"}]};
+      members:[{name:"Member",email:"4@example.test"},{name:"Peer",email:"5@example.test"}].map(p=>({...p,phone:"09000000001",year:"1st Year",course:"CS",college:"College"}))};
     await as(0);
     const saved=await rpc("register_team",payload);
     const roster=(action:string,extra:object={})=>rpc("roster_desk",{action,reason:"Registration test",...extra});
@@ -79,13 +79,12 @@ test("staff roles, internal reviews, notices, schedule, pause and team draft iso
     await expect(run("select * from hw_private.roster_people")).rejects.toThrow();
     await expect(run("select hw_private.create_roster('{}')")).rejects.toThrow(/permission denied/);
     await expect(desk()).rejects.toThrow(/forbidden/);
-    const invite=(await rpc("team_portal",{action:"read"})).team.pending[0].id;
     const team=(await room()).team;
     const draft={action:"save",team,project:"Example",idea:"Library",link:"https://example.test",version:0};
     expect((await room(draft)).draft.version).toBe(1);
     await as(4);
     await expect(room(draft)).rejects.toThrow(/forbidden/);
-    await rpc("team_portal",{...payload,action:"accept",id:invite});
+    await as(0);
     await expect(room(draft)).rejects.toThrow(/conflict/);
     await expect(room({...draft,version:1,team:crypto.randomUUID()})).rejects.toThrow(/conflict/);
     expect((await room({...draft,version:1})).draft.version).toBe(2);
@@ -96,7 +95,7 @@ test("staff roles, internal reviews, notices, schedule, pause and team draft iso
     await expect(desk()).rejects.toThrow(/forbidden/);
     await as(3);
     const index=await desk();
-    expect(index.summary).toEqual({members:2,teams:1,incomplete:1,waiting:1});
+    expect(index.summary).toEqual({members:3,teams:1,incomplete:0,waiting:1});
     expect(index.tracks).toEqual({Create:1});
     expect(index.colleges).toEqual({IPEC:1});
     expect((await desk("list",{page:1})).rows).toEqual([]);
@@ -115,7 +114,7 @@ test("staff roles, internal reviews, notices, schedule, pause and team draft iso
     await as(2);
     await expect(desk("export")).rejects.toThrow(/forbidden/);
     await as(4);
-    expect((await room()).notices).toHaveLength(0);
+    await expect(room()).rejects.toThrow(/forbidden/);
     await as(0);
     expect((await room()).notices).toHaveLength(1);
     expect((await room()).status).toBe("submitted");
@@ -140,11 +139,10 @@ test("staff roles, internal reviews, notices, schedule, pause and team draft iso
     const batch=await roster("workbook");
     expect(batch[0].people).toHaveLength(3);
     expect(batch[0].people[0]).toMatchObject({leader:true,email:payload.email,phone:payload.phone});
-    const change={...edit,status:"confirmed"};
-    await expect(roster("decision",change)).rejects.toThrow(/incomplete/);
+    expect(batch[0].people[1].phone).toBe("09000000001");
     await roster("decision",edit);
     await expect(roster("decision",edit)).rejects.toThrow(/conflict/);
-    await as(4);
+    await as(0);
     expect((await room()).status).toBe("waitlisted");
     await run("reset role");
     const audit=await db.query("select after_value from audit_logs where action='roster.export'");

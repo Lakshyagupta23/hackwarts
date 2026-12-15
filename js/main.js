@@ -403,7 +403,7 @@ window.HWPages.main = function (scope) {
       $("#phone-field").hidden=false;
       $("#r-phone").disabled=false;
       $("#r-college").closest(".field").classList.remove("full");
-      $("#consent-copy").textContent = "I agree to the rules and the use of my contact details for event coordination. I have permission to invite these teammates.";
+      $("#consent-copy").textContent = "I agree to the rules and have each teammate’s permission to share their details for registration and event coordination.";
     }
     if (C.API_URL || !C.REG_OPEN) $(".reg-preview-note").hidden = true;
     var formWrap = $("#reg-form-wrap");
@@ -456,16 +456,36 @@ window.HWPages.main = function (scope) {
       var memBox = $("#team-members-box");
       // Build the rows once so changing the team size never destroys a name or email.
       for (var m = 2; m <= C.MAX_TEAM; m++) {
-        memBox.insertAdjacentHTML("beforeend",
-            '<div class="form-grid" style="margin-top:10px;">' +
-              '<div class="field"><label for="m' + m + 'n">Member ' + m + ' Full Name *</label><input id="m' + m + 'n" name="m' + m + 'n" required></div>' +
-              '<div class="field"><label for="m' + m + 'e">Member ' + m + ' Email *</label><input id="m' + m + 'e" name="m' + m + 'e" type="email" required></div>' +
-            '</div>');
+        var row = document.createElement("div");
+        row.className = "form-grid member-fields";
+        var heading = document.createElement("h3");
+        heading.className = "field full";
+        heading.textContent = "Member " + m;
+        row.append(heading);
+        var memberFields = [["n","Full name","text"],["e","Email","email"]];
+        if (C.API_URL) memberFields.push(["p","Phone number","tel"],["c","College / University","text"],
+          ["b","Course / Branch","text"],["y","Year of study","select"]);
+        memberFields.forEach(function (spec) {
+          var wrap = document.createElement("div"), label = document.createElement("label");
+          wrap.className = "field";
+          var input = spec[2] === "select" ? $("#r-year").cloneNode(true) : document.createElement("input");
+          if (spec[2] !== "select") {
+            input.type = spec[2];
+            input.maxLength = spec[2] === "email" ? 254 : spec[2] === "tel" ? 25 : 180;
+          }
+          input.name = input.id = label.htmlFor = "m" + m + spec[0];
+          input.required = true;
+          input.autocomplete = "off";
+          label.textContent = spec[1] + " *";
+          wrap.append(label,input);
+          row.append(wrap);
+        });
+        memBox.append(row);
       }
       function renderMembers() {
         Array.from(memBox.children).forEach(function (row, index) {
           row.hidden = index + 2 > Number(sizeSel.value);
-          $$("input", row).forEach(function (input) {
+          $$("input,select", row).forEach(function (input) {
             input.disabled = row.hidden;
             if (row.hidden) clearError(input);
           });
@@ -524,7 +544,7 @@ window.HWPages.main = function (scope) {
         $$("input,select,textarea", steps[n]).forEach(function (el) {
           clearError(el);
           if (el.disabled) return;
-          if(el.name==="phone"&&!/^\+?(?!0+$)[0-9]{8,15}$/.test(el.value.trim().replace(/[ ()-]/g,"")))
+          if(el.type==="tel"&&!/^\+?(?!0+$)[0-9]{8,15}$/.test(el.value.trim().replace(/[ ()-]/g,"")))
             el.setCustomValidity("Enter a phone number with 8–15 digits, including the country code if needed.");
           if (el.type === "text" && el.required && !el.value.trim()) el.setCustomValidity("Enter a value.");
           if (el.type === "email" && el.value) {
@@ -572,7 +592,9 @@ window.HWPages.main = function (scope) {
           ["Preferred House / Track", d.track]
         ];
         for (var m = 2; m <= parseInt(d.size, 10); m++) {
-          rows.push(["Member " + m, (d["m" + m + "n"] || "") + " (" + (d["m" + m + "e"] || "") + ")"]);
+          rows.push(["Member " + m, ["n","e","p","c","b","y"].map(function (suffix) {
+            return d["m" + m + suffix];
+          }).filter(Boolean).join(" · ")]);
         }
         dl.replaceChildren();
         rows.forEach(function (row) {

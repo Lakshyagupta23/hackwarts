@@ -33,6 +33,10 @@ const base="http://127.0.0.1:"+(/^879[2-9]$/.test(process.env.HW_REHEARSAL_PORT|
    for(const [i,who] of [[2,"second"],[3,"third"]]){
      await page.fill("#m"+i+"n","Member "+i);
      await page.fill("#m"+i+"e",who+"@example.test");
+     await page.fill("#m"+i+"p","0900000004"+i);
+     await page.fill("#m"+i+"c","Example");
+     await page.fill("#m"+i+"b","CS");
+     await page.selectOption("#m"+i+"y","1st Year");
    }
    await next();
    await page.check("#r-consent");
@@ -44,27 +48,14 @@ const base="http://127.0.0.1:"+(/^879[2-9]$/.test(process.env.HW_REHEARSAL_PORT|
    await go("/inbox");
    assert((await page.innerText("body")).includes(ref));
    const box=page.locator("#team");
-   for(const who of ["third","second"]){
-     await go("/as/"+who);
-     await go("/inbox");
-     await page.getByText("Review invitation",{exact:true}).click();
-     await page.waitForSelector("#team:not([hidden])");
-     await box.getByText("Accept invitation",{exact:true}).click();
-     for(const [key,value] of Object.entries({name:who,phone:"09000000042",college:"Example",course:"CS"}))
-       await box.locator('[name="'+key+'"]').fill(value);
-     await box.locator("[name=year]").selectOption("1st Year");
-     await box.locator("[name=consent]").check();
-     await box.getByText("Join team",{exact:true}).click();
-     await box.getByText("Leave team").waitFor();
-     await go("/inbox");
-     await page.getByText("View your team",{exact:true}).click();
-     await page.click('button[data-panel="team"]');
-     await box.getByText("Leave team").waitFor();
-   }
-   await box.getByText("Edit my profile",{exact:true}).click();
-   await box.locator("[name=phone]").fill("+91 90000 00888");
-   await box.getByText("Save changes",{exact:true}).click();
-   await box.getByText(/919000000888/).waitFor();
+   await go("/dashboard.html");
+   await page.click('button[data-panel="team"]');
+   const member=box.locator(".team-line").filter({hasText:"second@example.test"});
+   await member.getByText("Edit member").click();
+   await member.locator("[name=phone]").fill("+91 90000 00888");
+   await member.locator("[name=consent]").check();
+   await member.getByText("Save changes",{exact:true}).click();
+   await member.getByText(/919000000888/).waitFor();
    await go("/admin");
    const find=async()=>{
      await page.fill("[name=query]","9000000888");
@@ -122,10 +113,11 @@ const base="http://127.0.0.1:"+(/^879[2-9]$/.test(process.env.HW_REHEARSAL_PORT|
    await page.locator("#confirm[open]").waitFor().catch(async e=>{console.error(await page.innerText("#message"),errors);throw e;});
    assert.match(await page.innerText("#question"),/individual emails/);
    await page.click("#confirm button:first-of-type");
+   await go("/as/leader");
    await go("/dashboard.html");
    await page.click('button[data-panel="team"]');
    await box.getByText(/Roster complete · confirmed/).waitFor();
    assert.deepEqual(errors,[]);
-   console.log("Registration, two acceptances, profile correction, search, manual selection Excel round trip, restoration, access and email preview verified");
+   console.log("Registration, leader-only roster, profile correction, search, manual selection Excel round trip, restoration, access and email preview verified");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

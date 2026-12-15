@@ -96,7 +96,7 @@ window.HWEntries = (() => {
         const messages = {
           sign_in_required: "Sign in through Owl Post and retry with your saved details.",
           identity_mismatch: "Sign in with the same email address as your team leader.",
-          entry_conflict: "An entry already exists. Check your receipt in the Common Room before editing.",
+          entry_conflict: "Check your Common Room for an existing entry. If you have none, check the team emails or contact the organizers.",
           closed: "Registration is closed. Your draft is still here.",
           duplicate_member: "Each team member needs a different email address.",
           rate_limited: "Please wait a minute before trying again."

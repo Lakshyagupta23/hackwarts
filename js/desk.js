@@ -48,7 +48,7 @@
         schedule_closed:"Update the registration deadline before reopening.",
         audience_changed:"Recipients have changed. Preview your email again.",
         invalid_batch:"A decision is invalid or outdated. Download a fresh workbook and review again.",
-        incomplete:"At least three students must join before a team can be shortlisted or confirmed.",
+        incomplete:"At least three students must be registered before a team can be shortlisted or confirmed.",
         pause_first:"Wait for registration to close or pause it before publishing selection results.",
         401:"Sign in with your admin email to open the portal.",
         403:"This account cannot access the portal. Sign out to use a different admin email.",
@@ -130,7 +130,7 @@
     $("#role").textContent="HackSphere  ✦  Super admin";
     const stats=$("#numbers");
     stats.replaceChildren();
-    for(const [key,label] of Object.entries({teams:"Teams",members:"Joined students",incomplete:"Incomplete rosters"})){
+    for(const [key,label] of Object.entries({teams:"Teams",members:"Registered students",incomplete:"Incomplete rosters"})){
       const box=add(stats,"div");
       add(box,"strong",data.summary[key]);add(box,"span",label);
     }
@@ -458,9 +458,9 @@
   stagesList($("#filter select"));
   for(const s of ["under_review","cancelled"])$("#filter select").add(new Option(title(s),s));
   const downloads={
-    teams:["Download teams?","Each team has one number. The team lead appears first, followed by joined members. Edit Selection status once per team to shortlist."],
-    students:["Download all students?","One row per joined student. This file is for sorting and filtering individual records."],
-    all:["Download the complete workbook?","Includes the grouped Teams sheet, the student list and all invitations."]
+    teams:["Download teams?","Each team has one number. The team lead appears first, followed by the other team members. Edit Selection status once per team to shortlist."],
+    students:["Download all students?","One row per registered student. This file is for sorting and filtering individual records."],
+    all:["Download the complete workbook?","Includes the grouped Teams sheet, the student list and a leaders-only contact list."]
   };
   for(const button of document.querySelectorAll(".downloads button")){
     const mode=button.dataset.mode,[label,description]=downloads[mode];

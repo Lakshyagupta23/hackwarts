@@ -44,7 +44,7 @@ jobs:
           test -s "$RUNNER_TEMP/release/public/index.html"
           test -s "$RUNNER_TEMP/release/api/health.ts"
 
-      - name: Exercise two simultaneous team acceptances in disposable PostgreSQL
+      - name: Check competing roster changes in disposable PostgreSQL
         env:
           PGHOST: 127.0.0.1
           PGPORT: ${{ job.services.teamdb.ports[5432] }}

@@ -1,5 +1,5 @@
 // This module is mounted only for the authenticated Common Room.
-window.HWTeam = function (scope, openTeam) {
+window.HWTeam = function (scope) {
   "use strict";
   const panel = document.querySelector("#team");
   const sheet = panel.closest(".sheet-content");
@@ -11,14 +11,11 @@ window.HWTeam = function (scope, openTeam) {
   content.className = "team-book";
   panel.querySelector(".room-heading").after(status, content);
   let busy = false;
-  const link = new URLSearchParams(location.hash.slice(1)).get("invite");
-  let requested = link;
   const errors = {
-    already_joined: "You already belong to a team. Leave it before accepting another invitation.",
-    stale: "This invitation has expired or changed. Ask the leader for a fresh invitation.",
+    stale: "This roster has changed. Refresh the team and try again.",
     unavailable: "This action is unavailable for your account. Refresh your team to check.",
-    duplicate: "That person already has a place or an invitation on this team.",
-    full: "The team size must cover joined members and active invitations. Cancel unused invitations or increase the size.",
+    duplicate: "An email already appears on a roster. Check the address or contact the organizers.",
+    full: "Keep 3–5 students on the team, including yourself.",
     locked: "Roster changes are closed. Contact the organizers if you need help.",
     sign_in_required: "Sign in through Owl Post, then reopen Team.",
     invalid_input: "Check your details and try again.",
@@ -64,102 +61,53 @@ window.HWTeam = function (scope, openTeam) {
     const form = element(details(parent,title),"form");
     if (action === "edit") {
       field(form,"Team name","team",values.name);
-      field(form,"Team size","size",String(values.capacity),["3","4","5"]);
       field(form,"Track","track",values.track,HW_CONFIG.TRACKS.map(t=>t.name));
     } else {
       field(form,"Full name","name",values.name);
-      if (action === "invite" || action === "replace") {
-        field(form,"Email address","email");
-      } else {
-        const tel=field(form,"Phone number","phone",values.phone||"");
-        tel.type="tel";tel.autocomplete="tel";tel.maxLength=25;tel.placeholder="+91 98765 43210";
-        tel.oninput=()=>tel.setCustomValidity(/^\+?(?!0+$)[0-9]{8,15}$/.test(tel.value.trim().replace(/[ ()-]/g,""))?"":"Enter 8–15 digits with an optional leading +.");
-        field(form,"College","college",values.college);
-        field(form,"Course","course",values.course);
-        field(form,"Year","year",values.year,["1st Year","2nd Year","3rd Year","4th Year","Postgraduate"]);
-        if (action === "accept") {
-          const check = field(form,"I agree to the rules and the use of my contact details for event coordination.","consent","on");
-          check.type = "checkbox";
-        }
+      if (action !== "profile") field(form,"Email address","email",values.email);
+      const tel=field(form,"Phone number","phone",values.phone||"");
+      tel.type="tel";tel.maxLength=25;tel.placeholder="+91 98765 43210";
+      tel.oninput=()=>tel.setCustomValidity(/^\+?(?!0+$)[0-9]{8,15}$/.test(tel.value.trim().replace(/[ ()-]/g,""))?"":"Enter 8–15 digits with an optional leading +.");
+      field(form,"College","college",values.college);
+      field(form,"Course","course",values.course);
+      field(form,"Year","year",values.year,["1st Year","2nd Year","3rd Year","4th Year","Postgraduate"]);
+      if (action !== "profile") {
+        form.autocomplete="off";
+        field(form,"I have this teammate’s permission to share their details.","consent","on").type="checkbox";
       }
     }
-    const submit = element(form,"button",({accept:"Join team",replace:"Replace and invite",invite:"Create invitation"})[action] || "Save changes","trim");
+    const submit = element(form,"button",action==="add_member"?"Add to roster":"Save changes","trim");
     submit.type = "submit";
     form.onsubmit = e => {
       e.preventDefault();
-      if (action === "replace" && !confirm("Remove this member and invite the replacement?")) return;
       send({action,id,...Object.fromEntries(new FormData(form))});
     };
   }
   const date = value => new Date(value).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",dateStyle:"medium",timeStyle:"short"}) + " IST";
   function render(view) {
-    const {team,invitations,profile} = view;
+    const {team} = view;
     content.replaceChildren();
-    document.querySelector("#roll-size").textContent = team ? team.members.length + "/" + team.capacity : "";
-    if (requested && !invitations.some(i=>i.id===requested))
-      element(content,"p","This link is no longer active for your signed-in email.");
+    document.querySelector("#roll-size").textContent = team ? team.members.length + " students" : "";
     if (team) {
       element(content,"h3",team.name);
-      element(content,"p",team.track+" · "+(team.complete?"Roster complete":"Awaiting members")+" · "+team.status.replaceAll("_"," "));
+      element(content,"p",team.track+" · Roster complete · "+team.status.replaceAll("_"," "));
       element(content,"p",team.editable ? "Changes close "+date(view.deadline) : "Roster locked. Contact the organizers for corrections.");
-      element(content,"h4","Confirmed members");
+      element(content,"p","Only you receive registration emails. Share updates with your teammates.");
+      if (team.editable) editor(content,"Edit team","edit",undefined,team);
       for (const member of team.members) {
         const row = element(content,"div",undefined,"team-line");
-        element(row,"strong",member.name + (member.self ? " (you)" : "") + (member.leader ? " · Leader" : ""));
-        if (team.leader && !member.leader && !member.self && team.editable) {
-          editor(row,"Replace member","replace",member.id);
-          confirmAction(row,"Remove","Remove "+member.name+" from the team?",{action:"remove",id:member.id});
+        element(row,"strong",member.name + (member.leader ? " · Team lead (you)" : " · Team member"));
+        element(row,"span",member.email+" · "+member.phone);
+        element(row,"span",[member.college,member.course,member.year].join(" · "));
+        if (!team.editable) continue;
+        if (member.leader) editor(row,"Edit my profile","profile",undefined,member);
+        else {
+          editor(row,"Edit member","update_member",member.id,member);
+          if (team.capacity>3) confirmAction(row,"Remove","Remove "+member.name+" from the team?",{action:"remove_member",id:member.id});
         }
       }
-      if (team.leader) {
-        element(content,"h4","Invitations");
-        if (!team.pending.length) element(content,"p","No pending invitations.");
-        if (team.editable) element(content,"p","Share each invitation privately. Only the invited email can accept. Teammates add their own phone and college details when joining.");
-        for (const item of team.pending) {
-          const row = element(content,"div",undefined,"team-line");
-          element(row,"strong",item.name+" · "+item.email);
-          element(row,"span",item.expired ? "Expired" : "Pending until "+date(item.expires));
-          if (!team.editable) continue;
-          const id = item.id;
-          if (!item.expired) button(row,"Copy link",async()=>{
-            const url = new URL("/dashboard.html",location.origin);
-            url.hash = "invite="+id;
-            try { await navigator.clipboard.writeText(url.href); status.textContent = "Link copied."; }
-            catch { const box = element(row,"input"); box.readOnly=true; box.value=url.href; box.setAttribute("aria-label","Invitation link"); box.select(); }
-          });
-          confirmAction(row,"Renew link","Invalidate the old link and issue a new one?",{action:"renew",id});
-          confirmAction(row,"Cancel invitation","Cancel this invitation?",{action:"cancel",id});
-        }
-        if (team.editable) {
-          if (team.members.length + team.pending.filter(i=>!i.expired).length < team.capacity)
-            editor(content,"Invite a teammate","invite");
-          editor(content,"Edit team and track","edit",undefined,team);
-        }
-      }
-      if (profile) {
-        element(content,"h4","My profile");
-        element(content,"p",[profile.name,profile.college,profile.course,profile.year].join(" · "));
-        if(profile.email)element(content,"p",[profile.email,profile.phone].filter(Boolean).join(" · "));
-        if (team.editable) editor(content,"Edit my profile","profile",undefined,profile);
-      }
-      if (team.editable && !team.leader)
-        confirmAction(content,"Leave team","Leave "+team.name+"? You will need a new invitation to rejoin.",{action:"leave"});
-    } else if (!invitations.length) {
-      element(content,"p","No team or invitations yet. Ask your leader to invite your verified email.");
-      element(content,"a","Register a team →","ink-link").href="register.html";
-    }
-    const inbox = invitations.length && element(content,"h4","Your invitations");
-    for (const item of invitations) {
-      const row=element(content,"div",undefined,"team-line");
-      element(row,"strong",item.team+" · "+item.track);
-      element(row,"span","Expires "+date(item.expires));
-      if (item.editable) {
-        if (!team) editor(row,"Accept invitation","accept",item.id,profile || {});
-        else element(row,"p","You already belong to a team.");
-        confirmAction(row,"Decline","Decline this invitation?",{action:"decline",id:item.id});
-      } else element(row,"p","Invitations are paused.");
-      if (requested === item.id) inbox.after(row);
-    }
+      if (team.editable && team.capacity<5) editor(content,"Add member","add_member");
+    } else element(content,"p","No team registered under this address. Only the team leader can access the roster.");
     button(content,"Refresh team",()=>send());
   }
   async function send(command) {
@@ -178,10 +126,6 @@ window.HWTeam = function (scope, openTeam) {
         throw new Error(errors[data.error] || "Team unavailable. Refresh before retrying.");
       }
       if (scope.signal.aborted) return;
-      if (command && requested===command.id) {
-        requested=null;
-        history.replaceState(history.state,"",location.pathname+location.search);
-      }
       render(data);
       status.textContent = command ? "Team updated." : "";
     } catch (err) {
@@ -200,8 +144,7 @@ window.HWTeam = function (scope, openTeam) {
   }
   scope.onAccountReady=()=>{
     if (scope.signal.aborted) return;
-    if (requested) openTeam();
-    else if (desk.open && !panel.hidden) send();
+    if (desk.open && !panel.hidden) send();
   };
   if (scope.accountReady) queueMicrotask(scope.onAccountReady);
   return () => {

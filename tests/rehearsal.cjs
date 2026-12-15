@@ -43,11 +43,12 @@ const base="http://127.0.0.1:"+(/^879[2-9]$/.test(process.env.HW_REHEARSAL_PORT|
      assert(book.includes('activeTab="0"')&&book.includes('<sheet name="'+(mode==="students"?"Students":"Teams")+'"'));
      const first=strFromU8(sheets["xl/worksheets/sheet1.xml"]);
      assert(first.includes('tabSelected="1"'));
-     assert.equal(first.match(/<row /g).length-1,12);
+     assert.equal(first.match(/<row /g).length-1,18);
      if(mode!=="students")assert.equal(first.match(/>Team lead</g).length,6);
      if(mode==="all"){
        const rows=n=>strFromU8(sheets["xl/worksheets/sheet"+n+".xml"]).match(/<row /g).length-1;
-       assert.deepEqual([rows(2),rows(3)],[12,6]);
+       assert(book.includes('name="Leaders"'));
+       assert.deepEqual([rows(2),rows(3)],[18,6]);
      }else assert(!sheets["xl/worksheets/sheet2.xml"]);
      if(process.env.HW_SCREENSHOTS)await file.saveAs("dist/Hackwarts-sample-"+mode+".xlsx");
    }

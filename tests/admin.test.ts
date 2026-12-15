@@ -32,15 +32,15 @@ test("super-admin management, corrections, reversible cancellation, decisions an
   await as(1);await expect(desk()).rejects.toThrow(/forbidden/);
   await as(2);
   const payload={...members,team:"Fire",name:"Lead",email:"2@example.test",size:"3",track:"Create",clientToken:crypto.randomUUID(),
-    consent:"on",members:[3,4].map(i=>({name:"Member "+i,email:i+"@example.test"}))};
+    consent:"on",members:[3,4].map(i=>({...members,name:"Member "+i,email:i+"@example.test"}))};
   const saved=await rpc("register_team",payload);
-  for(const n of [3,4]){
-    await as(n);
-    const invite=(await rpc("team_portal",{action:"read"})).invitations[0];
-    await rpc("team_portal",{action:"accept",consent:"on",id:invite.id,name:"Member "+n,...members});
-  }
   await as(0);
   const id=(await desk()).rows[0].id;
+  const previous={...members,name:"Member 3"};
+  const update={id,email:"3@example.test",previous,profile:{...previous,name:"Updated member"}};
+  await act("correct",update);
+  await expect(act("correct",update)).rejects.toThrow(/conflict/);
+  expect((await act("recipients",{audience:"members"})).count).toBe(1);
   const fields={...members,name:"Lead"};
   const correction={id,email:payload.email,previous:fields,profile:{...fields,name:"Corrected"}};
   await act("correct",correction);
@@ -58,18 +58,19 @@ test("super-admin management, corrections, reversible cancellation, decisions an
   await act("bulk",{rows});
   await expect(act("bulk",{rows})).rejects.toThrow(/invalid_batch/);
   const audience="shortlisted", recipients=await act("recipients",{audience});
-  expect(recipients.count).toBe(3);
+  expect(recipients.count).toBe(1);
   const campaign={id:crypto.randomUUID(),audience,subject:"News",message:"Hello everyone",stamp:recipients.stamp};
   await expect(act("announce",{...campaign,stamp:"stale"})).rejects.toThrow(/audience_changed/);
   await act("announce",campaign);
-  expect((await act("campaigns"))[0].queued).toBe(3);
+  expect((await act("campaigns"))[0].queued).toBe(1);
   await act("resume");
   expect((await desk()).enabled).toBe(true);
   expect((await act("history")).some((a:any)=>a.action==="admin.bulk")).toBe(true);
   await run("reset role");
   const jobs=(await db.query<{jobs:any[]}>("select public.mail_claim(hw_private.mail_ticket()) jobs")).rows[0]!.jobs;
-  expect(jobs).toHaveLength(3);
+  expect(jobs).toHaveLength(1);
+  expect(jobs[0].recipient).toBe(payload.email);
   expect(jobs[0].announcement).toEqual({subject:"News",body:"Hello everyone"});
-  expect(new Set(jobs.map(j=>j.recipient)).size).toBe(3);
+  expect(new Set(jobs.map(j=>j.recipient)).size).toBe(1);
  } finally{await db.close();}
 },90000);

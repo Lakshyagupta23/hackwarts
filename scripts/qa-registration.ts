@@ -32,12 +32,12 @@ async function drill(){
     await db.query("insert into auth.users values($1,'admin@example.test',now())",[admin]);
     await db.query("insert into public.event_roles select id,$1,'super_admin' from events",[admin]);
     await db.query("insert into auth.users select id,email,now() from jsonb_to_recordset($1) s(id uuid,email text)",
-      [JSON.stringify(users.map((id,i)=>({id,email:email(i)})))]);
+      [JSON.stringify(users.map((id,i)=>({id,email:email(i)})).filter((_,i)=>i%3===0))]);
     assert.deepEqual(await exportTeams(),[]);
     let replayed=0;
     for(let i=0;i<users.length;i+=3){
       await signIn(users[i]!,email(i));
-      const members=[i+1,i+2].map(n=>({name:"Student "+n,email:email(n)}));
+      const members=[i+1,i+2].map(n=>({...profile,name:"Student "+n,email:email(n)}));
       const payload=JSON.stringify({...profile,name:"Leader "+i,email:email(i),team:"Test group "+i,track:"Create",
         size:"3",clientToken:crypto.randomUUID(),members});
       const register=()=>db.query<{entry:{replayed:boolean;reference:string}}>("select public.register_team($1) entry",[payload]);
@@ -47,13 +47,7 @@ async function drill(){
         assert(retry.replayed && first.reference===retry.reference);
         replayed++;
       }
-      for(const j of [i+1,i+2]){
-        await db.exec("reset role");
-        const invite=(await db.query<{invite_id:string}>("select invite_id from team_invitations where email=$1",[email(j)])).rows[0]!;
-        await signIn(users[j]!,email(j));
-        await db.query("select public.team_portal($1)",[JSON.stringify({...profile,id:invite.invite_id,action:"accept",name:"Student "+j})]);
-      }
-      if((i+3)%750===0)console.log(i+3,"students joined");
+      if((i+3)%750===0)console.log(i+3,"students registered");
     }
     const previous=await exportTeams();
     assert.equal(previous.length,count);
@@ -64,7 +58,8 @@ async function drill(){
     await db.exec("reset role");
     const queue="select kind,count(*)::int as n from hw_private.email_jobs group by kind order by kind";
     const jobs=(await db.query(queue)).rows;
-    assert.deepEqual(jobs,[{kind:"invitation",n:2*count},{kind:"membership",n:2*count},{kind:"receipt",n:count}]);
+    assert.deepEqual(jobs,[{kind:"receipt",n:count}]);
+    assert.equal((await db.query<{n:number}>("select count(*)::int n from auth.users")).rows[0]!.n,count+1);
     console.log("Synthetic outbox",jobs);
     const snapshot=await db.dumpDataDir("none");
     await db.close();

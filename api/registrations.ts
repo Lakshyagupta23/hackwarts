@@ -5,24 +5,27 @@ import {phone} from "../server/phone";
 
 const name = z.string().trim().min(1).max(180);
 const email = z.string().trim().toLowerCase().max(254).pipe(z.email());
+const year=z.enum(["1st Year","2nd Year","3rd Year","4th Year","Postgraduate"]);
+const member=z.object({name,email,phone,college:name,course:name,year});
 const form = z.strictObject({
   clientToken:z.uuid(), name, email, phone, college:name, course:name, team:name,
-  year:z.enum(["1st Year","2nd Year","3rd Year","4th Year","Postgraduate"]),
+  year,
   size:z.enum(["3","4","5"]), track:z.enum(["Innovate","Create","Automate","Beyond"]),
-  consent:z.literal("on"), m2n:name, m2e:email, m3n:name, m3e:email,
-  m4n:name.optional(), m4e:email.optional(), m5n:name.optional(), m5e:email.optional()
+  consent:z.literal("on")
 });
 
 export function registrationPayload(body:unknown,address:string){
-  const {size,m2n,m2e,m3n,m3e,m4n,m4e,m5n,m5e,...leader} = form.parse(body);
-  if (leader.email !== address) throw new Failure(403,"identity_mismatch");
-  const members = [{name:m2n,email:m2e},{name:m3n,email:m3e}];
-  for (const [n,e] of [[m4n,m4e],[m5n,m5e]]) {
-    if (members.length < Number(size)-1) {
-      if (!n || !e) throw new Failure(422,"missing_member");
-      members.push({name:n,email:e});
-    } else if (n || e) throw new Failure(422,"extra_member");
+  const fields = z.record(z.string(),z.string()).parse(body);
+  const members=[];
+  for(let i=2;i<=5;i++){
+    const key="m"+i;
+    if(i>Number(fields.size)) break;
+    members.push(member.parse({name:fields[key+"n"],email:fields[key+"e"],phone:fields[key+"p"],
+      college:fields[key+"c"],course:fields[key+"b"],year:fields[key+"y"]}));
+    for(const suffix of "nepcby") delete fields[key+suffix];
   }
+  const {size,...leader}=form.parse(fields);
+  if (leader.email !== address) throw new Failure(403,"identity_mismatch");
   if (new Set([leader.email,...members.map(m=>m.email)]).size !== Number(size))
     throw new Failure(422,"duplicate_member");
   return {...leader,members};

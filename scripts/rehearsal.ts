@@ -44,13 +44,7 @@ async function start(){
     await db.exec(`set app.uid='${leader}'`);
     await db.query("select public.register_team($1)",[JSON.stringify({name:"Test leader "+i,phone:"+91900000000"+i,email,team:names[i],clientToken:uid(),
       track:["Create","Innovate","Automate","Beyond"][i%4],course:"CS",year:"1st Year",consent:"on",college:["North College","Lake College","Hill College"][i%3],
-      members:[1,2].map(j=>({name:"Student "+j,email:"student"+i+j+"@example.test"}))})]);
-    for(let j=1;j<=i%3;j++){
-      const student=uid(),address="student"+i+j+"@example.test";
-      await db.query("insert into auth.users values($1,$2,now())",[student,address]);
-      await db.exec(`set app.uid='${student}'`);
-      await db.query("select public.team_portal(jsonb_build_object('id',invite_id,'action','accept','name','Student','phone','+919000000101','college','College','course','CS','year','1st Year','consent','on')) from team_invitations where email=$1",[address]);
-    }
+      members:[1,2].map(j=>({name:"Student "+j,phone:"+9190000001"+i+j,college:"College",course:"CS",year:"1st Year",email:"student"+i+j+"@example.test"}))})]);
   }
   await db.exec(`update registrations set created_at=created_at-interval '1 day'
     from auth.users u where u.id=leader_id and u.email like 'lead1%'`);
@@ -175,7 +169,7 @@ async function start(){
           ["/as/leader","New leader"],["/as/second","Second"],["/as/third","Third"]];
         res.end(readFileSync(file,"utf8").replace("<main",'<div style="text-align:center;background:#f5d99c;color:#351d12;padding:10px;font:14px sans-serif">Local rehearsal · Sample data only · '+who+'@example.test<br>'+
           links.map(([href,label])=>'<a style="color:inherit;text-decoration:underline" href="'+href+'">'+label+'</a>').join(' · ')+
-          (name==="/register.html"?"<br>Invite second@example.test and third@example.test":"")+'</div><main'));return;
+          (name==="/register.html"?"<br>Add second@example.test and third@example.test to your roster":"")+'</div><main'));return;
       }
       createReadStream(file).pipe(res);
     }catch(error){

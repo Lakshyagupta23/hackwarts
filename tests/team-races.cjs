@@ -21,19 +21,14 @@ const as=i=>"set role authenticated;set app.uid='"+uid[i]+"';";
 const profile={name:"Example",college:"College",course:"CS",phone:"+919000000001",year:"1st Year",consent:"on"};
 function register(i,b,c){
   const data={...profile,email:email(i),track:"Create",team:"Team "+i,clientToken:randomUUID(),
-    members:[b,c].map(j=>({name:"Member",email:email(j)}))};
+    members:[b,c].map(j=>({...profile,name:"Member",email:email(j)}))};
   sql(as(i)+"select public.register_team('"+JSON.stringify(data)+"')");
 }
-function invite(leader,index){
-  return sql("select invite_id from team_invitations i join teams t on t.id=i.team_id where t.leader_id='"+
-    uid[leader]+"' and email='"+email(index)+"'");
-}
-function accept(i,id){
-  const request={action:"accept",id,...profile};
+function add(i,student){
+  const request={action:"add_member",email:email(student),...profile};
   return as(i)+"select public.team_portal('"+JSON.stringify(request)+"');";
 }
-// Keep the first transaction open after accepting so the second session
-// competes for the same locked team row or actor lock.
+// Compete for one email across teams, then for one remaining seat on the same team.
 async function contest(first,second,why){
   const winner=spawn("psql",[...flags,"-c","begin;"+first+"select pg_sleep(2);commit;"],
     {env:{...process.env,PGAPPNAME:"team-race-winner"},stdio:["ignore","ignore","inherit"]});
@@ -49,13 +44,11 @@ async function contest(first,second,why){
 }
 (async()=>{
   register(0,2,3);
-  register(1,2,4);
-  await contest(accept(2,invite(0,2)),accept(2,invite(1,2)),"already_joined");
-  assert.equal(sql("select count(*) from team_members where user_id='"+uid[2]+"'"),"1");
-  // Simulate a stale extra pending invitation at the last seat.
-  sql("insert into team_invitations(team_id,email,full_name) select id,'"+email(5)+"','Extra' from teams where leader_id='"+uid[0]+"'");
-  await contest(accept(3,invite(0,3)),accept(5,invite(0,5)),"full");
-  assert.equal(sql("select count(*) from team_members m join teams t on m.team_id=t.id where t.leader_id='"+uid[0]+"'"),"3");
+  register(1,4,5);
+  await contest(add(0,6),add(1,6),"duplicate key");
+  assert.equal(sql("select count(*) from hw_private.roster_contacts where email='"+email(6)+"'"),"1");
+  await contest(add(0,7),add(0,8),"full");
+  assert.equal(sql("select count(*) from hw_private.roster_contacts m join teams t on m.team_id=t.id where t.leader_id='"+uid[0]+"'"),"5");
   console.log("Independent PostgreSQL sessions enforced membership and last-seat limits.");
   sql("insert into hw_private.submission_windows select id,'round1',now()-interval '1 hour',now()+interval '1 hour' from events");
   const team=sql("select id from teams where leader_id='"+uid[0]+"'");
@@ -63,7 +56,7 @@ async function contest(first,second,why){
     JSON.stringify({action,team,round:"round1",version,...args})+"');";
   const draft={file:null,fields:{project:"Example",problem:"Testing",solution:"Shared editing",originality:"Draft history",
     stack:"JS",repository:"https://example.org/repo",prototype:"",demo:"",presentation:"https://example.org/deck"}};
-  await contest(project(2,"save",0,draft),project(0,"save",0,draft),"conflict");
+  await contest(project(0,"save",0,draft),project(0,"save",0,draft),"conflict");
   const freeze=project(0,"freeze",1);
   await contest(freeze,freeze);
   assert.equal(sql("select count(*) from hw_private.submissions"),"1");

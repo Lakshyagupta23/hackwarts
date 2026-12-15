@@ -61,7 +61,7 @@ gh run list --repo Lakshyagupta23/hackwarts --branch main --limit 3
 | Eligibility and size | College students, free registration, 3–5 members including the leader |
 | Tracks | Innovate, Create, Automate, Beyond |
 | Expected scale | 2,000–3,000 students. Confirm the actual seat limit separately. |
-| Pending | Judging and winner times, eligibility checks, invitation expiry, edit deadlines, selection rules and retention period |
+| Pending | Judging and winner times, eligibility checks, edit deadlines, selection rules and retention period |
 
 Use `Asia/Kolkata` for display and unambiguous timestamps in storage. Recheck dates with the organizer at launch. The displayed opening date must never enable live collection by itself.
 
@@ -87,7 +87,7 @@ The current client sends `clientToken`, leader fields `name`, `email`, `college`
 | 1 | API foundation, staging, database and migrations | Connected, hosted recovery rehearsal pending |
 | 2 | Accounts, email verification and protected sessions | Implemented behind a flag, email deferred |
 | 3 | Durable registration and receipts | Implemented behind flags, launch review pending |
-| 4 | Invitations and team membership | Implemented behind account and registration controls. Hosted participant rehearsal pending. |
+| 4 | Leader-managed rosters | One verified leader registers and maintains a complete team. Teammates have no login requirement. |
 | 5 | Transactional email delivery | Offline queue, worker and templates tested. Gmail and hosted delivery pending. |
 | 6 | Organizer console and registration launch review | Local review, search, export, notices, schedule and pause implemented. Launch pending. |
 | 7 | Connected Common Room | Local team journal, notices and version conflicts tested. Real device and session checks pending. |
@@ -124,7 +124,7 @@ The APIs and tables below are proposed implementation targets. Record changes to
 | Records | Relationships and constraints |
 | --- | --- |
 | `events`, `profiles`, `event_roles` | Profiles map to auth identities. Roles are scoped to an event and granted by authorized staff. |
-| `teams`, `team_members`, `team_invitations` | One leader per team. Keep pending invitations separate from accepted membership. |
+| `teams`, `team_members`, `hw_private.roster_contacts` | Only the leader has account access. Contact slots reserve unique emails for every student in the event. |
 | `registrations`, `audit_logs` | Event, team, reference, retry key, consent version, status and timestamps. Record sensitive changes with actor and reason. |
 | `email_jobs`, `announcements` | Deduplicate delivery jobs. Scope notices by event, audience and publication time. |
 | `submissions`, `submission_versions` | One submitted state per team and round, with revision history and private attachment references. |
@@ -149,7 +149,7 @@ The APIs and tables below are proposed implementation targets. Record changes to
 The local flow includes a verified leader address and a required contact number. Use the sample accounts for a complete registration rehearsal. Hosted authentication and real delivery still need staging verification.
 
 - [ ] Implement `POST /api/registrations` with the existing payload. Match the verified leader to the session. Validate consent, team size, unique member emails, track, eligibility, opening window, pause switch and any approved capacity on the server.
-- [x] Save the team, pending invitations, entry and retry identity atomically. Scope the retry token to the event and verified leader. Identical retries return the same reference. For changed input with a reused token, return a conflict and offer recovery of the original receipt.
+- [x] Save the team, roster contacts, entry and retry identity atomically. Scope the retry token to the event and verified leader. Identical retries return the same reference. For changed input with a reused token, return a conflict and offer recovery of the original receipt.
 - [ ] Return 201 on creation, 200 on identical replay, 409 on conflict, 422 on invalid input, 429 for rate limits and 503 for temporary outages. Provide useful field errors without leaking another applicant's details.
 - [ ] Implement authenticated `GET /api/receipt` and basic cross-device status recovery. Play sealing and Goblet delivery once after durable success. Refresh restores the receipt without repeating the animation.
 - [ ] Preserve drafts on uncertain responses. Keep demo and real data separate. Update privacy text, confirmation copy and tests for both modes before activation.
@@ -160,14 +160,10 @@ The local flow includes a verified leader address and a required contact number.
 
 ## Phase 4 — Team management
 
-- [x] Locally tested phone and academic profile edits plus team size changes within 3–5 seats. Shrinking below the joined members and active invitations is rejected atomically.
-
-- [x] Leaders can create, copy, renew and cancel invitations, replace or remove members and edit the team name and track. Members can accept or decline invitations, edit their profile and leave. Phase 5 covers email delivery.
-- [x] Require the invited verified address. Rotate single-use links on renewal. Pending invitations do not block joining another team.
-- [x] Enforce team capacity and one accepted membership per student per event in the same transaction. Separate pending invitations from confirmed members in the Common Room.
-- [ ] Confirm defaults with organizers before launch. Links expire after seven days or at registration close, whichever comes first. Only submitted applications in the open window allow edits. Incomplete teams keep their status and need all declared places filled. Leader changes and full withdrawals require organizer help.
-
-**Exit check** — Test two competing invitations, simultaneous last-seat acceptances, wrong accounts, expired invitations and late edits. Membership and application status stay consistent.
+- [x] One verified leader submits 3–5 students with names, emails, phone numbers, colleges, courses and years. Only the leader receives a receipt or announcement.
+- [x] Leaders edit their own profile, name and track and manage roster contacts while registration is open and their team is submitted.
+- [x] Prevent reused emails across teams, cross-team access and edits after closure. Count every student immediately in the directory and shortlisting.
+- [x] Test competing writes for a shared email and the last seat. Confirm only one receipt per team and no teammate accounts or messages.
 
 ## Phase 5 — Transactional emails
 
@@ -199,7 +195,7 @@ Keep unfinished journal and pass features clearly labeled or unavailable. With o
 
 The local rehearsal uses the existing room panels for team data, notices and shared versioned drafts. Import is explicit from a journal JSON export. The browser prompt preserves edits on a version conflict. Rehearse real session expiry, device switching and team changes in staging.
 
-- [ ] Load the signed-in student's roster, pending invitations, application status, deadlines and audience-specific notices into the existing in-room panels.
+- [ ] Load the signed-in leader's roster, application status, deadlines and audience-specific notices into the existing in-room panels.
 - [ ] Save shared journal drafts to the cloud with conflict handling. Offer explicit import of a local draft into the correct team. Keep sample data isolated and clear private UI state on logout.
 - [ ] Keep registration, team confirmation, submission, selection, attendance confirmation and check-in as separate states. Show a real pass only when issued in Phase 10.
 

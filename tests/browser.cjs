@@ -560,6 +560,10 @@ async function checkEntryRecovery(browser) {
   for (let i = 2; i <= 3; i++) {
     await tab.fill("#m" + i + "n", "Member " + i);
     await tab.fill("#m" + i + "e", i + "@example.com");
+    await tab.fill("#m" + i + "p", "0900000000"+i);
+    await tab.fill("#m" + i + "c", "Sample College");
+    await tab.fill("#m" + i + "b", "Design");
+    await tab.selectOption("#m" + i + "y", {index:1});
   }
   await tab.click(".reg-step:visible [data-next]");
   await tab.check("#r-consent");

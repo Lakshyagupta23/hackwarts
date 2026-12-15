@@ -47,7 +47,7 @@ test("mail is transactional, private, single-claim and resilient to SMTP outages
   const staff=(action:string,id?:string)=>value<{id:string;retryable:boolean}[]>("public.mail_support($1)",[JSON.stringify({action,id})]);
   const data={name:"Example",email:"a@example.test",college:"College",phone:"+919000000001",year:"1st Year",course:"CS",
     team:"Team",consent:"on",track:"Create",clientToken:id(),
-    members:[{name:"B",email:"b@example.test"},{name:"C",email:"c@example.test"}]};
+    members:[{name:"B",email:"b@example.test"},{name:"C",email:"c@example.test"}].map(p=>({...p,phone:"09000000001",year:"1st Year",course:"CS",college:"College"}))};
   const register=()=>value("public.register_team($1)",[JSON.stringify(data)]);
   try {
     await run(readFileSync("tests/pg-fixture.sql","utf8"));
@@ -65,32 +65,25 @@ test("mail is transactional, private, single-claim and resilient to SMTP outages
     await expect(claim(id())).rejects.toThrow();
     await expect(staff("list")).rejects.toThrow(/forbidden/);
     await run("reset role");
-    expect(await value("(select count(*)::int from hw_private.email_jobs)")).toBe(3);
+    expect(await value("(select count(*)::int from hw_private.email_jobs)")).toBe(1);
     expect(await ticket()).toBeNull();
     await run("update hw_private.mail_control set enabled=true");
     const key=await ticket();
     await run("set role service_role");
     await expect(claim(id())).rejects.toThrow(/invalid_ticket/);
     const batch=await claim(key);
-    expect(batch).toHaveLength(3);
+    expect(batch).toHaveLength(1);
     await expect(claim(key)).rejects.toThrow(/invalid_ticket/);
     const receipt=batch.find(j=>j.kind==="receipt")!;
-    const b=batch.find(j=>j.recipient==="b@example.test")!;
-    const c=batch.find(j=>j.recipient==="c@example.test")!;
     expect(receipt.recipient).toBe(data.email);
-    await finish(receipt.id,"retry"); await finish(b.id,"sent"); await finish(c.id,"retry");
+    await finish(receipt.id,"retry");
     await run("reset role");
     expect(await ticket()).toBeNull();
     expect(await value("(select reference from registrations)")).toBe(receipt.reference);
-    await run("set role authenticated");
-    await value("public.team_portal($1)",[JSON.stringify({action:"cancel",id:c.invite})]);
-    await run(`set app.uid='${member}'`);
-    await value("public.team_portal($1)",[JSON.stringify({action:"accept",id:b.invite,...data})]);
     await run("reset role; update hw_private.email_jobs set due_at=now()");
     const retry=await claim(await ticket());
-    expect(retry.map(j=>j.kind).sort()).toEqual(["membership","receipt"]);
+    expect(retry.map(j=>j.kind).sort()).toEqual(["receipt"]);
     expect(retry.find(j=>j.kind==="receipt")?.id).toBe(receipt.id);
-    expect(retry.find(j=>j.kind==="membership")?.recipient).toBe("b@example.test");
     await finish(receipt.id,"failed");
     await run(`update hw_private.email_jobs set started_at=now()-interval '6 minutes' where state='sending';
       insert into event_roles select id,'${leader}','super_admin' from events`);
@@ -99,18 +92,19 @@ test("mail is transactional, private, single-claim and resilient to SMTP outages
     await expect(staff("list")).rejects.toThrow(/forbidden/);
     await run(`set app.jwt='{"aal":"aal2"}'`);
     const list=await staff("list");
-    expect(list).toHaveLength(2);
+    expect(list).toHaveLength(1);
     expect(JSON.stringify(list)).not.toContain("@");
     expect(list.filter(j=>j.retryable).map(j=>j.id)).toEqual([receipt.id]);
-    await expect(staff("retry",b.id)).rejects.toThrow(/unavailable/);
-    await staff("bounce",b.id);
-    await expect(staff("retry",b.id)).rejects.toThrow(/unavailable/);
     await staff("retry",receipt.id);
     await expect(staff("retry",receipt.id)).rejects.toThrow(/unavailable/);
     await run("reset role");
     const last=await claim(await ticket());
     expect(last.map(j=>j.id)).toEqual([receipt.id]);
     await finish(receipt.id,"sent");
+    await run("set role authenticated");
+    await staff("bounce",receipt.id);
+    await expect(staff("retry",receipt.id)).rejects.toThrow(/unavailable/);
+    await run("reset role");
     expect(await ticket()).toBeNull();
   } finally { await db.close(); }
 },60000);

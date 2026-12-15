@@ -50,7 +50,7 @@
           </button>
           <button type="button" data-mode="all" aria-label="Complete workbook (.xlsx)">
             <strong>Complete workbook (.xlsx)</strong>
-            <span>Teams, Students and Invitations</span>
+            <span>Teams, Students and Leaders</span>
           </button>
         </div>
       </div>
@@ -93,14 +93,14 @@
         </form>
       </details>
       <details><summary>Common Room notices</summary>
-        <form id="notice"><label>Audience<select name="audience"><option value="members">All members</option><option value="leaders">Team leaders</option><option value="shortlisted">Shortlisted and confirmed teams</option></select></label>
+        <form id="notice"><label>Audience<select name="audience"><option value="leaders">Team leaders</option><option value="shortlisted">Shortlisted and confirmed leaders</option></select></label>
         <label>Notice<textarea name="message" rows="3" maxlength="800" required></textarea></label>
         <button>Review notice</button></form><div id="published"></div>
       </details>
       <details id="email-panel"><summary>Bulk announcements</summary>
-        <p>Send individual emails to verified members of active teams. Pending invitations and known bounced addresses are excluded.</p>
+        <p>Only verified leaders of active teams receive email. Known bounced addresses are excluded.</p>
         <form id="announce">
-          <label>Audience<select name="audience"><option value="members">All joined students</option><option value="leaders">Team leaders</option><option value="shortlisted">Shortlisted and confirmed teams</option><option value="waitlisted">Waitlisted teams</option></select></label>
+          <label>Audience<select name="audience"><option value="leaders">Team leaders</option><option value="shortlisted">Shortlisted and confirmed leaders</option><option value="waitlisted">Waitlisted leaders</option></select></label>
           <label>Subject<input name="subject" required maxlength="120" placeholder="Final briefing and arrival details"></label>
           <label>Message<textarea name="message" rows="5" required maxlength="3000" placeholder="Write a plain-text announcement. A Common Room link is included automatically."></textarea></label>
           <p class="hint">Owl Post sends up to 150 messages per rolling day. Large announcements can take several days. Queued announcements expire after 30 days.</p>

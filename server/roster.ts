@@ -15,12 +15,11 @@ function sheets(entries:Team[],mode:ExportMode):Sheet[]{
   const teams:Sheet={name:"Teams",groups:[],columns:[
     ["Team no.",13],["Name",28],["Phone",21],["Email",36],["Role",18],["College",33],["Course / branch",25],["Year",17],
     ["Team",28],["Track",17],["Selection status",22],["Registration reference",43],["Registered (IST)",23],
-    ["Team size",14],["Joined",12],["Pending",13],["Roster",16],["Consent version",21],["Original status",21]
+    ["Team size",14],["Registered",14],["Unfilled seats",16],["Roster",16],["Consent version",21],["Original status",21]
   ],rows:[]};
   const students:Sheet={name:"Students",columns:[...ids,["Role",18],["Name",28],["Email",35],["Phone",22],
     ["College",34],["Course / branch",25],["Year",17],["Registered (IST)",23],["Team no.",13]],rows:[]};
-  const invitations:Sheet={name:"Invitations",columns:[...ids,["Invited name",28],["Invited email",35],
-    ["Invitation status",22],["Expires (IST)",23],["Team no.",13]],rows:[]};
+  const leaders:Sheet={...students,name:"Leaders",rows:[]};
   // The roster RPC orders all teams by registration time and ID, independently of the directory filter.
   entries.forEach((t,index)=>{
     const no=index+1,status=heading(t.status),created=local(t.created);
@@ -29,7 +28,7 @@ function sheets(entries:Team[],mode:ExportMode):Sheet[]{
     const pending=t.people.filter(p=>p.state==="Pending").length;
     if(!joined[0]?.leader||joined[1]?.leader||joined.length+pending>t.size||t.size>5)throw Error("Unexpected roster");
     const start=teams.rows.length+2;
-    const shared=[t.team,t.track,status,t.reference,created,t.size,joined.length,pending,
+    const shared=[t.team,t.track,status,t.reference,created,t.size,joined.length,t.size-joined.length,
       joined.length===t.size?"Complete":"Incomplete",t.consent,status];
     for(const p of joined){
       const role=p.leader?"Team lead":"Team member";
@@ -37,11 +36,9 @@ function sheets(entries:Team[],mode:ExportMode):Sheet[]{
       if(mode!=="teams")students.rows.push([...base,role,p.name,p.email,p.phone,p.college,p.course,p.year,created,no]);
     }
     if(mode!=="students")teams.groups!.push({start,end:start+joined.length-1});
-    if(mode==="all")for(const p of t.people)if(p.state!=="Joined"){
-      invitations.rows.push([...base,p.name,p.email,p.state,p.expires?local(p.expires):"",no]);
-    }
+    if(mode==="all")leaders.rows.push(students.rows[start-2]!);
   });
-  return mode==="students"?[students]:mode==="teams"?[teams]:[teams,students,invitations];
+  return mode==="students"?[students]:mode==="teams"?[teams]:[teams,students,leaders];
 }
 
 // A fixed Open XML workbook. User values are inline text, never formulas, hyperlinks or XML markup.

@@ -21,7 +21,7 @@ test("clean migrations, RLS, atomic writes and scoped retry recovery", async () 
     const payload = {
       clientToken: crypto.randomUUID(), email:"a@example.test", name:"Student A", college:"College",
       course:"CS", phone:"+919000000001",year:"1st Year", team:"Team", track:"Innovate", consent:"on",
-      members:[{name:"B",email:"b@example.test"},{name:"C",email:"c@example.test"}]
+      members:[{name:"B",email:"b@example.test"},{name:"C",email:"c@example.test"}].map(p=>({...p,phone:"09000000001",year:"1st Year",course:"CS",college:"College"}))
     };
     const submit = async (body = payload) => (await db.query<{result:{reference:string,replayed:boolean}}>(
       "select public.register_team($1::jsonb) result",[JSON.stringify(body)])).rows[0]!.result;
@@ -55,7 +55,8 @@ test("clean migrations, RLS, atomic writes and scoped retry recovery", async () 
     await expect(rows("select * from team_invitations")).rejects.toThrow();
     await expect(rows("select * from audit_logs")).rejects.toThrow();
     await db.exec("reset role; update events set closes_at=now()");
-    expect(await rows("select * from team_invitations")).toHaveLength(2);
+    expect(await rows("select * from team_invitations")).toHaveLength(0);
+    expect(await rows("select * from hw_private.roster_contacts")).toHaveLength(3);
     expect(await rows("select * from audit_logs")).toHaveLength(1);
     await db.exec("set role authenticated");
     await expect(submit({...payload,email:"b@example.test"})).rejects.toThrow(/closed/);
