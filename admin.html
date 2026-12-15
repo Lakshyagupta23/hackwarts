@@ -39,6 +39,10 @@
       <div class="line pager"><button id="prev">← Previous</button><span id="count"></span><button id="next">Next →</button></div>
     </section>
     <div id="organizer" hidden>
+      <details id="windows" hidden><summary>Project submission deadlines</summary>
+        <p class="hint">Each round has its own schedule in India Standard Time. Changing dates keeps submitted versions locked.</p>
+        <div id="rounds"></div>
+      </details>
       <details><summary>Registration and schedule</summary>
         <p id="gate"></p><button id="pause">Pause registration</button>
         <form id="schedule"><div class="split" id="dates"></div>
@@ -54,6 +58,10 @@
       <details id="delivery"><summary>Owl Post delivery issues</summary><div id="failures"></div></details>
     </div>
   </div>
+  <dialog id="snapshot" aria-labelledby="project-heading">
+    <form method="dialog"><button>Close</button></form>
+    <h2 id="project-heading"></h2><div id="project-details"></div>
+  </dialog>
   <dialog id="confirm">
     <form><h2 id="question"></h2><p id="preview"></p>
       <label>Reason for the audit log<input name="reason" minlength="5" maxlength="220" required></label>
@@ -61,5 +69,6 @@
     </form>
   </dialog>
 </main>
+<script src="js/config.js"></script>
 <script src="js/desk.js"></script>
 </body></html>

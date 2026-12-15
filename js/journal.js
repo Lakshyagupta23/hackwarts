@@ -54,6 +54,7 @@ window.HWJournal = function(scope) {
   }
   clear();
   scope.confirmNavigation=()=>!dirty||confirm("Leave without saving the changes to your team draft?");
+  const submissions=HW_CONFIG.SUBMISSIONS ? window.HWSubmissions(scope,()=>context?values():null) : null;
   scope.disposeWith(clear);
   scope.listen(window,"pageshow",e=>{if(e.persisted)location.reload();});
   scope.listen(window,"beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue=true;}});
@@ -76,6 +77,7 @@ window.HWJournal = function(scope) {
   };
   load.onclick=()=>{if(!dirty||confirm("Discard your edits and reload the team draft?")){dirty=false;refresh("journal");}};
   async function refresh(id){
+    submissions?.resetPanel();
     const target=id==="journal"?hint:list;
     if(saving)return;
     const n=++generation;

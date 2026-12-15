@@ -520,3 +520,26 @@ html:has(#room-desk[open]) {
 #room-desk .team-book p { margin:0; }
 #room-desk .team-book [type=submit] { justify-self:start; }
 #room-desk .team-book summary { line-height:1.35; }
+#room-desk.submitting .room-sheet { width:min(100%,800px); }
+.submission-book { min-width:0; overflow-wrap:anywhere; text-align:left; }
+.submission-book .round-tabs,.submission-book .draft-tools { display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin:14px 0; }
+.submission-book .round-tabs button { flex:1; min-height:42px; border:1px solid #916433; color:#4b2713; background:#ffefcd70; border-radius:5px; font:600 16px Georgia,serif; }
+.submission-book .round-tabs [aria-pressed=true],.submission-book [data-receipt] { background:#12352c; color:#ffebbb; box-shadow:inset 0 0 0 3px #12352c,inset 0 0 0 4px #bb955f; }
+.submission-book [data-receipt] { padding:16px; margin:12px 0; }
+.submission-book fieldset { min-width:0; border:0; border-top:1px solid #986d3c91; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; padding:14px 0; margin:12px 0 0; }
+.submission-book legend { font:600 19px Georgia,serif; color:#692127; padding-right:10px; }
+#room-desk .submission-book label { display:grid; min-width:0; gap:5px; font:bold 16px/1.3 Georgia,serif; }
+.submission-book fieldset:first-of-type label:first-of-type { grid-column:1/-1; }
+#room-desk .submission-book :is(select,input,textarea) { max-width:100%; min-width:0; width:100%; margin:0; padding:9px; border-radius:4px; border:1px solid #926338; background:#fff6e2b0; color:#321d0e; font:16px/1.4 Georgia,serif; }
+#room-desk .submission-book select { width:auto; }
+#room-desk .submission-book textarea { resize:vertical; }
+#room-desk .submission-book [data-progress] { font-weight:bold; }
+#room-desk .submission-book [data-freeze] { background:#641c28; color:#fff0cd; border:1px solid #a67640; }
+@media(max-width:640px){
+  #room-desk.submitting[data-panel="journal"] {
+    inset:0 !important; width:100% !important; height:100dvh !important;
+    background:#0c100de6; padding:max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));
+  }
+  .submission-book fieldset { grid-template-columns:minmax(0,1fr); }
+  #room-desk .submission-book .room-heading { flex-wrap:wrap; gap:6px 14px; }
+}

@@ -16,6 +16,12 @@ async function check(path, expected, method="GET") {
   await check("/api/receipt",503);
   await check("/api/team",503);
   await check("/api/operations",405);
+  await check("/api/submissions",405);
+  const closed=await fetch(origin+"/api/submissions",{method:"POST",headers:{origin,"Content-Type":"application/json"},
+    body:JSON.stringify({action:"read",round:"round1"}),signal:AbortSignal.timeout(12000)});
+  assert.equal(closed.status,503);
+  assert.equal((await closed.json()).error,"submissions_disabled");
+  await check("/supabase/functions/project-files/index.ts",404);
   await check("/supabase/functions/owl-post/index.ts",404);
   await check("/scripts/rehearsal.ts",404);
   await check("/server/session.ts",404);

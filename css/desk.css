@@ -39,4 +39,9 @@ small{display:block;color:#dccfae}
 dialog{margin:auto;max-width:min(90%,480px)}
 dialog::backdrop{background:#050d0bcf}
 #preview{white-space:pre-line}
+#snapshot{width:92%;max-width:680px}
+#snapshot h3,#rounds h3{margin:16px 0 4px}
+#snapshot p{white-space:pre-wrap}
+#snapshot a{text-decoration:underline}
+#snapshot form{text-align:right}
 @media(max-width:650px){.numbers{grid-template-columns:1fr 1fr}.pager{font-size:12px;gap:4px}.pager button{padding:10px 6px}header a{font-size:13px}header img{width:32px}header a:first-child{font-size:22px}}

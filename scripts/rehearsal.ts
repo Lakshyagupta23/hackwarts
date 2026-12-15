@@ -6,6 +6,8 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { letter,type Kind } from "../supabase/functions/owl-post/mail";
 import { csv } from "../api/operations";
+import {submissionCommand,maxBody} from "../api/submissions";
+import {cleanup,processFile,InvalidDeck,type Files} from "../supabase/functions/project-files/files";
 
 async function start(){
   const db=new PGlite();
@@ -45,6 +47,29 @@ async function start(){
   await db.exec(`update registrations set created_at=created_at-interval '1 day'
     from auth.users u where u.id=leader_id and u.email like 'lead1%'`);
   const handlers:Record<string,string>={mail:"mail_support",retry:"mail_support",bounce:"mail_support",room:"common_room",save:"common_room",team:"team_portal"};
+  await db.exec(`insert into hw_private.submission_windows select id,'round1',now()-interval '1 day',now()+interval '1 day' from events;
+    insert into hw_private.submission_windows select id,'final',now()+interval '2 days',now()+interval '3 days' from events`);
+  const decks=new Map<string,Uint8Array>();
+  const links=new Map<string,{id:string;expires:number}>();
+  async function project(command:Record<string,unknown>){
+    const actor=["inspect","window","schedule"].includes(String(command.action))?staff:member;
+    return db.transaction(async tx=>{
+      await tx.exec(`set local role authenticated;set local app.uid='${actor}';set local app.jwt='{"aal":"aal2"}'`);
+      return (await tx.query<{v:Record<string,unknown>}>("select public.project_portal($1) v",[JSON.stringify(command)])).rows[0]!.v;
+    });
+  }
+  const storage:Files={
+    authorize:command=>project({...command}),
+    maintain:async(op,id)=>(await db.query<{v:unknown}>("select public.deck_maintenance($1,$2) v",[op,id])).rows[0]!.v,
+    async put(id,bytes){decks.set(id,bytes);},
+    async sign(id,seconds){
+      const token=uid();
+      links.set(token,{id,expires:Date.now()+seconds*1000});
+      setTimeout(()=>links.delete(token),seconds*1000).unref();
+      return origin+"/files/"+token;
+    },
+    async remove(id){decks.delete(id);}
+  };
   const types:Record<string,string>={html:"text/html",js:"text/javascript",css:"text/css",woff2:"font/woff2",avif:"image/avif",webp:"image/webp",png:"image/png",svg:"image/svg+xml",mp4:"video/mp4",mp3:"audio/mpeg"};
   createServer(async(req,res)=>{
     res.setHeader("Cache-Control","no-store");
@@ -52,6 +77,33 @@ async function start(){
     try{
       if(req.headers.host!=="127.0.0.1:"+port || (req.method==="POST"&&req.headers.origin!==origin))return json({},403);
       const route=new URL(req.url||"/",origin).pathname;
+      if(route.startsWith("/files/")){
+        const link=links.get(route.slice(7));
+        if(!link||link.expires<=Date.now()||!decks.has(link.id))return json({},404);
+        res.writeHead(200,{"Content-Type":"application/pdf","Content-Disposition":"attachment; filename=Hackwarts-presentation.pdf","X-Content-Type-Options":"nosniff"}).end(decks.get(link.id));
+        return;
+      }
+      if(route==="/api/submissions"){
+        if(req.method!=="POST")return json({},405);
+        let raw="";
+        req.setEncoding("utf8");
+        for await(const part of req){raw+=part;if(raw.length>maxBody)return json({},413);}
+        const parsed=submissionCommand.safeParse(JSON.parse(raw));
+        if(!parsed.success)return json({error:"invalid_input"},422);
+        const command=parsed.data;
+        try{
+          const result=["upload","download","inspect"].includes(command.action)?
+            await processFile(command,storage):await project(command);
+          if(command.action==="upload")await cleanup(storage);
+          return json(result);
+        }catch(e){
+          if(e instanceof InvalidDeck)return json({error:"invalid_input"},422);
+          const {message,code}=e as {message:string;code:string};
+          if(code==="P0001")return json({error:message},409);
+          if(code==="42501")return json({error:"forbidden"},403);
+          return json({error:"invalid_input"},422);
+        }
+      }
       if(route==="/api/auth")return json({email:"lead0@example.test"});
       if(route==="/api/receipt")return json({},404);
       if(route==="/api/operations"||route==="/api/team"){
@@ -71,7 +123,7 @@ async function start(){
       const file=path.resolve(root,"."+name);
       if(!file.startsWith(root+path.sep)||!statSync(file,{throwIfNoEntry:false})?.isFile())return json({},404);
       res.setHeader("Content-Type",types[path.extname(file).slice(1)]||"application/octet-stream");
-      if(name==="/js/config.js"){res.end(readFileSync(file,"utf8")+'\nHW_CONFIG.AUTH_ENABLED=true;HW_CONFIG.API_URL="/api/registrations";');return;}
+      if(name==="/js/config.js"){res.end(readFileSync(file,"utf8")+'\nHW_CONFIG.AUTH_ENABLED=true;HW_CONFIG.API_URL="/api/registrations";HW_CONFIG.SUBMISSIONS=true;');return;}
       if(name==="/admin.html"||name==="/dashboard.html"){
         res.end(readFileSync(file,"utf8").replace("<main",'<div style="text-align:center;background:#f5d99c;color:#351d12;padding:10px;font:14px sans-serif">Local rehearsal · Synthetic data only &nbsp; <a style="color:inherit;text-decoration:underline" href="/admin">Desk</a> · <a style="color:inherit;text-decoration:underline" href="/dashboard.html">Room</a> · <a style="color:inherit;text-decoration:underline" href="/letters">Emails</a></div><main'));return;
       }

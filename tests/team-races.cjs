@@ -43,7 +43,8 @@ async function contest(first,second,why){
     assert(Date.now()<stop,"first transaction did not reach the race barrier");
     await new Promise(r=>setTimeout(r,40));
   }
-  assert.throws(()=>sql(second),err=>String(err.stderr).includes(why));
+  if(why)assert.throws(()=>sql(second),err=>String(err.stderr).includes(why));
+  else sql(second);
   assert.equal(await completed,0);
 }
 (async()=>{
@@ -56,4 +57,16 @@ async function contest(first,second,why){
   await contest(accept(3,invite(0,3)),accept(5,invite(0,5)),"full");
   assert.equal(sql("select count(*) from team_members m join teams t on m.team_id=t.id where t.leader_id='"+uid[0]+"'"),"3");
   console.log("Independent PostgreSQL sessions enforced membership and last-seat limits.");
+  sql("insert into hw_private.submission_windows select id,'round1',now()-interval '1 hour',now()+interval '1 hour' from events");
+  const team=sql("select id from teams where leader_id='"+uid[0]+"'");
+  const project=(i,action,version,args={})=>as(i)+"select public.project_portal('"+
+    JSON.stringify({action,team,round:"round1",version,...args})+"');";
+  const draft={file:null,fields:{project:"Example",problem:"Testing",solution:"Shared editing",originality:"Draft history",
+    stack:"JS",repository:"https://example.org/repo",prototype:"",demo:"",presentation:"https://example.org/deck"}};
+  await contest(project(2,"save",0,draft),project(0,"save",0,draft),"conflict");
+  const freeze=project(0,"freeze",1);
+  await contest(freeze,freeze);
+  assert.equal(sql("select count(*) from hw_private.submissions"),"1");
+  assert.equal(sql("select count(*) from audit_logs where action='submission.round1'"),"1");
+  console.log("Concurrent draft checks and duplicate submissions passed.");
 })().catch(err=>{ console.error(err);process.exitCode=1; });

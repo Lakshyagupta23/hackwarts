@@ -11,6 +11,7 @@ import registrations from "../api/registrations";
 import receipt from "../api/receipt";
 import team from "../api/team";
 import operations from "../api/operations";
+import submissions,{maxBody} from "../api/submissions";
 
 const site = mkdtempSync(path.join(tmpdir(),"hw-local-"));
 execFileSync(process.execPath,["scripts/package.cjs",site]);
@@ -18,7 +19,7 @@ const origin = process.env.HACKWARTS_ORIGIN || "http://localhost:8787";
 const url = new URL(origin);
 if(url.hostname!=="localhost" || !url.port || url.protocol!=="http:") throw Error("Use http://localhost:8787 for development");
 process.env.HACKWARTS_ORIGIN = origin;
-const routes = new Map(Object.entries({health,ready,event,auth,registrations,receipt,team,operations}));
+const routes = new Map(Object.entries({health,ready,event,auth,registrations,receipt,team,operations,submissions}));
 const types:Record<string,string>={html:"text/html",css:"text/css",js:"text/javascript",webp:"image/webp",avif:"image/avif",png:"image/png",svg:"image/svg+xml",jpg:"image/jpeg",woff2:"font/woff2",mp4:"video/mp4",mp3:"audio/mpeg"};
 createServer(async(req,res)=>{
   try {
@@ -33,7 +34,7 @@ createServer(async(req,res)=>{
       let size=0;
       for await (const chunk of req) {
         size+=chunk.length;
-        if(size>16384){res.writeHead(413).end();return;}
+        if(size>(route==="/api/submissions"?maxBody:16384)){res.writeHead(413).end();return;}
         chunks.push(chunk);
       }
       const result=await handler.fetch(new Request(target,{method:req.method,headers,
@@ -51,7 +52,7 @@ createServer(async(req,res)=>{
     if(route==="/js/config.js"){
       const enabled = process.env.HACKWARTS_AUTH==="on";
       const live = enabled && process.env.HACKWARTS_REGISTRATION==="on";
-      res.end(readFileSync(file,"utf8")+"\nHW_CONFIG.AUTH_ENABLED="+enabled+";"+
+        res.end(readFileSync(file,"utf8")+"\nHW_CONFIG.AUTH_ENABLED="+enabled+";HW_CONFIG.SUBMISSIONS="+(process.env.HACKWARTS_SUBMISSIONS==="on")+";"+
         (live ? 'HW_CONFIG.API_URL="/api/registrations";' : ""));
       return;
     }

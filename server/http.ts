@@ -41,7 +41,7 @@ export async function input(request: Request): Promise<unknown> {
 
 // All requests use the public project key and, for private reads, the user's
 // verified session. No service-role credentials are needed by the web app.
-export async function provider(path: string, token?: string, body?: object): Promise<Response> {
+export async function provider(path: string, token?: string, body?: object, timeout=5000): Promise<Response> {
   const base = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;
   if (!base || !key || !(base.startsWith("https://") ||
@@ -50,7 +50,7 @@ export async function provider(path: string, token?: string, body?: object): Pro
   if (token) headers.set("Authorization", "Bearer " + token);
   const response = await fetch(new URL(path, base), {
     method: body ? "POST" : "GET", headers, body: body ? JSON.stringify(body) : undefined,
-    cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000),
+    cache: "no-store", redirect: "error", signal: AbortSignal.timeout(timeout),
   });
   if (response.status === 429) throw new Failure(429, "rate_limited");
   if (response.status >= 500) throw new Failure(503, "unavailable");

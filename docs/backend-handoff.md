@@ -23,7 +23,7 @@ The owner's **Hackwart** Supabase project in Ireland is the production target. T
 
 **Do not replay the installed SQL against Hackwart.** The hosted migration history is empty. Before the first CLI migration, compare the remote schema and policies with the first three [SQL files](../supabase/migrations/), reconcile those three versions only after verifying equivalence, and review the dry run. Never reset the hosted database. A second hosted staging database and restore rehearsal remain open.
 
-**Pending locally** — `20261215070341_email_delivery.sql` and `20261215071235_event_operations.sql` are uninstalled. The mail worker is undeployed. GitHub Actions packages only the site and Vercel routes. It does not run SQL, install the worker or ship the rehearsal server. Follow [Owl Post rehearsal and release](owl-post.md). The desk requires `HACKWARTS_STAFF=on` and authenticated staff at AAL2. All live switches stay off.
+**Pending locally** — The migrations for email delivery, event operations and project submissions through `20261215073624_project_submissions.sql` are uninstalled. The mail and project file workers are undeployed. GitHub Actions packages only the site and Vercel routes. It does not run SQL, install the workers or ship the rehearsal server. Follow [Owl Post rehearsal and release](owl-post.md) and [submission rehearsal and release](submissions.md). The desk requires `HACKWARTS_STAFF=on` and authenticated staff at AAL2. All live switches stay off.
 
 ### Development and deployment
 
@@ -46,6 +46,7 @@ The owner's **Hackwart** Supabase project in Ireland is the production target. T
 | GET /api/receipt | Latest registration reference, status and timestamp for the verified leader |
 | GET /api/team | Verified account's profile, invitation inbox and current roster. Only the leader can see outgoing addresses. |
 | POST /api/operations | Authenticated room reads and version-checked journal saves. Staff-only review, export, schedule, notices and mail operations require step-up and the staff switch. |
+| POST /api/submissions | Versioned team drafts, private PDFs, finalization, schedules and submitted snapshots. Requires the submission switch. Staff commands also require the staff switch and step-up. |
 | POST /api/team | Accept, decline, edit profile, leave, edit team, invite, renew, cancel, remove or replace. Requires the configured origin, enabled registration and a verified account. |
 
 ### Team management

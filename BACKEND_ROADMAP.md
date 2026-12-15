@@ -12,10 +12,10 @@ Hackwarts is a 24-hour student hackathon run by HackSphere at IPEC, Ghaziabad. K
 | Phase 0 baseline | [1518e34](https://github.com/Lakshyagupta23/hackwarts/commit/1518e3408079d78a8f35c8689ede63a74bddb01c) · [successful Phase 0 deployment](https://github.com/Lakshyagupta23/hackwarts/actions/runs/49473543492) |
 | Production | [hackwarts-cyan.vercel.app](https://hackwarts-cyan.vercel.app/) · Vercel project `hackwarts` · GitHub Actions deploys the tested bundle |
 | Running today | Vercel Functions and the static frontend. The participant experience, passes and journal remain demos. |
-| Backend | Hackwart in Ireland has eight tables with row-level security, the event schedule, registration and team management. All three SQL files are installed. Read [deployment notes](docs/backend-handoff.md) before future migrations. |
+| Backend | Hackwart in Ireland has eight tables with row-level security, the event schedule, registration and team management. Only the first three SQL migrations are installed. Read [deployment notes](docs/backend-handoff.md) before future migrations. |
 | Open work | Gmail setup deferred by owner. Keep sign-in, registration, staff access and sending off. Only the first three migrations are installed on Hackwart. |
-| Local rehearsal | Run `npm run rehearse` for the [desk, Common Room and email gallery](docs/owl-post.md). Everything runs on disposable fixtures. |
-| Next task | Confirm submission requirements, independent deadlines, accepted files and judging rubric for Phase 8. Keep provider testing separate. Rehearse Phase 1.6 recovery and multi-account flows in isolated staging. |
+| Local rehearsal | Run `npm run rehearse` for the [desk, Common Room and email gallery](docs/owl-post.md) and [project submissions](docs/submissions.md). Everything runs on disposable fixtures. |
+| Next task | Phase 9 offline judging and shortlisting. Confirm Phase 8 eligibility, dates, file limits, retention and rubric before live use. Keep provider testing separate. Rehearse recovery, private Storage and multi-account flows in isolated staging. |
 
 ### Paste this into a new assistant
 
@@ -202,9 +202,10 @@ The local rehearsal uses the existing room panels for team data, notices and sha
 
 ## Phase 8 — Project submissions
 
-- [ ] Define independent Round 1 and final deadlines. Collect title, problem, solution, originality, stack, repository, prototype, presentation and optional demo link according to the approved rubric.
-- [ ] Implement autosave, version history, authorized editing, leader finalization, submission receipt and a server-enforced lock at close.
-- [ ] Store uploads privately with type and size checks, restricted access, expiring download links and cleanup for abandoned uploads.
+- [x] Implement independent Round 1 and final windows and provisional fields in the [local rehearsal](docs/submissions.md). Real dates remain unset.
+- [x] Implement autosave, version history, authorized editing, leader finalization, submission receipt and a server-enforced lock at close.
+- [x] Build private file handling with type and size checks, restricted access, expiring download links and cleanup for abandoned uploads. Tested with in-memory files.
+- [ ] Approve the provisional requirements, apply the pending migrations in staging and verify real Storage, file safety and separate staff and participant accounts.
 
 **Exit check** — Recover interrupted uploads and concurrent edits. Repeated finalization creates one submission. Reviewers see the correct frozen version. Late changes are blocked.
 
@@ -281,5 +282,6 @@ The current schedule and browser tests assume a demo build and simulated respons
 | 15 Dec 2026 | 4 | Built on `858e460`. Verified both hosted team functions against the migration, eight protected tables, anonymous access denied and registration off. Local database tests and simulated team flows passed at 390 and 1366 px. | Check the Phase 4 Actions run for the two-session PostgreSQL tests and deployment. Hosted sign-in and email remain off. | Start offline Phase 5 templates and tests. Review team defaults before launch. |
 
 | 15 Dec 2026 | 5–7 offline | [Phase 4 release](https://github.com/Lakshyagupta23/hackwarts/actions/runs/49482810167) verified. 12 tests, typecheck, Deno check, package and schedule passed. Rehearsed at 390 and 1366 px. | Automatic approval review blocked hosted mail migration and worker deployment. Neither new migration nor worker is live. SMTP deferred. | Keep live flags off. Review [setup and tests](docs/owl-post.md), then scope Phase 8. |
+| 15 Dec 2026 | 8 offline | [Previous release](https://github.com/Lakshyagupta23/hackwarts/actions/runs/49487741228) verified. TypeScript, Deno, 14 tests, packaging, schedule and rehearsal at 390 and 1366 px passed. Participant and organizer receipts matched. | Submission SQL and file worker pending alongside Phases 5–7. No live deadlines or uploads. | Verify the latest main workflow, then start Phase 9 offline. See [submission checks](docs/submissions.md). |
 
 Append a row after each working session. Include the last verified commit or run, test results, pending files or migrations, and any decision the organizer needs to make.

@@ -14,6 +14,10 @@ const base="http://127.0.0.1:"+(process.env.HW_REHEARSAL_PORT==="8792"?8792:8791
    await page.route("**/*",r=>new URL(r.request().url()).origin===base?r.continue():r.abort());
    await page.goto(base+"/admin");
    await page.waitForSelector("#entries .entry");
+   await page.click("#windows summary");
+   await page.waitForSelector("#rounds form:nth-child(2)");
+   assert(await page.inputValue("#rounds [name=open]"));
+   await page.click("#windows summary");
    if(process.env.HW_SCREENSHOTS)await page.screenshot({path:"dist/desk-"+width+".png"});
    assert.equal(await page.locator("#entries .entry").count(),6);
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
@@ -25,7 +29,7 @@ const base="http://127.0.0.1:"+(process.env.HW_REHEARSAL_PORT==="8792"?8792:8791
    await select.selectOption(status);
    await page.click("#entries button");
    await page.fill("[name=reason]","Synthetic review");
-   await page.click("dialog button:last-of-type");
+   await page.click("#confirm button:last-of-type");
    await page.getByText("Changes saved.").waitFor();
    assert.equal(await select.inputValue(),status);
    await page.getByText("Common Room notices",{exact:true}).click();
@@ -33,7 +37,7 @@ const base="http://127.0.0.1:"+(process.env.HW_REHEARSAL_PORT==="8792"?8792:8791
    await page.fill("[name=message]",message);
    await page.click("#notice button");
    await page.fill("[name=reason]","Synthetic notice");
-   await page.click("dialog button:last-of-type");
+   await page.click("#confirm button:last-of-type");
    await page.locator("#published").getByText(message,{exact:false}).waitFor();
    await page.goto(base+"/dashboard.html");
    if(await page.locator(".ride-skip").isVisible())await page.click(".ride-skip");
@@ -49,11 +53,41 @@ const base="http://127.0.0.1:"+(process.env.HW_REHEARSAL_PORT==="8792"?8792:8791
    await page.click('button[data-panel="journal"]');
    await page.waitForSelector("[name=project]");
    assert.equal(await page.inputValue("[name=project]"),"Offline test "+width);
+   await page.getByRole("button",{name:/Project submissions/}).click();
+   const book=page.locator(".submission-book");
+   await book.locator("[data-copy]").click();
+   assert.equal(await book.locator("[name=project]").inputValue(),"Offline test "+width);
+   for(const [key,value] of Object.entries({problem:"Lost notes",solution:"Shared notebook",
+     originality:"Versioned illustrated notes",stack:"TypeScript",repository:"https://example.org/repo"}))
+     await book.locator("[name="+key+"]").fill(value);
+   await book.locator("[data-progress]").filter({hasText:"Saved version"}).waitFor();
+   await book.locator("[type=file]").setInputFiles({name:"slides.pdf",mimeType:"application/pdf",
+     buffer:Buffer.from("%PDF-1.7\n1 0 obj\n<<>>\nendobj\nstartxref\n9\n%%EOF\n")});
+   await book.locator("[data-download]").waitFor();
+   assert(await page.locator(".sheet-content").evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   await page.locator(".sheet-content").evaluate(el=>el.scrollTop=0);
+   if(process.env.HW_SCREENSHOTS)await page.screenshot({path:"dist/submit-"+width+".png"});
+   await book.locator("[data-round=final]").click();
+   await book.getByText("The final is for confirmed teams.").waitFor();
+   await book.locator("[data-round=round1]").click();
+   await book.locator("[data-download]").waitFor();
+   if(width===390){
+     await book.locator("[data-freeze]").click();
+     await book.locator("[data-receipt]").waitFor();
+     const receipt=(await book.locator("[data-receipt]").innerText()).split("Receipt ")[1];
+     assert(receipt);
+     assert(await book.locator("[name=project]").evaluate(el=>el.readOnly));
+     await page.goto(base+"/admin");
+     await page.locator(".entry").filter({hasText:"Midnight"}).getByText("Round 1",{exact:true}).click();
+     await page.locator("#snapshot").getByText("Offline test 390").waitFor();
+     assert((await page.innerText("#snapshot")).includes(receipt));
+     await page.locator("#snapshot a[download]").waitFor();
+   }
    await page.goto(base+"/letters");
    assert.equal(await page.locator("iframe").count(),9);
    if(process.env.HW_SCREENSHOTS)await page.screenshot({path:"dist/letters-"+width+".png"});
    assert.deepEqual(errors,[]);
-   console.log(width,"organizer, notices, shared drafts and letters passed");
+   console.log(width,"organizer, notices, shared drafts, submissions and letters passed");
    await page.close();
   }
  }finally{await browser.close();}

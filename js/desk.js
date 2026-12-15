@@ -22,7 +22,7 @@
     return node;
   }
   async function call(command){
-    const response=await fetch("/api/operations",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(command)});
+    const response=await fetch(command.round?"/api/submissions":"/api/operations",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(command)});
     if(!response.ok)throw response.status;
     return command.action==="export"?response.blob():response.json();
   }
@@ -44,6 +44,63 @@
       message.scrollIntoView({block:"nearest"});
     }finally{busy=false;desk.inert=false;}
   }
+  const rounds={round1:"Round 1",final:"Campus final"};
+  async function inspect(row,round){
+    const body=$("#project-details");
+    body.replaceChildren();
+    $("#project-heading").textContent=row.team+" · "+rounds[round];
+    let record;
+    try{record=await call({action:"inspect",entry:row.id,round});}
+    catch(status){
+      if(status!==403)throw status;
+      message.textContent="You need a review assignment for this team and round. Check your staff session.";
+      message.scrollIntoView({block:"nearest"});return;
+    }
+    if(!record.receipt)add(body,"p","No submission received for this round.");
+    else{
+      add(body,"small",date(record.submitted_at)+" IST · Version "+record.version+" · Receipt "+record.receipt);
+      for(const [key,value] of Object.entries(record.fields)){
+        if(!value)continue;
+        add(body,"h3",title(key));
+        if(["repository","demo","prototype","presentation"].includes(key)&&value.startsWith("https://")){
+          const link=add(body,"a",value);
+          link.href=value;link.target="_blank";link.rel="noopener noreferrer";
+        }else add(body,"p",value);
+      }
+      if(record.url){
+        add(body,"h3","Presentation PDF");
+        const link=add(body,"a","Download PDF");
+        link.href=record.url;link.download="presentation.pdf";link.rel="noreferrer";link.target="_blank";
+        add(body,"small","This link expires in 60 seconds. Reopen the submission for a fresh link.");
+      }
+    }
+    $("#snapshot").showModal();
+    $("#snapshot").scrollTop=0;
+  }
+  async function windows(){
+    $("#rounds").replaceChildren();
+    for(const [round,label] of Object.entries(rounds)){
+      const result=await call({action:"schedule",round});
+      const form=add($("#rounds"),"form");
+      add(form,"h3",label+" · "+result.received+" submitted");
+      const fields=add(form,"div",undefined,"split");
+      for(const k of ["open","close"]){
+        const input=add(add(fields,"label",title(k)+"s (IST)"),"input");
+        input.name=k;input.type="datetime-local";input.required=true;
+        const at=result.window?.[k+"s_at"];
+        if(at)input.value=new Date(Date.parse(at)+330*60000).toISOString().slice(0,16);
+      }
+      add(form,"button","Review "+label+" dates");
+      form.onsubmit=e=>{
+        e.preventDefault();
+        const v=values(form),open=v.open+":00+05:30",close=v.close+":00+05:30";
+        if(Date.parse(open)>=Date.parse(close)){alert("Choose a closing time after opening.");return;}
+        ask("Set "+label+" dates?",date(open)+" to "+date(close)+" IST",{action:"window",round,open,close});
+      };
+    }
+  }
+  $("#windows").ontoggle=()=>{if($("#windows").open)run(windows);};
+  $("#snapshot").onclose=()=>$("#project-details").replaceChildren();
   async function load(note=""){
     const data=await call({action:"list",...filter});
     $("#role").textContent="HackSphere  ✦  "+(data.admin?"Administrator":data.staff?"Organizer":"Reviewer");
@@ -77,12 +134,16 @@
       save.disabled=true;
       select.disabled=!["submitted","under_review"].includes(r.status);
       select.onchange=()=>{save.disabled=select.value===r.review;};
+      if(HW_CONFIG.SUBMISSIONS)for(const [round,label] of Object.entries(rounds)){
+        button(controls,label,()=>run(()=>inspect(r,round)));
+      }
     }
     $("#count").textContent="Page "+(filter.page+1)+" · "+data.matches+" results";
     $("#prev").disabled=!filter.page;
     $("#next").disabled=(filter.page+1)*20>=data.matches;
     $("#export").hidden=!data.admin||!data.rows.length;
     $("#organizer").hidden=!data.staff;
+    $("#windows").hidden=!data.admin||!HW_CONFIG.SUBMISSIONS;
     if(data.staff){
       $("#gate").textContent=data.enabled?"Registration switch enabled":"Registration paused";
       $("#pause").hidden=!data.enabled;
@@ -125,6 +186,7 @@
         }else{
           if(command.action==="publish")$("#notice").reset();
           await load("Changes saved.");
+          if(command.action==="window")await windows();
         }
       });
     };
@@ -174,7 +236,7 @@
     const {audience,message}=values(e.target);
     ask("Publish to "+audience+"?",message,{action:"publish",audience,message});
   };
-  window.addEventListener("pagehide",()=>{desk.hidden=true;dialog.close();});
+  window.addEventListener("pagehide",()=>{desk.hidden=true;dialog.close();$("#snapshot").close();});
   window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
   run(()=>load());
 })();
