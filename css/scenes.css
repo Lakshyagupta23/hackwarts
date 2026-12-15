@@ -494,3 +494,29 @@ html:has(#room-desk[open]) {
     min-height: 300px;
   }
 }
+
+/* Authenticated team controls stay inside the existing parchment sheet. */
+#room-desk .team-book { display:grid; gap:.7rem; min-width:0; overflow-wrap:anywhere; }
+#room-desk .team-book > * { min-width:0; margin:0; }
+#room-desk .team-book h4 { margin-top:.35rem; color:#6b3418; font: bold 1.1rem Georgia,serif; }
+#room-desk .team-line { display:flex; flex-wrap:wrap; gap:.45rem; align-items:center;
+  border-top:1px solid #80552a66; padding:.6rem 0 0; }
+#room-desk .team-line :is(strong,span,details) { flex:1 1 100%; min-width:0; }
+#room-desk .team-book summary { color:#691e27; font-weight:bold; cursor:pointer; padding:.5rem 0; }
+#room-desk .team-book form { display:grid; gap:.6rem; padding:.5rem 0; }
+#room-desk .team-book label { display:grid; gap:.2rem; text-align:left; font-weight:600; }
+#room-desk .team-book label:has([type=checkbox]) { display:flex; flex-direction:row-reverse; align-items:center; gap:.5rem; }
+#room-desk .team-book :is(input:not([type=checkbox]),select) { min-height:42px; max-width:100%; min-width:0; width:100%;
+  color:#311e10; background:#fff5dcaa; border:1px solid #916237; border-radius:4px; padding:.45rem; font-size:1rem; }
+#room-desk .team-book input[type=checkbox] { width:20px; height:20px; flex-shrink:0; accent-color:#681625; }
+#room-desk .team-book button { min-height:40px; padding:.55rem .8rem; font-size:.95rem; }
+#room-desk .team-book :focus-visible { outline:2px solid #742335; outline-offset:3px; }
+#room-desk .team-book[aria-busy=true] { opacity:.65; }
+.room-controls [data-panel][hidden] { display:none !important; }
+.room .owl-account.account-active { display:flex; position:relative; z-index:1; gap:.65rem 1.2rem; }
+.room .account-active .account-body { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem; }
+.room .account-active p { margin:0; }
+.room .account-active [data-out] { order:1; margin-left:auto; }
+#room-desk .team-book p { margin:0; }
+#room-desk .team-book [type=submit] { justify-self:start; }
+#room-desk .team-book summary { line-height:1.35; }

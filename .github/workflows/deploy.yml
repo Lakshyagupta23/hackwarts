@@ -19,6 +19,17 @@ jobs:
     # Playwright 1.56.1 provides Firefox and WebKit dependencies for 24.04.
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      teamdb:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: hw_team_races
+          POSTGRES_PASSWORD: disposable-ci-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U postgres -d hw_team_races"
+          --health-interval 3s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -33,11 +44,21 @@ jobs:
           test -s "$RUNNER_TEMP/release/public/index.html"
           test -s "$RUNNER_TEMP/release/api/health.ts"
 
+      - name: Exercise two simultaneous team acceptances in disposable PostgreSQL
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: ${{ job.services.teamdb.ports[5432] }}
+          PGDATABASE: hw_team_races
+          PGUSER: postgres
+          PGPASSWORD: disposable-ci-only
+        run: node tests/team-races.cjs
+
       - name: Check pages, registration, motion and music in Chrome
         run: |
           npm install --prefix "$RUNNER_TEMP/checks" --no-audit --no-fund playwright@1.56.1
           NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/browser.cjs "$RUNNER_TEMP/release/public"
           NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/account.cjs "$RUNNER_TEMP/release/public"
+          NODE_PATH="$RUNNER_TEMP/checks/node_modules" node tests/team.cjs "$RUNNER_TEMP/release/public"
 
       - name: Check navigation and participant flows in Firefox and WebKit
         run: |

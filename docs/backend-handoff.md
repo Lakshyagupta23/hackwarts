@@ -19,9 +19,9 @@ be updated if ownership changes again.
 
 ## API and database checkpoint, 15 December 2026
 
-The owner's existing **Hackwart** Supabase project in Ireland is the production target. The dashboard showed zero public tables before setup. Both migrations in [supabase/migrations](../supabase/migrations/) were applied together through the SQL Editor, in order, in one transaction. The post-check showed eight tables with row-level security and registration disabled. The hosted database contains the event schedule. Synthetic users and teams exist only inside the tests.
+The owner's **Hackwart** Supabase project in Ireland is the production target. The foundation and registration migrations were applied together in SQL Editor. Phase 4 added [team management](../supabase/migrations/20261215062947_team_management.sql) separately. Both hosted team function bodies match the checked-in SQL after normalizing line endings. Verified eight public tables with row-level security, registration disabled, zero teams and no anonymous execution of the team function. Synthetic users and teams exist only in tests.
 
-**Do not replay the baseline SQL against Hackwart.** SQL Editor application does not establish CLI migration history. Before the first CLI migration, compare the remote schema and policies with both SQL files, reconcile these two baseline versions in the migration history only after verifying equivalence, and review the dry run. Use a new migration for changes. Never reset the hosted database. A second hosted staging database and restore rehearsal remain open.
+**Do not replay the installed SQL against Hackwart.** The hosted migration history is empty. Before the first CLI migration, compare the remote schema and policies with all three [SQL files](../supabase/migrations/), reconcile their versions only after verifying equivalence, and review the dry run. Use a new migration for changes. Never reset the hosted database. A second hosted staging database and restore rehearsal remain open.
 
 ### Development and deployment
 
@@ -42,6 +42,16 @@ The owner's existing **Hackwart** Supabase project in Ireland is the production 
 | POST /api/auth | JSON actions send, verify, refresh or logout. Requires the configured Origin. |
 | POST /api/registrations | Authenticated leader and existing form payload, with server and database checks |
 | GET /api/receipt | Latest registration reference, status and timestamp for the verified leader |
+| GET /api/team | Verified account's profile, invitation inbox and current roster. Only the leader can see outgoing addresses. |
+| POST /api/team | Accept, decline, edit profile, leave, edit team, invite, renew, cancel, remove or replace. Requires the configured origin, enabled registration and a verified account. |
+
+### Team management
+
+The Common Room Team panel uses the signed-in account when the public account controls are enabled. Share links manually via `dashboard.html#invite=<uuid>`. The link locates an invitation. Only the matching verified account can act on it. Renewal invalidates the previous link. No email is sent. See the [roadmap](../BACKEND_ROADMAP.md) for the provisional deadlines and organizer decisions.
+
+Run `node tests/team.cjs dist/release-001/public` after staging for intercepted browser tests. The Actions workflow runs `tests/team-races.cjs` exclusively against a disposable PostgreSQL service. Before launch, repeat with controlled accounts in staging, including competing invitations and expired links.
+
+Supabase reports [no direct policies](https://supabase.com/docs/guides/database/database-linter?lint=0008_rls_enabled_no_policy) on audit logs and invitations by design. Keep those tables private. Review the existing [privileged registration function](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) before launch. The team endpoint uses a public invoker wrapper around a private function with explicit identity and membership checks.
 
 ### Before enabling accounts
 

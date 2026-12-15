@@ -9,6 +9,7 @@ import event from "../api/event";
 import auth from "../api/auth";
 import registrations from "../api/registrations";
 import receipt from "../api/receipt";
+import team from "../api/team";
 
 const site = mkdtempSync(path.join(tmpdir(),"hw-local-"));
 execFileSync(process.execPath,["scripts/package.cjs",site]);
@@ -16,7 +17,7 @@ const origin = process.env.HACKWARTS_ORIGIN || "http://localhost:8787";
 const url = new URL(origin);
 if(url.hostname!=="localhost" || !url.port || url.protocol!=="http:") throw Error("Use http://localhost:8787 for development");
 process.env.HACKWARTS_ORIGIN = origin;
-const routes = new Map(Object.entries({health,ready,event,auth,registrations,receipt}));
+const routes = new Map(Object.entries({health,ready,event,auth,registrations,receipt,team}));
 const types:Record<string,string>={html:"text/html",css:"text/css",js:"text/javascript",webp:"image/webp",avif:"image/avif",png:"image/png",svg:"image/svg+xml",jpg:"image/jpeg",woff2:"font/woff2",mp4:"video/mp4",mp3:"audio/mpeg"};
 createServer(async(req,res)=>{
   try {

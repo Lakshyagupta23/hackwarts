@@ -119,7 +119,7 @@
       const src = new URL(node.getAttribute("src"), url);
       if (
         src.origin === location.origin &&
-        /\/js\/(account|entries|qr|pass|artifacts|magic|room|scenes)\.js$/.test(src.pathname)
+        /\/js\/(account|entries|qr|pass|artifacts|magic|room|scenes|team)\.js$/.test(src.pathname)
       )
         tasks.push(loadScript(src));
     }

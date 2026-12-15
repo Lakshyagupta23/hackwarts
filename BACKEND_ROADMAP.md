@@ -12,9 +12,9 @@ Hackwarts is a 24-hour student hackathon run by HackSphere at IPEC, Ghaziabad. K
 | Phase 0 baseline | [1518e34](https://github.com/Lakshyagupta23/hackwarts/commit/1518e3408079d78a8f35c8689ede63a74bddb01c) · [successful Phase 0 deployment](https://github.com/Lakshyagupta23/hackwarts/actions/runs/49473543492) |
 | Production | [hackwarts-cyan.vercel.app](https://hackwarts-cyan.vercel.app/) · Vercel project `hackwarts` · GitHub Actions deploys the tested bundle |
 | Running today | Vercel Functions and the static frontend. The participant experience, passes and journal remain demos. |
-| Backend | Existing Supabase Hackwart project in Ireland. Eight RLS tables, event data and registration RPC applied manually. Read [deployment notes](docs/backend-handoff.md) before future migrations. |
+| Backend | Hackwart in Ireland has eight tables with row-level security, the event schedule, registration and team management. All three SQL files are installed. Read [deployment notes](docs/backend-handoff.md) before future migrations. |
 | Open work | The owner chose to keep email sign-in off. No custom SMTP or separate hosted staging database yet. Production must remain closed. |
-| Next task | Finish Phase 1.6 staging restore rehearsal when an isolated project is available. In parallel, implement Phase 4 invitation acceptance and team controls with local fixtures. Resume inbox testing only after the owner approves the sender. |
+| Next task | Prepare Phase 5 templates and delivery tests offline. Defer sending until the owner approves a sender. Rehearse Phase 1.6 recovery and the multi-account team flow in isolated staging when available. |
 
 ### Paste this into a new assistant
 
@@ -85,7 +85,7 @@ The current client sends `clientToken`, leader fields `name`, `email`, `college`
 | 1 | API foundation, staging, database and migrations | Connected, hosted recovery rehearsal pending |
 | 2 | Accounts, email verification and protected sessions | Implemented behind a flag, email deferred |
 | 3 | Durable registration and receipts | Implemented behind flags, launch review pending |
-| 4 | Invitations and team membership | Pending invitation records only |
+| 4 | Invitations and team membership | Implemented behind account and registration controls. Hosted participant rehearsal pending. |
 | 5 | Transactional email delivery | Planned |
 | 6 | Organizer console and registration launch review | Planned |
 | 7 | Connected Common Room | Planned |
@@ -156,10 +156,10 @@ The APIs and tables below are proposed implementation targets. Record changes to
 
 ## Phase 4 — Team management
 
-- [ ] Let leaders invite, resend, replace and remove members within approved deadlines. Let members accept or decline, review their own profile and view the roster.
-- [ ] Bind single-use invitations to the intended verified address. Expire old links. A pending invitation must not prevent a student from joining a different team.
-- [ ] Confirm the proposed one-accepted-team-per-student-per-event rule. Enforce it transactionally alongside team capacity. Define how withdrawals, leader changes and incomplete teams are handled.
-- [ ] Show pending and confirmed membership separately. Provide an authenticated roster view for the registration launch, even if the full Common Room comes later.
+- [x] Leaders can create, copy, renew and cancel invitations, replace or remove members and edit the team name and track. Members can accept or decline invitations, edit their profile and leave. Phase 5 covers email delivery.
+- [x] Require the invited verified address. Rotate single-use links on renewal. Pending invitations do not block joining another team.
+- [x] Enforce team capacity and one accepted membership per student per event in the same transaction. Separate pending invitations from confirmed members in the Common Room.
+- [ ] Confirm defaults with organizers before launch. Links expire after seven days or at registration close, whichever comes first. Only submitted applications in the open window allow edits. Incomplete teams keep their status and need all declared places filled. Leader changes and full withdrawals require organizer help.
 
 **Exit check** — Test two competing invitations, simultaneous last-seat acceptances, wrong accounts, expired invitations and late edits. Membership and application status stay consistent.
 
@@ -272,5 +272,6 @@ The current schedule and browser tests assume a demo build and simulated respons
 | --- | --- | --- | --- | --- |
 | 15 Dec 2026 | 0 | Ownership, static packaging safeguards and automatic Vercel deployment verified at `1518e34` | No backend resources verified. Demo remains active. | Phase 1.1, inspect tooling and scaffold the TypeScript API. |
 | 15 Dec 2026 | 1–3 | Hosted SQL applied. Local API reads Hackwart. Typecheck, five Vitest tests, package, schedule and simulated sign-in at 390 and 1366 px passed. | SMTP deferred by owner, staging recovery and live rehearsal pending. Check latest release in Actions. | Keep production closed. Continue Phase 4 in isolation. |
+| 15 Dec 2026 | 4 | Built on `858e460`. Verified both hosted team functions against the migration, eight protected tables, anonymous access denied and registration off. Local database tests and simulated team flows passed at 390 and 1366 px. | Check the Phase 4 Actions run for the two-session PostgreSQL tests and deployment. Hosted sign-in and email remain off. | Start offline Phase 5 templates and tests. Review team defaults before launch. |
 
 Append a row after each working session. Include the last verified commit or run, test results, pending files or migrations, and any decision the organizer needs to make.

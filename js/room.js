@@ -55,6 +55,7 @@ window.HWPages.room = function (scope) {
     });
   }
   function openPanel(id) {
+    if (live && (id === "pass" || id === "journal")) return;
     const panel = panels.find((el) => el.id === id);
     if (!panel) return;
     const box = room.getBoundingClientRect();
@@ -73,6 +74,7 @@ window.HWPages.room = function (scope) {
     positionDesk();
     $(".sheet-content").scrollTop = 0;
     close.focus({ preventScroll: true });
+    if (live && id === "team") refreshTeam();
     if (document.body.classList.contains("magic")) {
       sheet.animate(
         [
@@ -95,6 +97,30 @@ window.HWPages.room = function (scope) {
   scope.observe(new ResizeObserver(positionDesk)).observe(room);
   scope.listen(window, "resize", positionDesk);
   scope.listen(window, "scroll", positionDesk, { passive: true });
+  for (const [label, date] of [
+    ["Registration opens", C.labels.opening],
+    ["Registration closes", C.labels.deadline + " · " + C.labels.time],
+    ["Round 1 results", C.labels.results],
+    ["Campus final", C.labels.final],
+  ]) {
+    const term = document.createElement("dt"),
+      value = document.createElement("dd");
+    term.textContent = label;
+    value.textContent = date;
+    $("#room-dates").append(term, value);
+  }
+  const live = Boolean(C.AUTH_ENABLED && C.API_URL);
+  let refreshTeam;
+  if (live) {
+    // A signed-in roster never falls back to demo passes or local drafts.
+    for (const id of ["pass", "journal"]) room.querySelector('[data-panel="' + id + '"]').hidden = true;
+    $("#room-register").hidden = true;
+    $("#room-status").textContent = "Open Team to manage your roster and invitations.";
+    const team = $("#team");
+    team.replaceChildren(team.querySelector(".room-heading"));
+    refreshTeam = window.HWTeam(scope, () => openPanel("team"));
+    return;
+  }
   $("#return-to-team").onclick = () => openPanel("team");
   let drawPass;
   function paint() {
@@ -247,18 +273,6 @@ window.HWPages.room = function (scope) {
       ),
       "Hackwarts-project.json",
     );
-  for (const [label, date] of [
-    ["Registration opens", C.labels.opening],
-    ["Registration closes", C.labels.deadline + " · " + C.labels.time],
-    ["Round 1 results", C.labels.results],
-    ["Campus final", C.labels.final],
-  ]) {
-    const term = document.createElement("dt"),
-      value = document.createElement("dd");
-    term.textContent = label;
-    value.textContent = date;
-    $("#room-dates").append(term, value);
-  }
   const forget = $("#forget-demo");
   forget.hidden = preview;
   forget.onclick = () => {

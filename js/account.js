@@ -38,6 +38,7 @@ window.HWAccount = function (scope) {
     if (!seconds) clearInterval(timer);
   }
   function reset() {
+    root.classList.remove("account-active");
     clearInterval(timer);
     form.hidden = false;
     form.reset();
@@ -48,17 +49,20 @@ window.HWAccount = function (scope) {
     note.textContent = "Verify your email to access your entry on this device.";
   }
   async function signedIn(user) {
+    root.classList.add("account-active");
     clearInterval(timer);
     form.hidden = true;
     code.value = "";
     out.hidden = false;
     note.textContent = "Signed in as " + user.email;
+    scope.accountReady = true;
+    scope.onAccountReady?.();
     if (HW_CONFIG.API_URL) {
       try {
         const saved = await api(null,"/api/receipt");
         receipt.textContent = "Entry " + saved.reference + " · " + saved.status.replaceAll("_"," ");
       } catch (status) {
-        receipt.textContent = status === 404 ? "No entry submitted yet." : "Receipt unavailable. Refresh to retry.";
+        receipt.textContent = status === 404 ? "" : "Receipt unavailable. Refresh to retry.";
       }
       const leader = document.querySelector("#r-email");
       if (leader && !leader.value) leader.value = user.email;

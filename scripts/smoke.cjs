@@ -14,6 +14,7 @@ async function check(path, expected, method="GET") {
   assert.equal(event.registration_enabled,false,"Demo builds must not enable registration");
   await check("/api/auth",503);
   await check("/api/receipt",503);
+  await check("/api/team",503);
   await check("/server/session.ts",404);
   await check("/package.json",404);
   console.log("API healthy, event available, registration disabled, private files excluded");
