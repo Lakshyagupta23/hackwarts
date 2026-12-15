@@ -36,15 +36,17 @@
     try{await fn();}
     catch(status){
       if([401,403,503].includes(status)||!ready)desk.hidden=true;
-      if(status===403)$("#step-up").hidden=false;
-      if(status===401)$("#step-up").hidden=true;
-      const setup=status===401 && location.hash==="#verify";
-      $("#staff-email").hidden=!setup;
+      if(status===401||status===403){
+        ready=false;
+        $("#staff-email").hidden=status!==401;
+        $("#staff-logout").hidden=status!==403;
+        if(status===401)showCode(false);
+      }
       message.textContent=({
         incomplete:"At least three students must join before a team can be shortlisted or confirmed.",
         pause_first:"Wait for registration to close or pause it before publishing selection results.",
-        401:setup?"Enter the code sent to your staff email.":HW_CONFIG.HOSTED&&!HW_CONFIG.emailSignIn?"Staff sign-in is currently unavailable.":"Sign in through the Common Room with your staff account.",
-        403:"This desk requires a staff role and two-factor verification.",
+        401:"Sign in with your staff email to open the desk.",
+        403:"This account cannot access the desk. Sign out to use a different staff email.",
         409:"The record changed or is locked. Refresh to see the latest version.",
         422:"Check the dates, selection and audit reason.",
         503:"Staff access is currently closed."
@@ -191,7 +193,7 @@
         button(row,"Withdraw",()=>ask("Withdraw this notice?",n.message,{action:"withdraw",id:n.id}));
       }
     }
-    ready=true;desk.hidden=false;$("#step-up").hidden=true;
+    ready=true;desk.hidden=false;$("#staff-email").hidden=true;$("#staff-logout").hidden=false;
     message.textContent=note;
   }
   function ask(question,preview,command){
@@ -233,53 +235,68 @@
     }
   }
   $("#delivery").ontoggle=()=>{if($("#delivery").open)run(failures);};
-  $("#staff-email").onsubmit=e=>{
-    e.preventDefault();
-    const form=e.target;
+  const form=$("#staff-email"),email=form.elements.email,code=form.elements.code;
+  const resend=$("#resend"),submit=form.querySelector("[type=submit]");
+  let timer,until=0;
+  function tick(){
+    const left=Math.max(0,Math.ceil((until-Date.now())/1000));
+    resend.disabled=left>0;
+    resend.textContent=left?"Resend in "+left+"s":"Resend code";
+    if(!left)clearInterval(timer);
+  }
+  function showCode(active){
+    code.value="";
+    code.disabled=$("#code-field").hidden=resend.hidden=$("#change-address").hidden=!active;
+    email.readOnly=$("#have-code").hidden=active;
+    submit.textContent=active?"Verify and sign in":"Send sign-in code";
+    if(active)tick();
+  }
+  async function auth(body){
+    const result=await fetch("/api/auth",{method:"POST",cache:"no-store",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(!result.ok)throw result.status;
+  }
+  function signIn(verify){
     run(async()=>{
-      const body=JSON.stringify({action:"verify",...values(form)});
-      form.elements.code.value="";
-      const result=await fetch("/api/auth",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body});
-      if(!result.ok){
-        message.textContent=result.status===429?"Please wait before trying again.":"Unable to verify. Check the email address and code.";
+      form.inert=true;
+      message.textContent=verify?"Verifying your code…":"Requesting a new code…";
+      const payload=verify?{action:"verify",email:email.value,code:code.value}:{action:"send",email:email.value};
+      code.value="";
+      try{await auth(payload);}
+      catch(status){
+        if(status===429){
+          message.textContent="Too many attempts. Please wait a minute before trying again.";
+          if(!verify)cooldown();
+        }else if(verify&&[401,403,422].includes(status)){
+          message.textContent="This code was already used, expired or entered incorrectly. Check the latest email or request a new code.";
+        }else message.textContent="Could not reach the sign-in service. Try again shortly.";
+        return;
+      }finally{form.inert=false;}
+      if(!verify){
+        showCode(true);cooldown();code.focus();
+        message.textContent="If this email has access, a new code is on its way. Check your inbox and spam folder.";
         return;
       }
-      form.reset();form.hidden=true;
+      clearInterval(timer);form.reset();form.hidden=true;
       history.replaceState(null,"",location.pathname);
       await load();
     });
-  };
-  let enrollment;
-  function clearSetup(){
-    enrollment=undefined;$("#factor-key").textContent="";$("#factor-help").hidden=true;
-    $("#enroll").hidden=false;
   }
-  $("#enroll").onclick=()=>run(async()=>{
-    const result=await fetch("/api/auth",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({action:"enroll"})});
-    const data=await result.json();
-    if(!result.ok){
-      message.textContent=data.error==="already_enrolled"?"Enter a code from your existing authenticator.":"Enrollment requires an authorized staff account.";
-      return;
-    }
-    enrollment=data.id;
-    $("#factor-key").textContent=data.secret;$("#factor-help").hidden=false;$("#enroll").hidden=true;
-    $("#step-up input").focus();
-  });
-  $("#step-up").onsubmit=e=>{
-    e.preventDefault();
-    const code=$("#step-up input").value;
-    e.target.reset();
-    run(async()=>{
-      const result=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({action:"step_up",code,enrollment})});
-      if(!result.ok){
-        message.textContent=result.status===401?"Code expired or incorrect. Try again.":"Verification unavailable. Check your staff account and enrolled authenticator.";
-        return;
-      }
-      clearSetup();await load();
-    });
+  function cooldown(){
+    until=Date.now()+60000;clearInterval(timer);tick();timer=setInterval(tick,1000);
+  }
+  form.onsubmit=e=>{e.preventDefault();signIn(!code.disabled);};
+  resend.onclick=()=>signIn(false);
+  $("#change-address").onclick=()=>{showCode(false);message.textContent="Enter your staff email.";email.focus();};
+  $("#have-code").onclick=()=>{
+    if(!email.reportValidity())return;
+    showCode(true);message.textContent="Enter your latest unused email code.";code.focus();
   };
+  $("#staff-logout").onclick=()=>run(async()=>{
+    try{await auth({action:"logout"});}
+    catch{message.textContent="Sign-out failed. Please try again.";return;}
+    location.reload();
+  });
   stagesList($("#filter select"));
   for(const s of ["under_review","cancelled"])$("#filter select").add(new Option(title(s),s));
   $("#workbook").onclick=()=>ask("Download all registrations?","Includes private phone numbers, email addresses and academic details for all registered teams. This download is logged.",{action:"workbook"});
@@ -299,7 +316,14 @@
     const {audience,message}=values(e.target);
     ask("Publish to "+audience+"?",message,{action:"publish",audience,message});
   };
-  window.addEventListener("pagehide",()=>{clearSetup();desk.hidden=true;dialog.close();$("#snapshot").close();});
+  window.addEventListener("pagehide",()=>{clearInterval(timer);form.reset();desk.hidden=true;dialog.close();$("#snapshot").close();});
   window.addEventListener("pageshow",e=>{if(e.persisted)location.reload();});
-  run(async()=>{await HW_CONFIG.eventReady;await load();});
+  run(async()=>{
+    try{await load();}
+    catch(status){
+      if(status!==401)throw status;
+      await auth({action:"refresh"});
+      await load();
+    }
+  });
 })();

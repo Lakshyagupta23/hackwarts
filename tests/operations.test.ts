@@ -16,12 +16,12 @@ test("operations require same origin and a verified session, and neutralize spre
   } finally {vi.unstubAllEnvs();}
 });
 
-test("first administrator needs the reserved mailbox, confirmation and MFA, once only",async()=>{
+test("first administrator needs the reserved mailbox and a matching verified email OTP, once only",async()=>{
   const db=new PGlite();
   const run=(s:string)=>db.exec(s);
   const owner=crypto.randomUUID(),other=crypto.randomUUID();
-  const as=(id:string,level="aal2")=>run(`reset role;set role authenticated;set app.uid='${id}';set app.jwt='{"aal":"${level}"}'`);
-  const eligible=async()=>(await db.query<{ok:boolean}>("select public.can_enroll_staff() ok")).rows[0]!.ok;
+  const as=(id:string,method="otp",email=id===owner?"owner@example.test":"other@example.test")=>
+    run(`reset role;set role authenticated;set app.uid='${id}';set app.jwt='{"aal":"aal1","email":"${email}","amr":[{"method":"${method}"}]}'`);
   const desk=async()=>(await db.query<{data:{admin:boolean}}>(`select public.event_desk('{"action":"list","page":0,"query":"","status":""}') data`)).rows[0]!.data;
   try {
     await run(readFileSync("tests/pg-fixture.sql","utf8"));
@@ -29,15 +29,14 @@ test("first administrator needs the reserved mailbox, confirmation and MFA, once
     await db.query("insert into auth.users values($1,'Owner@example.test',null),($2,'other@example.test',now())",[owner,other]);
     await run("insert into hw_private.initial_admin(event_id,email_hash) select id,sha256(convert_to('owner@example.test','UTF8')) from events");
     await as(other);
-    expect(await eligible()).toBe(false);
     await expect(desk()).rejects.toThrow(/forbidden/);
     await expect(run("select * from hw_private.initial_admin")).rejects.toThrow();
     await as(owner);
-    expect(await eligible()).toBe(false);
     await expect(desk()).rejects.toThrow(/forbidden/);
     await run("reset role;update auth.users set email_confirmed_at=now()");
-    await as(owner,"aal1");
-    expect(await eligible()).toBe(true);
+    await as(owner,"password");
+    await expect(desk()).rejects.toThrow(/forbidden/);
+    await as(owner,"otp","wrong@example.test");
     await expect(desk()).rejects.toThrow(/forbidden/);
     await as(owner);
     expect((await desk()).admin).toBe(true);
@@ -46,7 +45,6 @@ test("first administrator needs the reserved mailbox, confirmation and MFA, once
     expect((await db.query("select actor_id from audit_logs where action='staff.initial_admin'")).rows).toEqual([{actor_id:owner}]);
     await run("delete from event_roles where role='super_admin'");
     await as(owner);
-    expect(await eligible()).toBe(false);
     await expect(desk()).rejects.toThrow(/forbidden/);
   } finally {await db.close();}
 },60000);
@@ -71,8 +69,6 @@ test("staff roles, internal reviews, notices, schedule, pause and team draft iso
       members:[{name:"Member",email:"4@example.test"},{name:"Peer",email:"5@example.test"}]};
     await as(0);
     const saved=await rpc("register_team",payload);
-    const eligible=async()=>(await db.query<{ok:boolean}>("select public.can_enroll_staff() ok")).rows[0]!.ok;
-    expect(await eligible()).toBe(false);
     const roster=(action:string,extra:object={})=>rpc("roster_desk",{action,reason:"Registration test",...extra});
     await expect(roster("workbook")).rejects.toThrow(/forbidden/);
     await expect(run("select * from hw_private.roster_people")).rejects.toThrow();
@@ -89,7 +85,6 @@ test("staff roles, internal reviews, notices, schedule, pause and team draft iso
     await expect(room({...draft,version:1,team:crypto.randomUUID()})).rejects.toThrow(/conflict/);
     expect((await room({...draft,version:1})).draft.version).toBe(2);
     await as(1,"aal1");
-    expect(await eligible()).toBe(true);
     await expect(desk()).rejects.toThrow(/forbidden/);
     await as(1);
     await expect(roster("workbook")).rejects.toThrow(/forbidden/);
@@ -130,7 +125,7 @@ test("staff roles, internal reviews, notices, schedule, pause and team draft iso
     expect((await db.query("select action from audit_logs where reason is not null")).rows).toHaveLength(6);
     await as(3,"aal1");
     await expect(roster("workbook")).rejects.toThrow(/forbidden/);
-    await as(3);
+    await run(`set app.jwt='{"aal":"aal1","email":"3@example.test","amr":[{"method":"otp"}]}'`);
     const batch=await roster("workbook");
     expect(batch[0].people).toHaveLength(3);
     expect(batch[0].people[0]).toMatchObject({leader:true,email:payload.email,phone:payload.phone});

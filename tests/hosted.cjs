@@ -7,7 +7,7 @@ const base="https://hackwarts.test",site=path.resolve(process.argv[2]);
  try{
   for(const width of [390,1366]){
    const page=await browser.newPage({viewport:{width,height:850},reducedMotion:"reduce"});
-   let live=false,account=false;
+   let live=false,account=false,staff=false;
    const errors=[],posts=[];
    page.setDefaultTimeout(10000);
    page.on("pageerror",e=>errors.push(e.message));
@@ -19,9 +19,17 @@ const base="https://hackwarts.test",site=path.resolve(process.argv[2]);
        if(route==="/api/event")return r.fulfill({json:{slug:"hackwarts-2027",registration_enabled:live,email_sign_in:live,
          opens_at:at(-1),closes_at:at(1),starts_at:at(2),ends_at:at(3)}});
        if(route==="/api/auth"){
-         if(r.request().method()==="POST")posts.push(r.request().postDataJSON().action);
+         if(r.request().method()==="POST"){
+           const {action,code}=r.request().postDataJSON();
+           posts.push(action);
+           if(action==="send")return r.fulfill({status:202,json:{sent:true}});
+           if(action==="verify"&&code==="12345678"){staff=true;return r.fulfill({json:{email:"staff@example.test"}});}
+           if(action==="logout"){staff=false;return r.fulfill({json:{revoked:true}});}
+         }
          return account?r.fulfill({json:{email:"verified@example.test"}}):r.fulfill({status:401,json:{}});
        }
+       if(route==="/api/operations"&&staff)return r.fulfill({json:{admin:true,staff:true,rows:[],matches:0,
+         summary:{teams:0,members:0,incomplete:0},tracks:{},colleges:{},dates:[at(1),at(2),at(3),at(4)],notices:[],enabled:false}});
        return r.fulfill({status:route==="/api/receipt"?404:401,json:{}});
      }
      const file=path.join(site,route);
@@ -45,16 +53,31 @@ const base="https://hackwarts.test",site=path.resolve(process.argv[2]);
    await page.getByText(/available after sign-in/).waitFor();
    assert.equal(await page.locator("button[data-panel]:visible").count(),0);
    await visit("/admin.html");
-   await page.getByText("Staff sign-in is currently unavailable.").waitFor();
-   assert(!(await page.locator("#workbook").isVisible()));
-   await page.goto(base+"/admin.html?setup#verify");
    await page.waitForSelector("#staff-email");
+   assert.equal(await page.locator("#step-up,#enroll").count(),0);
+   assert(!(await page.locator("#workbook").isVisible()));
    await page.fill("#staff-email [name=email]","staff@example.test");
-   await page.fill("#staff-email [name=code]","12345678");
-   await page.click("#staff-email button");
-   await page.getByText(/Unable to verify/).waitFor();
+   await page.click("#staff-email [type=submit]");
+   await page.waitForSelector("#code-field");
+   assert.equal(posts.pop(),"send");
+   assert(await page.locator("#resend").isDisabled());
+   await page.fill("#staff-email [name=code]","11111111");
+   await page.click("#staff-email [type=submit]");
+   await page.getByText(/already used/).waitFor();
    assert.equal(await page.inputValue("#staff-email [name=code]"),"");
    assert.equal(posts.pop(),"verify");
+   await page.goto(base+"/admin.html?setup#verify");
+   await page.fill("#staff-email [name=email]","staff@example.test");
+   await page.click("#have-code");
+   await page.fill("#staff-email [name=code]","12345678");
+   await page.click("#staff-email [type=submit]");
+   await page.waitForSelector("#workbook");
+   assert.equal(posts.pop(),"verify");
+   await page.reload();
+   await page.waitForSelector("#workbook");
+   await page.click("#staff-logout");
+   await page.waitForSelector("#staff-email");
+   assert(posts.includes("logout"));posts.splice(posts.indexOf("logout"),1);
    live=true;
    await visit("/register.html");
    await page.waitForSelector("[data-account] form");

@@ -19,16 +19,17 @@
   <h1>Organizer desk</h1>
   <p id="message" role="status">Checking access…</p>
   <form id="staff-email" hidden>
-    <label>Staff email<input type="email" name="email" autocomplete="email" required></label>
-    <label>Email code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required></label>
-    <button>Verify email</button>
+    <label>Staff email<input type="email" name="email" autocomplete="email" placeholder="you@example.com" required></label>
+    <label id="code-field" hidden>Email code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required disabled></label>
+    <button type="submit">Send sign-in code</button>
+    <p class="hint">Each code works once. Use the latest email from Hackwarts.</p>
+    <div class="line">
+      <button id="resend" type="button" hidden>Resend code</button>
+      <button id="change-address" type="button" hidden>Change email</button>
+      <button id="have-code" type="button">I already have a new code</button>
+    </div>
   </form>
-  <form id="step-up" hidden>
-    <button type="button" id="enroll">Set up an authenticator</button>
-    <p id="factor-help" hidden>Enter this private setup key into your authenticator app. Then enter the six-digit code below. Never share this key.<br><code id="factor-key"></code></p>
-    <label>Authenticator code<input autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></label>
-    <button>Verify staff access</button>
-  </form>
+  <button id="staff-logout" type="button" hidden>Sign out</button>
   <noscript>Enable JavaScript to check your staff session.</noscript>
   <div id="desk" hidden>
     <section class="numbers" id="numbers" aria-label="Registration summary"></section>

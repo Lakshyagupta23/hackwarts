@@ -25,9 +25,9 @@ The production database is **Hackwart** in Ireland. The first three migrations (
 
 **Do not replay the installed SQL against Hackwart.** The first three migrations have no ledger entries. The remote ledger records event_operations at `20261215111739`, registration_roster at `20261215111755` and registration_access at `20261215112202`. The local timestamps differ. Compare the installed definitions with the six corresponding files before reconciling versions and reviewing a CLI dry run. Never reset the hosted database. Staging and restore rehearsal remain open.
 
-**Private setup** — The mail and first administrator migrations are installed (remote versions `20261215131252` and `20261215131751`). Owl Post v2 is deployed with an extra private sender check. Preserve this restriction in any redeployment. Participant mail, submissions and registration are disabled. The API accepts a pre-issued email code only for `HACKWARTS_SETUP_EMAIL` during setup. It cannot send a code in this mode. Keep that setting and the designated mailbox out of version control.
+**Private setup** — The mail and first administrator migrations are installed (remote versions `20261215131252` and `20261215131751`). Owl Post v2 is deployed with an extra private sender check. Preserve this restriction in any redeployment. Participant mail, submissions and registration are disabled. The `staff_email_sign_in` migration (remote `20261215134703`) allows verified OTP sessions. During setup only `HACKWARTS_SETUP_EMAIL` can request or redeem a code. The mailbox must already have a Supabase account. Keep that setting and the designated mailbox out of version control.
 
-Use `/admin#verify` with the designated account and its emailed code. Enroll a personal authenticator and verify the second factor. The first successful authorized desk read consumes the private database reservation and audits the assignment. Check the role, remove the setup variable when normal sign-in is ready and redeploy. An account change later requires an explicit role transfer. A consumed reservation cannot restore removed access.
+Open `/admin` and request a new code with the designated staff email. Each code works once. Existing sessions are checked first. The first authorized desk read consumes the private reservation and audits the initial grant. Removing a role does not reactivate that reservation. A later transfer requires an explicit database role change. Remove the setup variable when general sign-in is ready.
 
 ### Development and deployment
 
@@ -45,11 +45,11 @@ Use `/admin#verify` with the designated account and its emailed code. Enroll a p
 | GET /api/ready | Checks the configured event is readable. Returns 503 when unavailable. |
 | GET /api/event | Public schedule fields for hackwarts-2027 and an effective registration switch. Apply the time window separately. |
 | GET /api/auth | Read the verified session email |
-| POST /api/auth | Same-origin actions for email send/verify (gated), refresh, logout, staff TOTP enrollment and step-up |
+| POST /api/auth | Same-origin actions for email send/verify (gated), refresh, logout, and session verification |
 | POST /api/registrations | Authenticated leader and existing form payload, with server and database checks |
 | GET /api/receipt | Latest registration reference, status and timestamp for the verified leader |
 | GET /api/team | Verified account's profile, invitation inbox and current roster. Only the leader can see outgoing addresses. |
-| POST /api/operations | Authenticated room reads and version-checked journal saves. Staff-only review, export, schedule, notices and mail operations require step-up and the staff switch. |
+| POST /api/operations | Authenticated room reads and version-checked journal saves. Staff-only review, export, schedule, notices and mail operations require a verified staff session, event role and the staff switch. |
 | POST /api/submissions | Versioned team drafts, private PDFs, finalization, schedules and submitted snapshots. Requires the submission switch. Staff commands also require the staff switch and step-up. |
 | POST /api/team | Accept, decline, edit profile, leave, edit team, invite, renew, cancel, remove or replace. Requires the configured origin, enabled registration and a verified account. |
 
@@ -63,11 +63,11 @@ Supabase reports [no direct policies](https://supabase.com/docs/guides/database/
 
 ### Before enabling accounts
 
-The owner asked to keep email login off. Both server flags default off. Public builds also keep `AUTH_ENABLED: false` and `API_URL: null` in browser config. The database has an independent registration switch. Keep the database switch off even when testing UI changes. Direct database RPCs enforce the event switch, verified identity and server time.
+Public student sign-in and registration are paused. Hosted builds connect to the API. Staff sign-in is separate. The application and database check the current event and verified account.
 
-1. Arrange a verified sender and custom SMTP. The dashboard currently locks template edits and shows a link template. In an isolated test environment configure six-digit codes for both new and returning users, provider rate limits, expiry and appropriate abuse protection. Test delivery to controlled inboxes before changing production.
+1. Gmail SMTP and both sign-in code templates are configured. Test rate limits, delivery and expiry before public sign-in.
 2. Test the sign-in and recovery flow on two physical devices. The API uses Secure, HttpOnly cookies, validates writes against the exact site origin and verifies the user with Supabase. Check resend limits, code expiry, logout, shared-device account changes, session expiry and provider outages. Add protection for peak requests behind the shared server before opening sign-in.
-3. For initial staff setup, verify the intended user's identity and completed MFA enrollment out of band. Only the database owner should insert the first event-scoped `super_admin` assignment, using the verified auth UUID and event UUID. Record the grant in the audit trail. A privileged role is visible only at assurance level `aal2`. No staff management API or MFA enrollment UI exists yet. Require the same checks in every future staff mutation.
+3. Verify that an unrelated account cannot claim the reserved role or download the workbook. A confirmed mailbox and a matching signed OTP session are required for email-only staff access. Keep the Gmail account protected and rotate potentially exposed App Passwords.
 4. Confirm the eligibility, capacity, invited-member verification, retention and consent rules. The schema enforces one active membership per event, including the leader. Invitation rows are pending only. The registration transaction stores a normalized payload digest, returns the original receipt for an identical retry and rejects changed data for a reused token.
 5. Rehearse the complete launch checklist in the [roadmap](../BACKEND_ROADMAP.md). Confirm the application settings, demo copy and tests together. Pause the event in the database first if collection must stop.
 

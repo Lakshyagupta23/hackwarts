@@ -24,7 +24,15 @@ section,details,dialog{border:1px solid #977949;background:#0a211ef5;color:inher
 .numbers strong{display:block;font:700 42px/1 Library,serif}
 button,input,select,textarea{font:inherit;border-radius:5px;padding:10px 13px;border:1px solid #977949;background:#061713;color:#fff4dd;max-width:100%;min-width:0}
 input,textarea{width:100%}
-#step-up{max-width:320px}
+#staff-email{display:grid;gap:16px;max-width:440px;padding:clamp(16px,4vw,28px);background:#102b25;border:1px solid #947648;border-radius:10px}
+#staff-email label{display:grid;gap:6px;color:#f4d793}
+#staff-email input{font-size:16px}
+#staff-email input:read-only{opacity:.82}
+#staff-email .hint{margin:0}
+#staff-email button[type=button]{background:transparent;color:#f4d793;border-color:#997843;padding:8px 12px}
+#staff-email button[type=button]:hover{background:#1b4035}
+#staff-email .line{display:flex;flex-wrap:wrap;gap:10px}
+#staff-logout{margin-bottom:14px}
 input::placeholder{color:#c2bca9}
 .line input{flex:1 1 255px}
 label{display:grid;gap:6px;margin:10px 0}

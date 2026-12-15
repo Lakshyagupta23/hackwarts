@@ -36,55 +36,27 @@ test("verified sessions stay independent of the email delivery switch",async()=>
   expect((await auth.fetch(request(undefined,"__Host-hw_access=sample.access"))).status).toBe(200);
 });
 
-test("private setup verifies only a pre-issued code for the configured account",async()=>{
+test("private organizer sign-in sends only to the designated existing user",async()=>{
   vi.stubEnv("HACKWARTS_EMAIL_AUTH","off");
   vi.stubEnv("HACKWARTS_SETUP_EMAIL",user.email);
   vi.stubEnv("HACKWARTS_STAFF","on");
   const body={action:"verify",email:user.email,code:"12345678"};
+  const send={action:"send",email:user.email.toUpperCase()};
   expect((await auth.fetch(request({...body,email:"other@example.test"}))).status).toBe(503);
-  expect((await auth.fetch(request({action:"send",email:user.email}))).status).toBe(503);
+  expect((await auth.fetch(request({...send,email:"other@example.test"}))).status).toBe(202);
+  expect((await auth.fetch(request({action:"enroll"}))).status).toBe(422);
+  expect((await auth.fetch(request({action:"step_up",code:"123456"}))).status).toBe(422);
   expect(api).not.toHaveBeenCalled();
+  respond({});
+  expect((await auth.fetch(request(send))).status).toBe(202);
+  expect(JSON.parse(api.mock.lastCall![1].body)).toEqual({email:user.email,create_user:false});
+  respond({},429);
+  expect((await auth.fetch(request(send))).status).toBe(429);
   respond(session);
   expect((await auth.fetch(request(body))).status).toBe(200);
   expect(String(api.mock.lastCall![0])).toContain("/auth/v1/verify");
-});
-
-test("staff step-up only uses a verified authenticator and renews HttpOnly cookies",async()=>{
-  const step=()=>auth.fetch(request({action:"step_up",code:"123456"},"__Host-hw_access=sample.access"));
-  vi.stubEnv("HACKWARTS_STAFF","off");
-  expect((await step()).status).toBe(503);
-  expect(api).not.toHaveBeenCalled();
-  vi.stubEnv("HACKWARTS_STAFF","on");
-  const id=crypto.randomUUID(), challenge=crypto.randomUUID();
-  respond(user);
-  respond({...user,factors:[{id,status:"unverified",factor_type:"totp"}]});
-  expect((await step()).status).toBe(403);
-  respond(user);
-  respond({...user,factors:[{id,status:"verified",factor_type:"totp"}]});
-  respond({id:challenge});
-  respond(session);
-  const verified=await step();
-  expect(await verified.json()).toEqual({email:user.email});
-  expect(verified.headers.getSetCookie()).toHaveLength(2);
-  expect(String(api.mock.lastCall![0])).toContain("/factors/"+id+"/verify");
-  expect(JSON.parse(api.mock.lastCall![1].body).challenge_id).toBe(challenge);
-});
-
-test("first authenticator setup checks staff eligibility and verifies only that enrollment",async()=>{
-  vi.stubEnv("HACKWARTS_STAFF","on");
-  const call=(body:object)=>auth.fetch(request(body,"__Host-hw_access=test"));
-  const enroll={action:"enroll"},id=crypto.randomUUID(),secret="SAMPLEKEY";
-  respond(user);respond(user);respond(false);
-  expect((await call(enroll)).status).toBe(403);
-  respond(user);respond(user);respond(true);respond({id,totp:{secret}});
-  const result=await call(enroll);
-  expect(await result.json()).toEqual({id,secret});
-  expect(result.headers.get("cache-control")).toContain("no-store");
-  const profile={...user,factors:[{id,status:"unverified",factor_type:"totp"}]};
-  respond(user);respond(profile);
-  expect((await call({action:"step_up",code:"123456",enrollment:crypto.randomUUID()})).status).toBe(403);
-  respond(user);respond(profile);respond({id:crypto.randomUUID()});respond(session);
-  expect((await call({action:"step_up",code:"123456",enrollment:id})).status).toBe(200);
+  respond({},403);
+  expect((await auth.fetch(request(body))).status).toBe(401);
 });
 
 test("health is independent of database availability and enforces method",async()=>{
