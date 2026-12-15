@@ -16,18 +16,26 @@ export default endpoint(["GET","POST"], async request => {
   requireAuth();
   if (action.action === "logout") return signOut(request);
   if (action.action === "refresh") return renew(request);
-  // General sign-in stays closed during setup. Only the configured staff
-  // mailbox can request or redeem an OTP. The database separately checks roles.
-  const general = process.env.HACKWARTS_EMAIL_AUTH==="on";
-  const staff = process.env.HACKWARTS_STAFF==="on" &&
-    action.email===process.env.HACKWARTS_SETUP_EMAIL?.trim().toLowerCase();
+  // During setup only invited or reserved accounts and active admins may request a code.
+  // The database verifies role and session independently on every admin request.
+  let general=process.env.HACKWARTS_EMAIL_AUTH==="on";
+  const proof=process.env.HACKWARTS_LOGIN_KEY;
+  let scope="none";
+  if(!general&&proof){
+    const result=await provider("/rest/v1/rpc/login_scope",undefined,{proof,address:action.email});
+    if(!result.ok)throw new Failure(503,"unavailable");
+    scope=await result.json();
+    general=scope==="public";
+  }
+  const staff=process.env.HACKWARTS_STAFF==="on" && (proof?
+    ["admin","invite"].includes(scope):action.email===process.env.HACKWARTS_SETUP_EMAIL?.trim().toLowerCase());
   if (!general && !staff) {
-    if (action.action==="send" && process.env.HACKWARTS_STAFF==="on" && process.env.HACKWARTS_SETUP_EMAIL)
+    if (action.action==="send" && process.env.HACKWARTS_STAFF==="on" && (proof||process.env.HACKWARTS_SETUP_EMAIL))
       return json({sent:true},202); // Do not disclose which address has access.
     throw new Failure(503,"email_sign_in_disabled");
   }
   if (action.action === "send") {
-    const result = await provider("/auth/v1/otp", undefined, {email:action.email,create_user:general},12000);
+    const result = await provider("/auth/v1/otp", undefined, {email:action.email,create_user:general||scope==="invite"},12000);
     if (!result.ok) throw new Failure(503,"delivery_unavailable");
     return json({sent:true},202);
   }

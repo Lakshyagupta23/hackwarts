@@ -11,8 +11,9 @@ async function check(path, expected, method="GET") {
   assert.deepEqual(await check("/api/ready",200),{status:"ready"});
   const event = await check("/api/event",200);
   assert.equal(event.slug,"hackwarts-2027");
-  assert.equal(event.registration_enabled,false,"Registration must stay paused until launch");
-  assert.equal(event.email_sign_in,false,"Email sign-in is deferred");
+  assert.equal(typeof event.registration_enabled,"boolean");
+  assert.equal(typeof event.email_sign_in,"boolean");
+  if(event.registration_enabled)assert(event.email_sign_in,"Registration needs sign-in");
   const config=await fetch(origin+"/js/config.js",{cache:"no-store"});
   assert((await config.text()).includes("HOSTED: true"),"Connected browser build required");
   await check("/api/auth",401);
@@ -36,5 +37,5 @@ async function check(path, expected, method="GET") {
   await check("/scripts/rehearsal.ts",404);
   await check("/server/session.ts",404);
   await check("/package.json",404);
-  console.log("API healthy, event available, registration disabled, private files excluded");
+  console.log("API healthy, event available, anonymous access blocked, private files excluded");
 })().catch(err=>{console.error(err.message);process.exitCode=1;});

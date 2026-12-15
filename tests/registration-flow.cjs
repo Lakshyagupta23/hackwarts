@@ -1,8 +1,8 @@
 // Fresh, synthetic local accounts only. Run after the standard rehearsal.
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
-const {unzipSync,strFromU8}=require("fflate");
-const base="http://127.0.0.1:"+(process.env.HW_REHEARSAL_PORT==="8792"?8792:8791);
+const {unzipSync,strFromU8,zipSync,strToU8}=require("fflate");
+const base="http://127.0.0.1:"+(/^879[2-9]$/.test(process.env.HW_REHEARSAL_PORT||"")?Number(process.env.HW_REHEARSAL_PORT):8791);
 (async()=>{
  const browser=await chromium.launch({channel:"chrome"});
  try{
@@ -81,7 +81,7 @@ const base="http://127.0.0.1:"+(process.env.HW_REHEARSAL_PORT==="8792"?8792:8791
    await page.getByText("Registration and schedule",{exact:true}).click();
    await page.click("#pause");await confirm();
    await page.getByText("Registration paused",{exact:true}).waitFor();
-   await page.selectOption("#entries select","shortlisted");
+   await page.selectOption("#entries select[aria-label]","shortlisted");
    await page.getByText("Publish status",{exact:true}).click();await confirm();
    await page.locator("#entries").getByText(/3\/3 members · Shortlisted/).waitFor();
    await page.click("#workbook");
@@ -93,10 +93,39 @@ const base="http://127.0.0.1:"+(process.env.HW_REHEARSAL_PORT==="8792"?8792:8791
    assert(rows.includes("Register &amp; export")&&rows.includes("+919000000888")&&rows.includes("Shortlisted"));
    assert(rows.indexOf("second@example.test")<rows.indexOf("third@example.test"));
    if(process.env.HW_SCREENSHOTS)await file.saveAs("dist/Hackwarts-sample.xlsx");
+   xlsx["xl/worksheets/sheet1.xml"]=strToU8(rows.replace(">Shortlisted<",">Confirmed<"));
+   await page.click("#import summary");
+   await page.setInputFiles("#sheet",{name:"choices.xlsx",mimeType:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",buffer:Buffer.from(zipSync(xlsx))});
+   await page.click("#preview-sheet");
+   await page.locator("#changes h3, #changes:not(:empty)").first().waitFor();
+   assert.match(await page.innerText("#changes"),/1 change · 0 issues/);
+   await page.click("#changes button");await confirm();
+   const status=state=>page.locator("#entries").getByText("3/3 members · "+state,{exact:false}).waitFor();
+   await status("Confirmed");
+   await page.getByText("Cancel registration",{exact:true}).click();await confirm();
+   await status("Cancelled");
+   await page.getByText("Restore registration",{exact:true}).click();await confirm();
+   await status("Confirmed");
+   await page.click("#access summary");
+   await page.waitForSelector("#admins .entry");
+   await page.waitForSelector("#desk:not([inert])");
+   await page.fill("#add-admin [name=email]","newadmin@example.test");
+   await page.click("#add-admin button");await confirm();
+   await page.click("#admins button");await confirm();
+   await page.locator("#admins button").waitFor({state:"detached"});
+   await page.click("#email-panel summary");
+   await page.waitForSelector("#campaigns:not(:empty)");
+   await page.waitForSelector("#desk:not([inert])");
+   await page.fill("#announce [name=subject]","Practice only");
+   await page.fill("#announce [name=message]","Sample announcement.");
+   await page.click("#announce button");
+   await page.locator("#confirm[open]").waitFor().catch(async e=>{console.error(await page.innerText("#message"),errors);throw e;});
+   assert.match(await page.innerText("#question"),/individual emails/);
+   await page.click("#confirm button:first-of-type");
    await go("/dashboard.html");
    await page.click('button[data-panel="team"]');
-   await box.getByText(/Roster complete · shortlisted/).waitFor();
+   await box.getByText(/Roster complete · confirmed/).waitFor();
    assert.deepEqual(errors,[]);
-   console.log("Registration, two acceptances, profile correction, search, manual selection and workbook verified");
+   console.log("Registration, two acceptances, profile correction, search, manual selection Excel round trip, restoration, access and email preview verified");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

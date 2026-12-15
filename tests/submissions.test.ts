@@ -54,7 +54,7 @@ test("private files, conflicts, stale saves, independent deadlines, frozen revie
   for(const f of readdirSync("supabase/migrations").sort())await run(readFileSync("supabase/migrations/"+f,"utf8"));
   await run(readFileSync("tests/pg-open.sql","utf8"));
   for(const [i,id] of users.entries())await db.query("insert into auth.users values($1,$2,now())",[id,i+"@example.test"]);
-  for(const [i,role] of [[3,"reviewer"],[4,"super_admin"]] as const)
+  for(const [i,role] of [[4,"super_admin"]] as const)
     await db.query("insert into event_roles select id,$1,$2 from events",[users[i],role]);
   const info={name:"Leader",college:"IPEC",phone:"+919000000001",year:"1st Year",track:"Create",course:"CS",consent:"on"};
   for(const i of [0,2]){
@@ -119,9 +119,9 @@ test("private files, conflicts, stale saves, independent deadlines, frozen revie
   expect(files.has(String(file))).toBe(true);
   await as(3,"aal1");
   await expect(call("inspect",{entry})).rejects.toThrow(/forbidden/);
-  await as(3);
+  await as(4);
   const view=await processFile({action:"inspect",round:"round1",entry},storage);
-  expect(view).toMatchObject({url:"signed-for-60",fields:{project:"Frozen"},history:null,version:2});
+  expect(view).toMatchObject({url:"signed-for-60",fields:{project:"Frozen"},version:2});
   await as(0);
   expect(await call("freeze",{version:2,team})).toEqual(receipt);
   expect((await call("save",{...save,round:"final"})).version).toBe(1);

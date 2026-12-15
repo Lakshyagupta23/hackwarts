@@ -25,7 +25,7 @@
     const response=await fetch(command.round?"/api/submissions":"/api/operations",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(command)});
     if(!response.ok){
       const error=(await response.json().catch(()=>({}))).error;
-      throw ["incomplete","pause_first"].includes(error)?error:response.status;
+      throw ["incomplete","pause_first","protected_admin","already_admin","schedule_closed","audience_changed","invalid_batch"].includes(error)?error:response.status;
     }
     return ["export","workbook"].includes(command.action)?response.blob():response.json();
   }
@@ -43,12 +43,18 @@
         if(status===401)showCode(false);
       }
       message.textContent=({
+        protected_admin:"You cannot remove yourself or the last super admin.",
+        already_admin:"This account already has access.",
+        schedule_closed:"Update the registration deadline before reopening.",
+        audience_changed:"Recipients have changed. Preview your email again.",
+        invalid_batch:"A decision is invalid or outdated. Download a fresh workbook and review again.",
         incomplete:"At least three students must join before a team can be shortlisted or confirmed.",
         pause_first:"Wait for registration to close or pause it before publishing selection results.",
-        401:"Sign in with your staff email to open the desk.",
-        403:"This account cannot access the desk. Sign out to use a different staff email.",
+        401:"Sign in with your admin email to open the portal.",
+        403:"This account cannot access the portal. Sign out to use a different admin email.",
         409:"The record changed or is locked. Refresh to see the latest version.",
         422:"Check the dates, selection and audit reason.",
+        413:"This import is too large. Import a smaller group of changes.",
         503:"Staff access is currently closed."
       })[status]||"Could not confirm the result. Refresh before trying again.";
       message.scrollIntoView({block:"nearest"});
@@ -118,7 +124,7 @@
     $("#filter input").placeholder=data.admin?"Team, name, email, phone, college or reference":"Team, reference, college or track";
     $("#filter select").hidden=!data.admin;
     $("#selection-note").textContent=data.admin?"Publish manual decisions after registration closes or is paused. Teams see their status in the Common Room. No email is sent.":"";
-    $("#role").textContent="HackSphere  ✦  "+(data.admin?"Administrator":data.staff?"Organizer":"Reviewer");
+    $("#role").textContent="HackSphere  ✦  Super admin";
     const stats=$("#numbers");
     stats.replaceChildren();
     for(const [key,label] of Object.entries({teams:"Teams",members:"Joined students",incomplete:"Incomplete rosters"})){
@@ -147,6 +153,7 @@
           add(roster,"h3",p.name+" · "+(p.leader?"Leader":p.state));
           add(roster,"div",[p.email,p.phone].filter(Boolean).join(" · "));
           add(roster,"small",[p.college,p.course,p.year].filter(Boolean).join(" · "));
+          if(p.state==="Joined")editStudent(roster,r,p);
         }
       }
       const controls=add(row,"div",undefined,"line");
@@ -163,6 +170,13 @@
         select.disabled=data.enabled && Date.now()<Date.parse(data.dates[1]);
         select.onchange=()=>{save.disabled=select.value===r.status;};
       }
+      if(data.admin){
+        const cancelled=r.status==="cancelled";
+        button(controls,cancelled?"Restore registration":"Cancel registration",()=>ask(
+          cancelled?"Restore this registration?":"Cancel this registration?",r.team+" · "+r.reference+"\n"+
+            (cancelled?"Reinstate its prior status and keep the same roster.":"Keep the roster for recovery. Block team changes and exclude this team from announcements."),
+          {action:cancelled?"restore_entry":"cancel_entry",id:r.id,previous:r.status})).className="subtle";
+      }
       if(HW_CONFIG.SUBMISSIONS)for(const [round,label] of Object.entries(rounds)){
         button(controls,label,()=>run(()=>inspect(r,round)));
       }
@@ -177,6 +191,8 @@
     if(data.staff){
       $("#gate").textContent=data.enabled?"Registration switch enabled":"Registration paused";
       $("#pause").hidden=!data.enabled;
+      $("#resume").hidden=data.enabled;
+      $("#resume").textContent=Date.now()<Date.parse(data.dates[0])?"Enable scheduled opening":"Reopen registration";
       $("#dates").replaceChildren();
       const fields=["open","close","start","end"];
       ["Registration opens","Registration closes","Event starts","Event ends"].forEach((label,i)=>{
@@ -196,6 +212,130 @@
     ready=true;desk.hidden=false;$("#staff-email").hidden=true;$("#staff-logout").hidden=false;
     message.textContent=note;
   }
+  function editStudent(parent,row,student){
+    const editor=add(parent,"form",undefined,"edit-student");
+    editor.hidden=true;
+    const original={};
+    for(const [key,label] of Object.entries({name:"Name",phone:"Phone",college:"College",course:"Course / branch",year:"Year of study"})){
+      original[key]=student[key]??null;
+      const field=add(editor,"label",label);
+      const node=add(field,key==="year"?"select":"input");
+      if(key==="year")for(const option of ["1st Year","2nd Year","3rd Year","4th Year","Postgraduate"])node.add(new Option(option,option));
+      else node.maxLength=key==="phone"?25:180;
+      node.name=key;node.required=true;node.value=student[key]||"";
+      if(key==="phone")node.type="tel";
+    }
+    add(editor,"button","Review correction").type="submit";
+    const toggle=button(parent,"Edit student",()=>{
+      editor.hidden=!editor.hidden;toggle.textContent=editor.hidden?"Edit student":"Discard changes";
+      if(!editor.hidden)for(const [k,v] of Object.entries(original))editor.elements.namedItem(k).value=v||"";
+    });
+    toggle.className="subtle";
+    editor.onsubmit=e=>{
+      e.preventDefault();
+      const profile=values(editor);
+      for(const k in profile)profile[k]=profile[k].trim();
+      if(!/^[+]?\d{8,15}$/.test(profile.phone.replace(/[ ()-]/g,""))){
+        editor.elements.namedItem("phone").focus();message.textContent="Use 8–15 digits for the phone number.";message.scrollIntoView();return;
+      }
+      const edits=Object.keys(profile).filter(k=>profile[k]!==original[k]);
+      if(!edits.length){toggle.click();return;}
+      ask("Correct student details?",student.email+" · "+row.team+"\n"+edits.map(k=>title(k)+" · "+(original[k]||"—")+" → "+profile[k]).join("\n"),
+        {action:"correct",id:row.id,email:student.email,previous:original,profile});
+    };
+  }
+  const previewBox=$("#changes");
+  $("#sheet").onchange=()=>previewBox.replaceChildren();
+  $("#preview-sheet").onclick=()=>run(async()=>{
+    previewBox.replaceChildren();
+    let rows;
+    try{rows=await window.readHackwartsDecisions($("#sheet").files[0]);}
+    catch(e){previewBox.textContent=e instanceof RangeError||e instanceof TypeError?"Unable to read the workbook. Download a fresh export.":e.message;return;}
+    const items=await call({action:"preview",rows});
+    const issues=items.filter(r=>r.issue);
+    add(previewBox,"h3",items.length+(items.length===1?" change":" changes")+" · "+issues.length+(issues.length===1?" issue":" issues"));
+    const results=add(previewBox,"div",undefined,"scroll-preview");
+    for(const item of [...issues,...items.filter(r=>!r.issue)]){
+      const row=add(results,"div",undefined,item.issue?"issue":"");
+      add(row,"strong",item.team||item.ref);
+      add(row,"div",title(item.previous)+" → "+title(item.status)+(item.issue?" · "+item.issue:""));
+    }
+    if(issues.length){add(previewBox,"p","Correct these issues and preview again. No decisions were published.");return;}
+    button(previewBox,"Publish "+items.length+(items.length===1?" decision":" decisions"),()=>ask("Publish all decisions?",
+      "The Common Room will show the new status for "+items.length+(items.length===1?" team.":" teams.")+" This does not send email.",{action:"bulk",rows}));
+  });
+  async function admins(){
+    const data=await call({action:"admins"}),list=$("#admins");list.replaceChildren();
+    for(const account of [...data.active,...(data.pending||[])]){
+      const row=add(list,"div",undefined,"entry");
+      const person=add(row,"div");
+      add(person,"strong",account.email+(account.self?" (you)":""));
+      const pending=!!account.expires;
+      add(person,"div",pending?(Date.parse(account.expires)<Date.now()?"Expired":"Pending until "+date(account.expires)+" IST"):"Super admin","hint");
+      if(!account.self)button(row,pending?"Revoke invitation":"Remove access",()=>ask("Remove administrator access?",
+        account.email+" will lose access to the admin portal. Student records will be kept.",{action:pending?"revoke_invite":"revoke_admin",id:account.id}));
+    }
+  }
+  $("#add-admin").onsubmit=e=>{
+    e.preventDefault();const address=values(e.target).email.trim().toLowerCase();
+    ask("Grant full admin access?",address+" will be able to export student contacts, publish decisions, email participants and manage other admins after verifying this address. Check the spelling carefully.",
+      {action:"grant_admin",email:address});
+  };
+  $("#copy-address").onclick=async e=>{
+    const link=new URL("/admin",location.origin).href;
+    try{await navigator.clipboard.writeText(link);e.target.textContent="Link copied";}
+    catch{e.target.textContent=link;}
+  };
+  let cursor;
+  async function audit(more=false){
+    const list=$("#history");
+    const rows=await call({action:"history",cursor:more?cursor:undefined});
+    if(!more)list.replaceChildren();
+    if(!rows.length)add(list,"p",more?"No older activity.":"No activity recorded.");
+    for(const item of rows){
+      const line=add(list,"article");
+      add(line,"strong",title(item.action.replaceAll("."," · "))+" · "+date(item.created_at)+" IST");
+      const target=item.status?item.item+" · "+title(item.previous)+" → "+title(item.status):item.summary||item.item;
+      add(line,"div",(item.actor_email||"System")+" · "+target);
+      if(item.reason)add(line,"p",item.reason,"hint");
+    }
+    cursor=rows.at(-1)?.cursor;$("#older").hidden=rows.length<40;
+  }
+  $("#older").onclick=()=>run(()=>audit(true));
+  $("#reload-log").onclick=()=>run(()=>audit());
+  async function campaigns(){
+    const list=$("#campaigns"),data=await call({action:"campaigns"});
+    list.replaceChildren();
+    if(!data.length)add(list,"p","No announcements queued yet.","hint");
+    for(const c of data){
+      const row=add(list,"div",undefined,"entry"),info=add(row,"div");
+      add(info,"strong",c.subject);
+      add(info,"div",date(c.created)+" IST · "+c.sent+" sent · "+c.queued+" queued · "+c.failed+" delivery issues · "+c.cancelled+" cancelled");
+      if(c.queued)button(row,"Stop remaining emails",()=>ask("Stop this announcement?",c.subject+" · Messages already in progress may still arrive.",{action:"stop_mail",id:c.id}));
+    }
+  }
+  $("#check-mail").onclick=()=>run(campaigns);
+  $("#announce").onsubmit=e=>{
+    e.preventDefault();
+    const form=e.target,payload=values(form),audience=form.elements.audience.selectedOptions[0].text;
+    payload.subject=payload.subject.trim();payload.message=payload.message.trim();
+    if(!payload.subject||!payload.message)return;
+    run(async()=>{
+      const info=await call({action:"recipients",audience:payload.audience});
+      if(!info.count){message.textContent="No eligible recipients for this audience.";message.scrollIntoView();return;}
+      ask("Queue "+info.count+" individual emails?",audience+" · "+Math.ceil(info.count/150)+" day(s) minimum at full capacity\n\nHackwarts · "+payload.subject+"\n\n"+payload.message+"\n\nOpen the Common Room →\nHackwarts · HackSphere · IPEC, Ghaziabad",
+        {action:"announce",...payload,stamp:info.stamp,id:crypto.randomUUID()});
+    });
+  };
+  $("#resume").onclick=()=>ask("Enable registration?",
+    "Student email sign-in will be available. Registration and team changes will follow the published opening and closing times. Pausing later will keep sign-in available.",
+    {action:"resume"});
+  const panels={"#access":admins,"#activity":audit,"#email-panel":campaigns};
+  for(const [id,refresh] of Object.entries(panels))$(id).ontoggle=()=>{if($(id).open)run(refresh);};
+  for(const link of document.querySelectorAll(".tools-nav a"))link.onclick=e=>{
+    e.preventDefault();
+    const box=$(link.hash);if(box.tagName==="DETAILS")box.open=true;box.scrollIntoView();
+  };
   function ask(question,preview,command){
     $("#question").textContent=question;
     $("#preview").textContent=preview;
@@ -215,7 +355,11 @@
           message.textContent="Export prepared.";
         }else{
           if(command.action==="publish")$("#notice").reset();
-          await load("Changes saved.");
+          if(command.action==="announce")$("#announce").reset();
+          if(command.action==="grant_admin")$("#add-admin").reset();
+          if(command.action==="bulk"){$("#sheet").value="";previewBox.replaceChildren();}
+          await load(command.action==="announce"?"Announcement queued. Monitor delivery in Recent sends.":"Changes saved.");
+          for(const [id,refresh] of Object.entries(panels))if($(id).open)await refresh();
           if(command.action==="window")await windows();
         }
       });

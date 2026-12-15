@@ -12,10 +12,10 @@ Hackwarts is a 24-hour student hackathon run by HackSphere at IPEC, Ghaziabad. K
 | Phase 0 baseline | [1518e34](https://github.com/Lakshyagupta23/hackwarts/commit/1518e3408079d78a8f35c8689ede63a74bddb01c) · [successful Phase 0 deployment](https://github.com/Lakshyagupta23/hackwarts/actions/runs/49473543492) |
 | Production | [hackwarts-cyan.vercel.app](https://hackwarts-cyan.vercel.app/) · Vercel project `hackwarts` · GitHub Actions deploys the tested bundle |
 | Running today | The connected production bundle uses the live schedule and verified sessions. The rehearsal is local only. |
-| Backend | Hackwart in Ireland has the foundation, registration, team, event operations, roster and staff enrollment migrations. See [deployment notes](docs/backend-handoff.md) before applying SQL. |
+| Backend | Hackwart in Ireland has the foundation, registration, team, event operations, roster, staff enrollment and super admin tooling migrations. See [deployment notes](docs/backend-handoff.md) before applying SQL. |
 | Open work | Gmail SMTP configured. Owl Post accepted one controlled test. Participant mail, general sign-in and registration remain off. The first administrator is reserved privately, pending the first verified email sign-in at `/admin`. |
 | Local rehearsal | Run `npm run rehearse` for the [desk, Common Room and email gallery](docs/owl-post.md) and [project submissions](docs/submissions.md). Everything runs on disposable fixtures. |
-| Current scope | Registration, team information and edits, email, the organizer desk and release testing. Organizers handle judging and scores in Word or Excel and receive project links through Drive. Keep project submissions disabled. |
+| Current scope | Registration, team information and edits, email, the [super admin portal and Excel workflow](docs/registration.md) and release testing. Organizers handle judging and scores in Word or Excel and receive project links through Drive. Keep project submissions disabled. |
 | Next task | Complete the [private administrator setup](docs/backend-handoff.md), confirm receipt, rotate both App Passwords, then run the [release checks](docs/registration.md) before public sign-in. |
 
 ### Paste this into a new assistant
@@ -138,7 +138,7 @@ The APIs and tables below are proposed implementation targets. Record changes to
 - [ ] Configure Supabase Auth email codes and a test mail transport. Arrange a verified sending domain and production SMTP early because real login depends on email delivery.
 - [ ] Build Owl Post sign-in, verification, resend cooldown, expiry, logout and access recovery on another device. Treat Google sign-in as optional.
 - [ ] Verify identity on the server for every private operation. Protect session cookies, handle expiry and protect cookie-based writes against cross-site requests. Limit repeated login attempts and redact sensitive data.
-- [ ] Scope participant, volunteer, judge, reviewer, organizer and super-admin roles. Require stronger authentication for privileged accounts. Document how the first administrator is provisioned.
+- [x] Limit roles to participant and super admin. Require a verified staff session and a private initial grant. Other admins can be invited and removed in the portal.
 
 **Exit check** — A test student signs in on two devices. Invalid, reused and expired codes fail. Logout ends access. Students cannot grant themselves privileges or read another team's records.
 

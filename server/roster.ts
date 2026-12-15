@@ -18,6 +18,7 @@ function sheets(entries:Team[]):Sheet[]{
     const header=(i===1?"Leader":"Member "+i)+" · "+label;
     teams.columns.push([header,Math.max(width,header.length+5)]);
   }
+  teams.columns.push(["Original status",20]);
   const students:Sheet={name:"Students",columns:[...ids,["Position",15],...people,["Registered (IST)",23]],rows:[]};
   const invitations:Sheet={name:"Invitations",columns:[...ids,["Invited name",28],["Invited email",35],
     ["Invitation status",22],["Expires (IST)",23]],rows:[]};
@@ -30,6 +31,8 @@ function sheets(entries:Team[]):Sheet[]{
     const roster=[...joined,...pending];
     teams.rows.push([...base,created,t.size,joined.length,pending.length,joined.length===t.size?"Complete":"Incomplete",
       t.consent,...roster.flatMap(p=>p.state==="Joined"?details(p):[p.name+" (pending)",p.email,null,null,null,null])]);
+    while(teams.rows.at(-1)!.length<teams.columns.length-1)teams.rows.at(-1)!.push(null);
+    teams.rows.at(-1)!.push(heading(t.status));
     joined.forEach((p,i)=>students.rows.push([...base,p.leader?"Leader":"Member "+(i+1),...details(p),created]));
     for(const p of t.people)if(p.state!=="Joined")invitations.rows.push([...base,p.name,p.email,p.state,p.expires?local(p.expires):""]);
   }
@@ -56,9 +59,10 @@ function worksheet(s:Sheet){
     });
     return '<row r="'+(i+1)+'" ht="'+(i?21:30)+'" customHeight="1">'+cells.join("")+'</row>';
   });
+  const validation=s.name==="Teams"&&s.rows.length?'<dataValidations count="1"><dataValidation type="list" allowBlank="0" showErrorMessage="1" sqref="D2:D'+(s.rows.length+1)+'"><formula1>"Submitted,Waitlisted,Shortlisted,Not selected,Confirmed"</formula1></dataValidation></dataValidations>':"";
   return '<worksheet xmlns="'+ns+'"><sheetPr><tabColor rgb="FF22554B"/></sheetPr><dimension ref="'+range+'"/>'+
     '<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>'+
-    '<cols>'+widths+'</cols><sheetData>'+rows.join("")+'</sheetData><autoFilter ref="'+range+'"/></worksheet>';
+    '<cols>'+widths+'</cols><sheetData>'+rows.join("")+'</sheetData><autoFilter ref="'+range+'"/>'+validation+'</worksheet>';
 }
 const styles='<styleSheet xmlns="'+ns+'"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'+
   '<font><b/><color rgb="FFFFE1A2"/><sz val="11"/><name val="Calibri"/></font></fonts>'+

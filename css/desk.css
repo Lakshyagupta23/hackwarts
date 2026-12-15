@@ -1,3 +1,28 @@
+.tools-nav{display:flex;gap:10px 24px;flex-wrap:wrap;border-block:1px solid #987949;padding:14px 0;margin:22px 0}
+.tools-nav a{font-size:14px;font-weight:600}
+#desk>details,#organizer>details,#records{scroll-margin-top:16px}
+#desk form:not(.line){display:grid;gap:13px}
+#add-admin label{flex:1 1 280px}
+#announce{margin-bottom:28px}
+#preview{white-space:pre-wrap;max-height:40vh;overflow:auto}
+#changes:not(:empty),#history,#campaigns,#admins{margin:18px 0}
+.scroll-preview{max-height:350px;overflow:auto;border-block:1px solid #94784c;margin:14px 0}
+.scroll-preview>div,#history article{padding:12px 0;border-bottom:1px solid #93744861}
+#history p{margin:6px 0}
+#desk .issue{color:#ffbb92}
+#desk .subtle{background:transparent;color:#efd290;padding:7px 10px;font-size:13px}
+#desk .subtle:hover{background:#214139}
+#desk .entry>div{min-width:0}
+#desk .entry>div:first-child{flex:1 1 300px}
+#desk .entry .line{justify-content:flex-start}
+#entries details button{margin:6px 0 14px}
+#desk .edit-student{margin-block:10px}
+#desk .edit-student label{font-size:13px;color:#edcd88}
+#desk .edit-student input{display:block;margin-top:4px}
+#desk select{max-width:100%}
+#desk #admins .entry{align-items:center}
+#staff-logout{float:right;margin-top:-60px}
+@media(max-width:650px){#staff-logout{float:none;margin-top:0}#desk .entry>div{max-width:100%}#desk .line{gap:10px}.tools-nav{gap:10px 16px}}
 @font-face{font-family:Inter;src:url("../assets/fonts/inter-latin-wght-normal.woff2") format("woff2");font-display:swap}
 @font-face{font-family:Library;src:url("../assets/fonts/cormorant-garamond-latin-wght-normal.woff2") format("woff2");font-display:swap}
 *{box-sizing:border-box}

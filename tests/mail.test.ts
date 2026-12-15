@@ -17,6 +17,11 @@ test("each email has one recipient, a fixed destination and a plain-text alterna
       expect(part.includes("#invite="+job.invite)).toBe(kind==="invitation");
     }
   }
+  const news=letter({...job,kind:"announcement",announcement:{subject:"Finals & <teams>",body:"A <script>hello</script>"}},sender);
+  expect(news.html).toContain("&lt;script&gt;");
+  expect(news.text).toContain("A <script>");
+  expect(news.to.address).toBe(job.recipient);
+  expect(()=>letter({...job,kind:"announcement",announcement:{subject:"bad\\n".replace("\\n","\n")+"Bcc: x",body:"hello"}},sender)).toThrow();
   const smtp=vi.fn().mockResolvedValue({});
   expect(await deliver({...job,recipient:"a@b.com,other@b.com"},sender,smtp)).toBe("failed");
   expect(await deliver({...job,invite:'"><script>'},sender,smtp)).toBe("failed");
@@ -88,7 +93,7 @@ test("mail is transactional, private, single-claim and resilient to SMTP outages
     expect(retry.find(j=>j.kind==="membership")?.recipient).toBe("b@example.test");
     await finish(receipt.id,"failed");
     await run(`update hw_private.email_jobs set started_at=now()-interval '6 minutes' where state='sending';
-      insert into event_roles select id,'${leader}','organizer' from events`);
+      insert into event_roles select id,'${leader}','super_admin' from events`);
     expect(await ticket()).toBeNull();
     await run(`set role authenticated; set app.uid='${leader}'; set app.jwt='{"aal":"aal1"}'`);
     await expect(staff("list")).rejects.toThrow(/forbidden/);

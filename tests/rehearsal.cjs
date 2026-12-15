@@ -2,7 +2,7 @@
 const {chromium}=require("playwright");
 const assert=require("node:assert/strict");
 const {unzipSync,strFromU8}=require("fflate");
-const base="http://127.0.0.1:"+(process.env.HW_REHEARSAL_PORT==="8792"?8792:8791);
+const base="http://127.0.0.1:"+(/^879[2-9]$/.test(process.env.HW_REHEARSAL_PORT||"")?Number(process.env.HW_REHEARSAL_PORT):8791);
 (async()=>{
  const browser=await chromium.launch({channel:"chrome"});
  try{
@@ -25,7 +25,7 @@ const base="http://127.0.0.1:"+(process.env.HW_REHEARSAL_PORT==="8792"?8792:8791
    await page.fill("[name=query]","lead0@example.test");
    await page.click("#filter button:first-of-type");
    await page.waitForFunction(()=>document.querySelectorAll("#entries .entry").length===1);
-   assert(await page.locator("#entries select").first().isDisabled());
+   assert(await page.locator("#entries select[aria-label]").first().isDisabled());
    await page.click("#entries summary");
    await page.locator("#entries").getByText(/919000000000/).waitFor();
    await page.click("#workbook");
@@ -41,7 +41,7 @@ const base="http://127.0.0.1:"+(process.env.HW_REHEARSAL_PORT==="8792"?8792:8791
    if(process.env.HW_SCREENSHOTS)await file.saveAs("dist/Hackwarts-sample.xlsx");
    await page.getByText("Common Room notices",{exact:true}).click();
    const message="Rehearsal "+width+" "+Date.now();
-   await page.fill("[name=message]",message);
+   await page.fill("#notice [name=message]",message);
    await page.click("#notice button");
    await page.fill("[name=reason]","Synthetic notice");
    await page.click("#confirm button:last-of-type");
@@ -94,7 +94,7 @@ const base="http://127.0.0.1:"+(process.env.HW_REHEARSAL_PORT==="8792"?8792:8791
    assert.equal(await page.locator("iframe").count(),9);
    if(process.env.HW_SCREENSHOTS)await page.screenshot({path:"dist/letters-"+width+".png"});
    assert.deepEqual(errors,[]);
-   console.log(width,"organizer, notices, shared drafts, submissions and letters passed");
+   console.log(width,"admin, notices, shared drafts, submissions and letters passed");
    await page.close();
   }
  }finally{await browser.close();}

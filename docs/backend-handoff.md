@@ -25,9 +25,9 @@ The production database is **Hackwart** in Ireland. The first three migrations (
 
 **Do not replay the installed SQL against Hackwart.** The first three migrations have no ledger entries. The remote ledger records event_operations at `20261215111739`, registration_roster at `20261215111755` and registration_access at `20261215112202`. The local timestamps differ. Compare the installed definitions with the six corresponding files before reconciling versions and reviewing a CLI dry run. Never reset the hosted database. Staging and restore rehearsal remain open.
 
-**Private setup** — The mail and first administrator migrations are installed (remote versions `20261215131252` and `20261215131751`). Owl Post v2 is deployed with an extra private sender check. Preserve this restriction in any redeployment. Participant mail, submissions and registration are disabled. The `staff_email_sign_in` migration (remote `20261215134703`) allows verified OTP sessions. During setup only `HACKWARTS_SETUP_EMAIL` can request or redeem a code. The mailbox must already have a Supabase account. Keep that setting and the designated mailbox out of version control.
+**Private setup** — The mail and first administrator migrations are installed (remote versions `20261215131252` and `20261215131751`). The hosted Owl Post v3 worker includes a private sender check. Preserve it when deploying. Automatic receipts, invitations, submissions and registration start disabled. The `staff_email_sign_in` migration (remote `20261215134703`) allows verified OTP sessions. The `super_admin_tools` migration is installed. Configure a random 32-byte hex value as `HACKWARTS_LOGIN_KEY` on production Vercel and store only the SHA-256 digest of that UTF-8 string in `hw_private.login_config.proof_hash`. This gates sign-in before opening and does not grant admin privileges. Without the key, only the legacy setup mailbox can sign in during setup.
 
-Open `/admin` and request a new code with the designated staff email. Each code works once. Existing sessions are checked first. The first authorized desk read consumes the private reservation and audits the initial grant. Removing a role does not reactivate that reservation. A later transfer requires an explicit database role change. Remove the setup variable when general sign-in is ready.
+Open `/admin` and request a new code with the designated staff email. Each code works once. Existing sessions are checked first. The first authorized desk read consumes the private reservation and audits the initial grant. Removing a role does not reactivate that reservation. Use **Super administrators** for future transfers. See the [admin and Excel workflow](registration.md).
 
 ### Development and deployment
 
@@ -49,7 +49,7 @@ Open `/admin` and request a new code with the designated staff email. Each code 
 | POST /api/registrations | Authenticated leader and existing form payload, with server and database checks |
 | GET /api/receipt | Latest registration reference, status and timestamp for the verified leader |
 | GET /api/team | Verified account's profile, invitation inbox and current roster. Only the leader can see outgoing addresses. |
-| POST /api/operations | Authenticated room reads and version-checked journal saves. Staff-only review, export, schedule, notices and mail operations require a verified staff session, event role and the staff switch. |
+| POST /api/operations | Authenticated room reads and version-checked journal saves. Super admin changes, Excel decisions, export, schedule, notices and mail operations require a verified staff session, event role and the staff switch. |
 | POST /api/submissions | Versioned team drafts, private PDFs, finalization, schedules and submitted snapshots. Requires the submission switch. Staff commands also require the staff switch and step-up. |
 | POST /api/team | Accept, decline, edit profile, leave, edit team, invite, renew, cancel, remove or replace. Requires the configured origin, enabled registration and a verified account. |
 

@@ -34,7 +34,7 @@ test("clean migrations, RLS, atomic writes and scoped retry recovery", async () 
     await expect(submit()).rejects.toThrow(/closed/);
     await db.exec(`reset role; update events set opens_at=now()-interval '1 day', closes_at=now()+interval '1 day',
       starts_at=now()+interval '2 days',ends_at=now()+interval '3 days',registration_enabled=true;
-      insert into event_roles select id,'${user}','organizer' from events; set role authenticated`);
+      insert into event_roles select id,'${user}','super_admin' from events; set role authenticated`);
     expect(await rows("select role from event_roles")).toHaveLength(0);
     await expect(rows("update event_roles set role='super_admin'")).rejects.toThrow();
     await expect(submit({...payload, email:"wrong@example.test"})).rejects.toThrow(/identity_mismatch/);

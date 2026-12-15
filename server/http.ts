@@ -32,10 +32,10 @@ export function endpoint(methods: string[], handler: (request: Request) => Promi
   }};
 }
 
-export async function input(request: Request): Promise<unknown> {
-  if (Number(request.headers.get("content-length")) > 16384) throw new Failure(413, "too_large");
+export async function input(request: Request, limit=16384): Promise<unknown> {
+  if (Number(request.headers.get("content-length")) > limit) throw new Failure(413, "too_large");
   const text = await request.text();
-  if (Buffer.byteLength(text) > 16384) throw new Failure(413, "too_large");
+  if (Buffer.byteLength(text) > limit) throw new Failure(413, "too_large");
   try { return JSON.parse(text); } catch { throw new Failure(400, "invalid_json"); }
 }
 

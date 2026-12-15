@@ -15,7 +15,7 @@ import {cleanup,processFile,InvalidDeck,type Files} from "../supabase/functions/
 async function start(){
   const db=new PGlite();
   const uid=()=>crypto.randomUUID();
-  const port=process.env.HW_REHEARSAL_PORT==="8792"?8792:8791;
+  const port=/^879[2-9]$/.test(process.env.HW_REHEARSAL_PORT||"")?Number(process.env.HW_REHEARSAL_PORT):8791;
   const origin="http://127.0.0.1:"+port;
   const root=path.resolve("dist","rehearsal-"+process.pid+"-"+Date.now());
   mkdirSync(root,{recursive:true});
@@ -142,9 +142,9 @@ async function start(){
       if(route==="/api/operations"||route==="/api/team"||route==="/api/registrations"){
         if(req.method!=="POST"&&!(req.method==="GET"&&route==="/api/team"))return json({},405);
         let raw="";
-        for await(const part of req){raw+=part;if(raw.length>16384)return json({},413);}
+        for await(const part of req){raw+=part;if(raw.length>480000)return json({},413);}
         const input=route==="/api/registrations"?registrationPayload(JSON.parse(raw),who+"@example.test"):JSON.parse(raw||'{"action":"read"}');
-        const rpc=route==="/api/registrations"?"register_team":route==="/api/team"?"team_portal":Object.hasOwn(handlers,input.action)?handlers[input.action]!:"event_desk";
+        const rpc=route==="/api/registrations"?"register_team":route==="/api/team"?"team_portal":Object.hasOwn(handlers,input.action)?handlers[input.action]!:["list","export","review","pause","schedule","publish","withdraw"].includes(input.action)?"event_desk":"admin_tools";
         const actor=["common_room","team_portal","register_team"].includes(rpc)?student:staff;
         const data=await db.transaction(async tx=>{
           await tx.exec(`set local role authenticated;set local app.uid='${actor}';set local app.jwt='{"aal":"aal2"}'`);

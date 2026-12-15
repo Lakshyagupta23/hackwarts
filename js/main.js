@@ -90,7 +90,7 @@ window.HWPages.main = function (scope) {
                   '<path d="M3 8a7.3 7.3 0 1 1 .9 6M3 3v5h5"/></svg>Replay intro</button>' +
               '<a href="event.html#rules">Rules</a>' +
               '<a href="event.html#faq">FAQ</a>' +
-              '<a href="about.html#contact">Contact</a><a href="privacy.html">Privacy</a>' +
+              '<a href="about.html#contact">Contact</a><a href="privacy.html">Privacy</a><a href="admin.html">Admin</a>' +
               '<button id="fx-toggle" class="fx-btn" type="button" aria-pressed="true">Magic effects: on</button>' +
             '</div>' +
           '</div>' +

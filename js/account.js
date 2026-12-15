@@ -8,7 +8,7 @@ window.HWAccount = function (scope) {
     <div class="account-body">
       <form>
         <label>Email address<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
-        <label hidden>Six-digit code<input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required disabled></label>
+        <label hidden>Email code<input name="code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6,10}" maxlength="10" required disabled></label>
         <button type="submit">Send sign-in code</button>
         <button type="button" data-resend hidden>Resend</button>
         <button type="button" data-change hidden>Change email</button>
@@ -96,7 +96,7 @@ window.HWAccount = function (scope) {
     submit.textContent = "Verify code";
     code.value = "";
     code.focus();
-    note.textContent = "Enter the six-digit code sent to " + address + ".";
+    note.textContent = "Enter the code sent to " + address + ".";
     until = Date.now() + 60000;
     clearInterval(timer);
     timer = setInterval(tick,1000);

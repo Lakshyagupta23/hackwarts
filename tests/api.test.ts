@@ -24,7 +24,19 @@ beforeEach(()=>{
   vi.stubGlobal("fetch",api);
 });
 afterEach(()=>{vi.unstubAllEnvs();vi.unstubAllGlobals();api.mockReset();});
-
+test("the private directory determines invite sign-in before public launch",async()=>{
+  vi.stubEnv("HACKWARTS_EMAIL_AUTH","off");
+  vi.stubEnv("HACKWARTS_STAFF","on");
+  vi.stubEnv("HACKWARTS_LOGIN_KEY","fixture-only");
+  const body={action:"send",email:user.email};
+  api.mockResolvedValueOnce(Response.json("none"));
+  expect((await auth.fetch(request(body))).status).toBe(202);
+  expect(api).toHaveBeenCalledTimes(1);
+  api.mockResolvedValueOnce(Response.json("invite"));
+  respond({});
+  expect((await auth.fetch(request(body))).status).toBe(202);
+  expect(JSON.parse(api.mock.lastCall![1].body)).toEqual({email:user.email,create_user:true});
+});
 test("verified sessions stay independent of the email delivery switch",async()=>{
   vi.stubEnv("HACKWARTS_EMAIL_AUTH","off");
   const send=await auth.fetch(request({action:"send",email:user.email}));

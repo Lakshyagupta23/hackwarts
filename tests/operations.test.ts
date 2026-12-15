@@ -62,7 +62,7 @@ test("staff roles, internal reviews, notices, schedule, pause and team draft iso
     for(const f of readdirSync("supabase/migrations").sort()) await run(readFileSync("supabase/migrations/"+f,"utf8"));
     await run(readFileSync("tests/pg-open.sql","utf8"));
     for(const [i,id] of uid.entries())await db.query("insert into auth.users values($1,$2,now())",[id,i+"@example.test"]);
-    for(const [i,r] of ["reviewer","organizer","super_admin"].entries())
+    for(const [i,r] of ["participant","participant","super_admin"].entries())
       await db.query("insert into event_roles select id,$1,$2 from events",[uid[i+1],r]);
     const payload={name:"Leader",team:"Quills",track:"Create",college:"IPEC",course:"CS",phone:"+919000000001",year:"1st Year",
       clientToken:crypto.randomUUID(),email:"0@example.test",consent:"on",
@@ -88,6 +88,8 @@ test("staff roles, internal reviews, notices, schedule, pause and team draft iso
     await expect(desk()).rejects.toThrow(/forbidden/);
     await as(1);
     await expect(roster("workbook")).rejects.toThrow(/forbidden/);
+    await expect(desk()).rejects.toThrow(/forbidden/);
+    await as(3);
     const index=await desk();
     expect(index.summary).toEqual({members:2,teams:1,incomplete:1,waiting:1});
     expect(index.tracks).toEqual({Create:1});
@@ -97,11 +99,15 @@ test("staff roles, internal reviews, notices, schedule, pause and team draft iso
     const edit={id:index.rows[0].id,previous:"submitted",status:"waitlisted"};
     await desk("review",edit);
     await expect(desk("review",edit)).rejects.toThrow(/conflict/);
+    await as(1);
     await expect(desk("export")).rejects.toThrow(/forbidden/);
     await expect(desk("pause")).rejects.toThrow(/forbidden/);
     await as(2);
     await expect(roster("workbook")).rejects.toThrow(/forbidden/);
+    await expect(desk("publish",{audience:"leaders",message:"Forbidden"})).rejects.toThrow(/forbidden/);
+    await as(3);
     await desk("publish",{audience:"leaders",message:"Check your roster"});
+    await as(2);
     await expect(desk("export")).rejects.toThrow(/forbidden/);
     await as(4);
     expect((await room()).notices).toHaveLength(0);

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
-  <title>Organizer desk · Hackwarts</title>
+  <title>Admin portal · Hackwarts</title>
   <link rel="canonical" href="https://hackwarts-cyan.vercel.app/admin.html">
   <meta property="og:url" content="https://hackwarts-cyan.vercel.app/admin.html">
   <meta property="og:image" content="https://hackwarts-cyan.vercel.app/assets/img/common-room.webp">
@@ -15,11 +15,11 @@
 <header><a href="index.html"><img src="assets/img/masthead-crest.webp" alt="">Hackwarts</a>
   <a href="dashboard.html">Common Room →</a></header>
 <main>
-  <p class="kicker" id="role">HackSphere &nbsp; ✦ &nbsp; Staff access</p>
-  <h1>Organizer desk</h1>
+  <p class="kicker" id="role">HackSphere &nbsp; ✦ &nbsp; Admin access</p>
+  <h1>Admin portal</h1>
   <p id="message" role="status">Checking access…</p>
   <form id="staff-email" hidden>
-    <label>Staff email<input type="email" name="email" autocomplete="email" placeholder="you@example.com" required></label>
+    <label>Admin email<input type="email" name="email" autocomplete="email" placeholder="you@example.com" required></label>
     <label id="code-field" hidden>Email code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" required disabled></label>
     <button type="submit">Send sign-in code</button>
     <p class="hint">Each code works once. Use the latest email from Hackwarts.</p>
@@ -34,7 +34,19 @@
   <div id="desk" hidden>
     <section class="numbers" id="numbers" aria-label="Registration summary"></section>
     <details id="trends"><summary>Registration trends</summary><div class="split" id="insights"></div></details>
-    <section>
+    <nav class="tools-nav" aria-label="Super admin tools">
+      <a href="#records">Registrations</a><a href="#import">Excel decisions</a>
+      <a href="#schedule-panel">Schedule</a><a href="#email-panel">Bulk email</a>
+      <a href="#access">Admins</a><a href="#activity">Activity</a>
+    </nav>
+    <details id="import">
+      <summary>Shortlist from Excel</summary>
+      <p>Download all registrations below. On the <strong>Teams</strong> sheet, edit only <strong>Selection status</strong>. Keep the registration references and Original status column intact.</p>
+      <p class="hint">Use Submitted, Waitlisted, Shortlisted, Not selected or Confirmed. Pause registration before importing. Only the changed decisions are submitted for review.</p>
+      <div class="line"><input id="sheet" type="file" accept=".xlsx" aria-label="Completed Excel workbook"><button id="preview-sheet" type="button">Preview decisions</button></div>
+      <div id="changes" role="status"></div>
+    </details>
+    <section id="records">
       <div class="line"><h2>Registrations</h2>
         <button type="button" id="workbook" hidden>Download all registrations (.xlsx) ↓</button>
       </div>
@@ -54,8 +66,8 @@
         <p class="hint">Each round has its own schedule in India Standard Time. Changing dates keeps submitted versions locked.</p>
         <div id="rounds"></div>
       </details>
-      <details><summary>Registration and schedule</summary>
-        <p id="gate"></p><button id="pause">Pause registration</button>
+      <details id="schedule-panel"><summary>Registration and schedule</summary>
+        <p id="gate"></p><button id="pause">Pause registration</button><button id="resume" hidden>Enable registration</button>
         <form id="schedule"><div class="split" id="dates"></div>
           <p class="hint">Times are in India Standard Time. Pause registration before editing dates.</p>
           <button hidden>Review dates</button>
@@ -65,6 +77,31 @@
         <form id="notice"><label>Audience<select name="audience"><option value="members">All members</option><option value="leaders">Team leaders</option><option value="shortlisted">Shortlisted and confirmed teams</option></select></label>
         <label>Notice<textarea name="message" rows="3" maxlength="800" required></textarea></label>
         <button>Review notice</button></form><div id="published"></div>
+      </details>
+      <details id="email-panel"><summary>Bulk announcements</summary>
+        <p>Send individual emails to verified members of active teams. Pending invitations and known bounced addresses are excluded.</p>
+        <form id="announce">
+          <label>Audience<select name="audience"><option value="members">All joined students</option><option value="leaders">Team leaders</option><option value="shortlisted">Shortlisted and confirmed teams</option><option value="waitlisted">Waitlisted teams</option></select></label>
+          <label>Subject<input name="subject" required maxlength="120" placeholder="Final briefing and arrival details"></label>
+          <label>Message<textarea name="message" rows="5" required maxlength="3000" placeholder="Write a plain-text announcement. A Common Room link is included automatically."></textarea></label>
+          <p class="hint">Owl Post sends up to 150 messages per rolling day. Large announcements can take several days. Queued announcements expire after 30 days.</p>
+          <button>Preview email and recipient count</button>
+        </form>
+        <div class="line"><h3>Recent sends</h3><button type="button" id="check-mail">Refresh</button></div>
+        <div id="campaigns"></div>
+      </details>
+      <details id="access"><summary>Super administrators</summary>
+        <p>Every admin can access student contacts, export registrations, publish decisions, email participants and manage other admins.</p>
+        <div id="admins"></div>
+        <form id="add-admin" class="line"><label>New administrator email<input type="email" name="email" maxlength="254" required placeholder="name@example.com"></label>
+        <button>Review access</button></form>
+        <p class="hint">Share the admin link directly. Access activates after email verification within seven days. No invitation email is sent automatically.</p>
+        <button type="button" id="copy-address">Copy admin link</button>
+      </details>
+      <details id="activity"><summary>Administrator activity</summary>
+        <p class="hint">Changes and downloads are recorded with the administrator, date, time in IST and reason.</p>
+        <button type="button" id="reload-log">Refresh activity</button>
+        <div id="history"></div><button id="older" hidden>Older entries</button>
       </details>
       <details id="delivery"><summary>Owl Post delivery issues</summary><div id="failures"></div></details>
     </div>
@@ -81,5 +118,6 @@
   </dialog>
 </main>
 <script src="js/config.js"></script>
+<script src="js/decisions.js"></script>
 <script src="js/desk.js"></script>
 </body></html>
