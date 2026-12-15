@@ -1,2 +1,24 @@
 hackwarts-website-main.zip
 Hackathon Sponsor Brands.pdf
+
+# Local credentials and service state. Commit only placeholder examples.
+.env
+.env.*
+!.env.example
+.vercel/
+supabase/.temp/
+supabase/.branches/
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.sql.gz
+
+# Local installs, packages and test output
+node_modules/
+/dist/
+/coverage/
+/playwright-report/
+/test-results/
+*.log

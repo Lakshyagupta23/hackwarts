@@ -1,5 +1,25 @@
 # Hackwarts registration handoff
 
+## Phase 0 infrastructure
+
+The production source is `Lakshyagupta23/hackwarts` on `main`. GitHub Actions
+tests the static bundle and uploads it to the existing Vercel project
+`hackwarts` at https://hackwarts-cyan.vercel.app/. Keep one production
+deployment path. The workflow has a repository and branch check that must
+be updated if ownership changes again.
+
+- Keep the deployment credential in the GitHub Actions secret `VERCEL_TOKEN`.
+  To rotate it, update the secret, run the workflow on main, verify the
+  published pages, then retire the previous dedicated token.
+- Keep database credentials and privileged API keys in server environment
+  settings, separate for staging and production. Treat everything in
+  `js/` as public, including `js/config.js`. Use dummy values in examples.
+- Run `node --test tests/package.cjs` to check the public file filters. They
+  check file types and paths only. Review the contents of allowed files.
+- The current deployment uploads a static directory. Phase 1 must package
+  server functions separately from browser assets and exercise them in a
+  staging deployment before switching on live submissions.
+
 ## What runs today
 
 `js/config.js` ships with `API_URL` set to `null`. The browser preview uses

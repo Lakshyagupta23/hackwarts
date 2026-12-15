@@ -26,6 +26,7 @@ jobs:
 
       - name: Package the static website
         run: |
+          node --test tests/package.cjs
           mkdir -p "$RUNNER_TEMP/site"
           node scripts/package.cjs "$RUNNER_TEMP/site"
           test -s "$RUNNER_TEMP/site/index.html"
