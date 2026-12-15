@@ -46,16 +46,21 @@ details[open]>summary{margin-bottom:18px}
 section,details,dialog{border:1px solid #977949;background:#0a211ef5;color:inherit;margin:16px 0;padding:clamp(15px,2vw,25px);border-radius:8px;overflow-wrap:anywhere}
 .numbers,.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px}
 .overview{background:linear-gradient(110deg,#fae7be,#e7ca98);color:#402412;clear:both}
-#workbook-note{display:flex;align-items:center;justify-content:space-between;gap:14px 28px;flex-wrap:wrap;margin-top:20px;padding-top:18px;border-top:1px solid #99744580}
-#workbook-note>div{flex:1 1 430px}
-#workbook-note h2{margin:0 0 5px}
+#workbook-note{margin-top:18px;padding-top:14px;border-top:1px solid #99744580}
+#workbook-note h2{margin:0 0 4px}
 #workbook-note p{font-size:14px;margin:3px 0}
-#workbook{display:inline-flex;align-items:center;justify-content:center;gap:10px;color:#fff4de;background:#651e2c;border:1px solid #49121d;padding:14px 18px;font-weight:650;scroll-margin:25px}
+.downloads{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:14px}
+.downloads button{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:3px;background:#fff8e280;color:#402412;padding:13px 16px;text-align:left;scroll-margin:25px}
+.downloads strong{font-weight:650}
+.downloads strong::before{content:"↓";margin-right:8px}
+.downloads span{font-size:13px}
+.downloads button:hover{background:#fff8e2}
+.downloads button:focus-visible{outline-color:#442817}
+#workbook{color:#fff4de;background:#651e2c;border-color:#49121d}
 #workbook:hover{background:#81263b}
-#workbook:focus-visible{outline-color:#442817}
-#workbook svg{flex:none}
+@media(max-width:850px){.downloads{grid-template-columns:1fr;gap:8px}.downloads button{padding:9px 14px}}
 #import a{text-decoration:underline}
-@media(max-width:650px){#workbook{width:100%;font-size:14px}.overview .numbers{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:12px}.overview .numbers strong{font-size:30px}}
+@media(max-width:650px){.overview .numbers{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;font-size:12px}.overview .numbers strong{font-size:30px}}
 .numbers strong{display:block;font:700 42px/1 Library,serif}
 button,input,select,textarea{font:inherit;border-radius:5px;padding:10px 13px;border:1px solid #977949;background:#061713;color:#fff4dd;max-width:100%;min-width:0}
 input,textarea{width:100%}

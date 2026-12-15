@@ -122,7 +122,7 @@
     if(data.admin)Object.assign(data,await call({action:"directory",...filter}));
     $("#workbook").hidden=$("#workbook-note").hidden=!data.admin;
     $("#workbook-scope").textContent=data.summary.members
-      ?"One row per student, including contact and college details. Covers all pages, regardless of filters."
+      ?"Downloads include all pages, regardless of filters. Use Teams or the complete workbook for shortlisting."
       :"No students have registered yet. You can still download the workbook with column headers.";
     $("#filter input").placeholder=data.admin?"Team, name, email, phone, college or reference":"Team, reference, college or track";
     $("#filter select").hidden=!data.admin;
@@ -364,9 +364,9 @@
         const result=await call({...command,reason});
         if(command.action==="export"||command.action==="workbook"){
           const a=document.createElement("a");
-          a.href=URL.createObjectURL(result);a.download=command.action==="workbook"?"Hackwarts-registrations.xlsx":"hackwarts-page-"+(filter.page+1)+".csv";a.click();
+          a.href=URL.createObjectURL(result);a.download=command.action==="workbook"?"Hackwarts-"+(command.mode==="all"?"registrations":command.mode)+".xlsx":"hackwarts-page-"+(filter.page+1)+".csv";a.click();
           setTimeout(()=>URL.revokeObjectURL(a.href),10000);
-          message.textContent=command.action==="workbook"?"Excel file prepared. Check your downloads for Hackwarts-registrations.xlsx.":"Page summary prepared.";
+          message.textContent=command.action==="workbook"?"Excel file prepared. Check your downloads for "+a.download+".":"Page summary prepared.";
         }else{
           if(command.action==="publish")$("#notice").reset();
           if(command.action==="announce")$("#announce").reset();
@@ -457,7 +457,15 @@
   });
   stagesList($("#filter select"));
   for(const s of ["under_review","cancelled"])$("#filter select").add(new Option(title(s),s));
-  $("#workbook").onclick=()=>ask("Download all registrations?","Includes private phone numbers, email addresses and academic details for all registered teams. This download is logged.",{action:"workbook"});
+  const downloads={
+    teams:["Download teams?","Each team has one number. The team lead appears first, followed by joined members. Edit Selection status once per team to shortlist."],
+    students:["Download all students?","One row per joined student. This file is for sorting and filtering individual records."],
+    all:["Download the complete workbook?","Includes the grouped Teams sheet, the student list and all invitations."]
+  };
+  for(const button of document.querySelectorAll(".downloads button")){
+    const mode=button.dataset.mode,[label,description]=downloads[mode];
+    button.onclick=()=>ask(label,description+"\n\nIncludes private contact and college details. This download is logged.",{action:"workbook",mode});
+  }
   $("#filter").onsubmit=e=>{e.preventDefault();filter={...values(e.target),page:0};run(()=>load());};
   $("#prev").onclick=()=>{filter.page--;run(()=>load());};
   $("#next").onclick=()=>{filter.page++;run(()=>load());};

@@ -36,14 +36,23 @@
       <div class="numbers" id="numbers"></div>
       <div id="workbook-note" hidden>
         <div>
-          <h2>All registered students</h2>
+          <h2>Excel downloads</h2>
           <p id="workbook-scope"></p>
-          <p>The workbook opens on <strong>Students</strong>. Use <strong>Teams</strong> for shortlisting and <strong>Invitations</strong> for pending replies.</p>
         </div>
-        <button type="button" id="workbook" aria-describedby="workbook-scope" hidden>
-          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-          Download all students (.xlsx)
-        </button>
+        <div class="downloads">
+          <button type="button" id="workbook" data-mode="teams" aria-label="Download teams (.xlsx)" hidden>
+            <strong>Download teams (.xlsx)</strong>
+            <span>One group per team, lead first</span>
+          </button>
+          <button type="button" data-mode="students" aria-label="Download all students (.xlsx)">
+            <strong>Download all students (.xlsx)</strong>
+            <span>One sortable row per student</span>
+          </button>
+          <button type="button" data-mode="all" aria-label="Complete workbook (.xlsx)">
+            <strong>Complete workbook (.xlsx)</strong>
+            <span>Teams, Students and Invitations</span>
+          </button>
+        </div>
       </div>
     </section>
     <details id="trends"><summary>Registration trends</summary><div class="split" id="insights"></div></details>
@@ -54,7 +63,7 @@
     </nav>
     <details id="import">
       <summary>Shortlist from Excel</summary>
-      <p><a href="#workbook">Download the Excel workbook</a> above. On the <strong>Teams</strong> sheet, edit only <strong>Selection status</strong>. Keep the registration references and Original status column intact.</p>
+      <p><a href="#workbook">Download teams</a> above. On the <strong>Teams</strong> sheet, edit only <strong>Selection status</strong>. Keep the registration references and Original status column intact.</p>
       <p class="hint">Use Submitted, Waitlisted, Shortlisted, Not selected or Confirmed. Pause registration before importing. Only the changed decisions are submitted for review.</p>
       <div class="line"><input id="sheet" type="file" accept=".xlsx" aria-label="Completed Excel workbook"><button id="preview-sheet" type="button">Preview decisions</button></div>
       <div id="changes" role="status"></div>

@@ -31,19 +31,26 @@ const base="http://127.0.0.1:"+(/^879[2-9]$/.test(process.env.HW_REHEARSAL_PORT|
    assert(await page.locator("#entries select[aria-label]").first().isDisabled());
    await page.click("#entries summary");
    await page.locator("#entries").getByText(/919000000000/).waitFor();
-   await page.click("#workbook");
-   await page.fill("[name=reason]","Synthetic workbook");
-   const downloaded=page.waitForEvent("download");
-   await page.click("#confirm button:last-of-type");
-   const file=await downloaded;
-   assert.equal(file.suggestedFilename(),"Hackwarts-registrations.xlsx");
-   const bytes=require("node:fs").readFileSync(await file.path());
-   const sheets=unzipSync(bytes);
-   assert.match(strFromU8(sheets["xl/workbook.xml"]),/activeTab="1"/);
-   assert.match(strFromU8(sheets["xl/worksheets/sheet2.xml"]),/tabSelected="1"/);
-   const rows=n=>strFromU8(sheets["xl/worksheets/sheet"+n+".xml"]).match(/<row /g).length-1;
-   assert.deepEqual([rows(1),rows(2),rows(3)],[6,12,6]);
-   if(process.env.HW_SCREENSHOTS)await file.saveAs("dist/Hackwarts-sample.xlsx");
+   for(const mode of ["teams","students","all"]){
+     await page.click('[data-mode="'+mode+'"]');
+     await page.fill("#confirm [name=reason]","Synthetic workbook");
+     const downloaded=page.waitForEvent("download");
+     await page.click("#confirm button:last-of-type");
+     const file=await downloaded;
+     assert.equal(file.suggestedFilename(),"Hackwarts-"+(mode==="all"?"registrations":mode)+".xlsx");
+     const sheets=unzipSync(require("node:fs").readFileSync(await file.path()));
+     const book=strFromU8(sheets["xl/workbook.xml"]);
+     assert(book.includes('activeTab="0"')&&book.includes('<sheet name="'+(mode==="students"?"Students":"Teams")+'"'));
+     const first=strFromU8(sheets["xl/worksheets/sheet1.xml"]);
+     assert(first.includes('tabSelected="1"'));
+     assert.equal(first.match(/<row /g).length-1,12);
+     if(mode!=="students")assert.equal(first.match(/>Team lead</g).length,6);
+     if(mode==="all"){
+       const rows=n=>strFromU8(sheets["xl/worksheets/sheet"+n+".xml"]).match(/<row /g).length-1;
+       assert.deepEqual([rows(2),rows(3)],[12,6]);
+     }else assert(!sheets["xl/worksheets/sheet2.xml"]);
+     if(process.env.HW_SCREENSHOTS)await file.saveAs("dist/Hackwarts-sample-"+mode+".xlsx");
+   }
    await page.getByText("Common Room notices",{exact:true}).click();
    const message="Rehearsal "+width+" "+Date.now();
    await page.fill("#notice [name=message]",message);

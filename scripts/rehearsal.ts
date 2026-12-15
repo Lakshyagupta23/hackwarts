@@ -151,7 +151,7 @@ async function start(){
           return (await tx.query<{value:any}>("select public."+rpc+"($1) as value",[JSON.stringify(input.action==="mail"?{action:"list"}:input)])).rows[0]!.value;
         });
         if(input.action==="workbook"){
-          const response=rosterFile(data);
+          const response=rosterFile(data,input.mode);
           res.writeHead(200,Object.fromEntries(response.headers)).end(Buffer.from(await response.arrayBuffer()));return;
         }
         if(input.action==="export"){res.writeHead(200,{"Content-Type":"text/csv"}).end(csv(data));return;}

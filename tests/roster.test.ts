@@ -4,15 +4,15 @@ import {readFileSync,readdirSync} from "node:fs";
 import {unzipSync,strFromU8} from "fflate";
 import {workbook,type Team} from "../server/roster";
 
-test("before the first registration, Excel opens on Students and every sheet retains the headers",()=>{
+test("before the first registration, Excel opens on Teams and every sheet retains the headers",()=>{
   const files=unzipSync(workbook([]));
-  expect(strFromU8(files["xl/workbook.xml"]!)).toContain('activeTab="1"');
+  expect(strFromU8(files["xl/workbook.xml"]!)).toContain('activeTab="0"');
   for(const n of [1,2,3]){
     const sheet=strFromU8(files["xl/worksheets/sheet"+n+".xml"]!);
     expect(sheet.match(/<row /g)).toHaveLength(1);
     expect(sheet).toContain("Registration reference");
     if(n===2){
-      expect(sheet).toContain('tabSelected="1"');
+      expect(sheet).toContain('tabSelected="0"');
       for(const label of ["Phone","Name","Email","College","Year","Course / branch"])expect(sheet).toContain(label);
     }
   }
@@ -27,10 +27,33 @@ test("Excel keeps all five positions and treats formula-like names and phone num
   const sheet=strFromU8(zip["xl/worksheets/sheet1.xml"]!);
   expect(sheet).toContain("=2+2 &amp; &lt;team&gt;");
   expect(sheet).not.toContain("<f>");
-  expect(sheet).toContain("Member 5 · Phone");
+  expect(sheet).toContain('mergeCell ref="A2:A6"');
+  expect(sheet).toContain('mergeCell ref="K2:K6"');
+  expect(sheet.match(/>Team lead</g)).toHaveLength(1);
+  expect(sheet.match(/>Team member</g)).toHaveLength(4);
+  expect(sheet.match(/<row /g)).toHaveLength(6);
   expect(sheet).toContain("Last student");
   expect(sheet).toContain("09000000001");
   expect(sheet).toContain("2026-12-16 02:00:00");
+});
+
+test("team numbers span joined students only, with the lead first and no pending contacts in either standalone file",()=>{
+  const base:Team={team:"Map",track:"Create",size:3,reference:"HW-A",status:"submitted",created:"2026-12-15T20:30:00Z",consent:"v2",
+    people:[{leader:false,state:"Joined",name:"Member",email:"b@example.test",phone:"09999999999"},
+      {leader:false,state:"Pending",name:"Waiting",email:"waiting@example.test"},
+      {leader:true,state:"Joined",name:"Lead",email:"a@example.test",phone:"+919123456789"}]};
+  for(const mode of ["teams","students"] as const){
+    const files=unzipSync(workbook([base,{...base,reference:"HW-B",team:"Stars"}],mode));
+    const sheet=strFromU8(files["xl/worksheets/sheet1.xml"]!);
+    expect(files["xl/worksheets/sheet2.xml"]).toBeUndefined();
+    expect(sheet).not.toContain("waiting@example.test");
+    expect(sheet.indexOf("a@example.test")).toBeLessThan(sheet.indexOf("b@example.test"));
+    if(mode==="teams"){
+      expect(sheet).toMatch(/r="A4"[^>]*><v>2<\/v>/);
+      expect(sheet).toContain('mergeCell ref="A4:A5"');
+      expect(sheet).toMatch(/r="B2"[^>]*>.*?>Lead<.*?r="C2"[^>]*>.*?>\+919123456789<.*?r="D2"[^>]*>.*?>a@example.test<.*?r="E2"[^>]*>.*?>Team lead</);
+    }else expect(sheet).toContain("<autoFilter");
+  }
 });
 
 test("one export retrieves all 1001 teams and 3003 students across directory pages",async()=>{

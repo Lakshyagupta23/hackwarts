@@ -7,7 +7,7 @@ Start `npm run rehearse` with Node 24. This localhost-only server uses synthetic
 1. Open [New leader](http://127.0.0.1:8791/as/leader). Enter a sample phone and academic details. Invite `second@example.test` and `third@example.test`. Submit once and check the receipt in **My inbox**.
 2. Switch to [Second](http://127.0.0.1:8791/as/second), then open **My inbox** and follow **Review invitation**. Accept with that student's own details. Repeat as [Third](http://127.0.0.1:8791/as/third). The inbox renders current queued messages locally. Direct account switching simulates already verified users.
 3. In the [Common Room](http://127.0.0.1:8791/dashboard.html), open **Team** to check the roster and edit your own profile. The verified email identifies the account. A leader can change team name, track and size, manage invitations, and remove or replace members while registration is open.
-4. In the [admin portal](http://127.0.0.1:8791/admin), select **Download all students (.xlsx)** in the summary at the top. Enter the purpose in the audit log and select **Download**. This exports every team and student across all pages, even if filters are active. The file opens on **Students**. An event with no registrations produces a workbook with column headers. For a single team, search by team, reference, name, email, phone or college and use **View roster and contacts**.
+4. Under **Excel downloads** in the [admin portal](http://127.0.0.1:8791/admin), choose **Download teams (.xlsx)** for grouped rosters, **Download all students (.xlsx)** for a sortable student directory or **Complete workbook (.xlsx)** for all three sheets. Enter the purpose in the audit log and select **Download**. Each export spans all pages regardless of filters. With no registrations the workbook has column headers only.
 5. For a manual decision, wait for registration to close or pause it in the rehearsal. Select a status, review the team name and enter an audit reason. Publication is immediate in the team's Common Room after refresh. It sends no email. A minimum of three joined students is required to shortlist or confirm a team. No judging scores are stored.
 
 ## Admin workflow
@@ -18,15 +18,15 @@ Open a roster to correct a joined student's name, phone, college, course or year
 
 ### Shortlist from Excel
 
-1. Pause registration or wait until the deadline. Download a fresh .xlsx and keep the original in private storage.
+1. Pause registration or wait until the deadline. Download a fresh Teams or Complete workbook .xlsx and keep the original in private storage.
 2. Edit only **Selection status** in **Teams**. Choose Submitted, Waitlisted, Shortlisted, Not selected or Confirmed. Keep each reference with its team and preserve **Original status**. Save in .xlsx format. Each file supports up to 3,000 teams and 12 MB.
 3. Open **Shortlist from Excel** and preview. The browser reads the workbook locally and submits only changed references and decisions with their original statuses. Fix duplicate references, stale results, cancelled teams or incomplete rosters before publishing. If another admin edited a status, download again.
 4. Verify each change and confirm with a reason. The entire batch succeeds or fails together. The Common Room shows the new results on refresh. Use **Bulk announcements** separately to send email.
 
 ## What the workbook contains
 
-- **Teams** has one row per registration, with the reference, track, selection, timestamp in IST, expected size, counts, roster completion, registration consent version, leader and up to four teammates. Joined students appear before pending invitations. Positions are for display. Use the registration reference and email when comparing exports.
-- **Students** has one row per joined student with team, reference, track, status, position, name, email, phone, college, course, study year and team registration time. Phone numbers are text to preserve the country prefix and leading zeros.
+- **Teams** shows one block per team, numbered in registration order. The team number spans the rows of all joined students. The lead appears first. Phone, email, role, college, course and year are on the same row as each name. Each team has one shared Selection status in column K. Keep grouped rows together. The registration reference identifies the entry across downloads.
+- **Students** has one row per joined student with team, reference, track, status, role, name, email, phone, college, course, study year and team registration time. Phone numbers are text to preserve the country prefix and leading zeros.
 - **Invitations** lists current invitations and their expiry in IST. A pending invitation only supplies a name and email. Invitees enter their own details when joining. Cancelled or accepted invitations leave this list.
 
 The database is the source of truth. Download again to include corrections. Excel files are independent copies. Keep them in restricted storage and remove them according to the event retention policy. Do not distribute the contact workbook to judges. Keep scoring and project links separate.

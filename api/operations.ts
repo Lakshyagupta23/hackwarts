@@ -29,7 +29,7 @@ const commands=z.discriminatedUnion("action",[
   ...extra,
   z.strictObject({action:z.literal("list"),...pagination}),
   z.strictObject({action:z.literal("directory"),...pagination}),
-  z.strictObject({action:z.literal("workbook"),reason}),
+  z.strictObject({action:z.literal("workbook"),mode:z.enum(["teams","students","all"]).optional(),reason}),
   z.strictObject({action:z.literal("decision"),id,reason,previous:z.string().max(24),
     status:z.enum(["submitted","waitlisted","shortlisted","not_selected","confirmed"])}),
   z.strictObject({action:z.literal("export"),reason,...pagination}),
@@ -73,7 +73,7 @@ export default endpoint(["POST"],async request=>{
     throw new Failure(503,"unavailable");
   }
   const data=await result.json();
-  if(command.action==="workbook")return rosterFile(data);
+  if(command.action==="workbook")return rosterFile(data,command.mode);
   if(command.action==="export")return new Response(csv(data),{headers:{
     "Content-Type":"text/csv; charset=utf-8","Content-Disposition":"attachment; filename=hackwarts-entries.csv",
     "Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});

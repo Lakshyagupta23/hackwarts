@@ -40,16 +40,16 @@ window.readHackwartsDecisions=async file=>{
   };
   const workbook=await xml("xl/workbook.xml",512000);
   const sheet=Array.from(workbook.querySelectorAll("sheet")).find(s=>s.getAttribute("name")==="Teams");
-  if(!sheet)fail("The Teams sheet is missing. Use the Excel download from this desk.");
+  if(!sheet)fail("Choose the Teams or Complete workbook download. The Students file is for individual records.");
   const rels=await xml("xl/_rels/workbook.xml.rels",512000);
   const relation=Array.from(rels.querySelectorAll("Relationship")).find(r=>r.getAttribute("Id")===sheet.getAttribute("r:id"));
   const path=relation?.getAttribute("Target")?.replace(/^\/?xl\//,"");
   if(!/^worksheets\/sheet\d+\.xml$/.test(path))fail();
   const content=e=>Array.from(e.querySelectorAll("t"),t=>t.textContent).join("").trim();
   const shared=entries.has("xl/sharedStrings.xml")?Array.from((await xml("xl/sharedStrings.xml",8388608)).querySelectorAll("si"),content):[];
-  const table=await xml("xl/"+path,16777216);
+  const table=await xml("xl/"+path,33554432);
   const rows=table.querySelectorAll("sheetData > row"),headers={},seen=new Set(),changes=[];
-  if(!rows.length||rows.length>3001)fail("Import up to 3,000 teams per file.");
+  if(!rows.length||rows.length>15001)fail("Import up to 3,000 teams per file.");
   const states=["submitted","confirmed","not_selected","shortlisted","waitlisted","under_review","cancelled"];
   const normalized=v=>v.trim().toLowerCase().replace(/[ -]+/g,"_");
   for(const [index,row] of rows.entries()){
@@ -76,6 +76,7 @@ window.readHackwartsDecisions=async file=>{
     const label="Row "+(row.getAttribute("r")||index+1)+" — ";
     if(!/^HW-[0-9A-F]{32}$/.test(ref)||seen.has(ref))fail(label+"invalid or duplicate registration reference.");
     seen.add(ref);
+    if(seen.size>3000)fail("Import up to 3,000 teams per file.");
     if(!states.includes(previous)||!states.includes(status))fail(label+"check the selection status.");
     if(previous===status)continue;
     if(["cancelled","under_review"].includes(status))fail(label+"use the team controls for cancellation.");
