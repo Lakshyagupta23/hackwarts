@@ -211,6 +211,26 @@ async function check(browser, width) {
       await tab.waitForSelector("#student-pass[aria-label]");
       assert.match(await tab.innerText("#pass-summary"), /Midnight Makers/);
       await tab.keyboard.press("Escape");
+      for (const panel of ["team", "notices"]) {
+        await tab.click('button[data-panel="' + panel + '"]');
+        const close = tab.locator("#room-desk[open] .sheet-close");
+        await close.waitFor();
+        if (mobile) {
+          await close.tap();
+        } else {
+          await close.hover();
+          // The SVG's illuminated tip is six CSS pixels from its upper left.
+          await tab.waitForFunction(() => {
+            const wand = document.querySelector("#wand-cursor.hot");
+            if (!wand) return false;
+            const {left, top} = wand.getBoundingClientRect();
+            return document.elementFromPoint(left + 6, top + 6)?.matches(".sheet-close:hover");
+          });
+          await tab.mouse.down();
+          await tab.mouse.up();
+        }
+        await tab.waitForSelector("#room-desk", { state: "hidden" });
+      }
       const fire = tab.locator("#hearth");
       await fire.click();
       await tab.waitForFunction(() => document.querySelector("#hearth").textContent !== "Steady fire");

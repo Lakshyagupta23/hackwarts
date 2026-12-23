@@ -251,9 +251,18 @@ html:has(#room-desk[open]) {
   border: none;
   padding: clamp(7px, 1.5vw, 18px);
   overflow: hidden;
+  background: transparent;
+  color: #382113;
+}
+/* Filtering the dialog itself would anchor the fixed wand to the dialog
+   instead of the viewport. Keep the blur behind the sheet only. */
+#room-desk::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   background: #0c070750;
   backdrop-filter: blur(3px);
-  color: #382113;
 }
 #room-desk[open] {
   display: grid;
