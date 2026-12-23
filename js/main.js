@@ -71,17 +71,18 @@ window.HWPages.main = function (scope) {
     footerEl.outerHTML =
       '<footer class="site-footer">' +
         '<div class="wrap">' +
+          (page === "home" || page === "register" || page === "privacy" || page === "lost" ?
           '<div class="owl-post-sheet">' +
             '<div class="owl-brand">' +
               '<picture><source type="image/avif" srcset="assets/img/owl-small.avif" width="236" height="299"><img class="post-owl" loading="lazy" fetchpriority="low" src="assets/img/messenger.webp" width="236" height="299" alt="Owl carrying a sealed letter"></picture>' +
-              '<div><h3>Owl Post</h3><p>Get in touch with the Hackwarts team.</p></div>' +
+              '<div><h3>Owl Post</h3><p>' + C.CONTACT_NAME + ' · <a href="tel:+91' + C.PHONE + '">+91 ' + C.PHONE + '</a></p></div>' +
             '</div>' +
             '<div class="owl-links">' +
               '<a class="owl-link" href="mailto:' + C.EMAIL + '">' + window.hwIco("mail") + '<span>' + C.EMAIL + '</span></a>' +
               '<a class="owl-link" href="' + discordHref + '">' + window.hwIco("chat") + '<span>' + discordLabel + '</span></a>' +
               '<a class="owl-link" href="' + instaHref + '"' + (C.INSTAGRAM ? ' target="_blank" rel="noopener"' : '') + '>' + window.hwIco(C.INSTAGRAM ? "insta" : "phone") + '<span>' + instaLabel + '</span></a>' +
             '</div>' +
-          '</div>' +
+          '</div>' : '') +
           '<div class="footer-meta">' +
             '<span>© 2026–2027 ' + (C.ORGANIZER || "HackSphere") + ' • ' + (C.COLLEGE || "IPEC Ghaziabad") + '</span>' +
             '<div class="footer-meta-links">' +
@@ -99,6 +100,11 @@ window.HWPages.main = function (scope) {
     $(".replay-intro").onclick = window.replayNightfall;
   }
 
+  $$("[data-contact-name]").forEach(function (el) { el.textContent = C.CONTACT_NAME; });
+  $$("[data-contact-phone]").forEach(function (el) {
+    el.textContent = "+91 " + C.PHONE;
+    el.href = "tel:+91" + C.PHONE;
+  });
   $$("[data-contact-email]").forEach(function (el) {
     if (!C.EMAIL) return;
     el.textContent = C.EMAIL;
@@ -162,9 +168,6 @@ window.HWPages.main = function (scope) {
     scope.disposeWith(function () { clearInterval(availabilityTimer); });
   }
   scope.listen(document, "visibilitychange", updateAvailability);
-
-  // The About page already includes the expanded Owl Post directory.
-  if (page === "about") $(".owl-post-sheet").remove();
 
   /* ---------- 4. Animation preferences and wand cursor ---------- */
   function scenesEnabled() {

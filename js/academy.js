@@ -275,21 +275,11 @@ window.HWPages.academy = function (scope) {
         ["Custom", "Discuss a proposal"],
       ]) {
         const a = make("a", "trim");
-        a.href = "about.html?partner=" + tier + "#contact";
+        a.href = "mailto:" + C.EMAIL + "?subject=" + encodeURIComponent("Hackwarts partnership · " + tier);
         a.textContent = tier + " · " + amount + " →";
         d.querySelector(".ask-options").append(a);
       }
     };
-  if ($("#c-topic")) {
-    const tier = new URLSearchParams(location.search).get("partner");
-    if (["Gold", "Silver", "Bronze", "Custom"].includes(tier)) {
-      $("#c-topic").value = "Sponsorship Inquiry";
-      $("#c-msg").value =
-        "I’d like to discuss the " +
-        tier +
-        " sponsorship package for Hackwarts. Could you share availability and benefits?";
-    }
-  }
   const egg = $("#golden-egg");
   if (egg) {
     const note = egg.querySelector("p"),
@@ -307,50 +297,6 @@ window.HWPages.academy = function (scope) {
         : original;
       chime("bell");
     };
-  }
-  const spread = $(".chronicle-spread");
-  if (spread) {
-    const h = spread.querySelector("h3"),
-      p = spread.querySelector("p");
-    const stories = [
-      [h.textContent, p.textContent],
-      [
-        "Inside the online round",
-        "Teams of three to five will present a problem and an early prototype. Judges will look for originality, feasibility and a clear reason to build it.",
-      ],
-      [
-        "One day on campus",
-        "Shortlisted teams will meet in Ghaziabad for the 24-hour final. The day ends with a live demonstration for industry judges.",
-      ],
-    ];
-    const pager = make(
-      "div",
-      "chronicle-turn",
-      '<button aria-label="Previous story">←</button><span></span><button aria-label="Next story">→</button>',
-    );
-    spread.querySelector("article").append(pager);
-    let issue = 0;
-    const figures = [...spread.querySelectorAll("figure")];
-    function changeStory(n) {
-      issue = (n + stories.length) % stories.length;
-      h.textContent = stories[issue][0];
-      p.textContent = stories[issue][1];
-      pager.querySelector("span").textContent = "Story " + (issue + 1) + " of 3";
-      figures.forEach((fig, i) => fig.classList.toggle("current-shot", i === issue));
-      turn(spread.querySelector("article"));
-    }
-    pager.firstElementChild.onclick = () => changeStory(issue - 1);
-    pager.lastElementChild.onclick = () => changeStory(issue + 1);
-    spread.querySelector("article").setAttribute("aria-live", "polite");
-    figures.forEach((fig, i) => {
-      const frame = make("button", "press-photo");
-      frame.type = "button";
-      frame.setAttribute("aria-label", "Read story about " + fig.querySelector("figcaption").textContent);
-      frame.append(fig.querySelector("img"));
-      fig.prepend(frame);
-      frame.onclick = () => changeStory(i);
-    });
-    changeStory(0);
   }
   if ($(".home-hero")) {
     const hero = $(".home-hero");

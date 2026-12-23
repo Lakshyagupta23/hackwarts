@@ -17,7 +17,7 @@ window.HWTeam = function (scope) {
     duplicate: "An email already appears on a roster. Check the address or contact the organizers.",
     full: "Keep 3–5 students on the team, including yourself.",
     locked: "Roster changes are closed. Contact the organizers if you need help.",
-    sign_in_required: "Sign in through Owl Post, then reopen Team.",
+    sign_in_required: "Sign in with your leader email, then reopen Team.",
     invalid_input: "Check your details and try again.",
     rate_limited: "Please wait a minute before trying again."
   };
@@ -150,7 +150,7 @@ window.HWTeam = function (scope) {
   return () => {
     content.replaceChildren();
     if (!scope.accountReady) {
-      status.textContent = "Sign in through Owl Post to view your team.";
+      status.textContent = "Sign in with your leader email to view your team.";
       button(content,"Go to sign-in",()=>{ desk.close(); document.querySelector("[data-account] input").focus(); });
     } else if (!busy) send();
   };

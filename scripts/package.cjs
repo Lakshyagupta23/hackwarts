@@ -46,6 +46,7 @@ for (const dir of ["assets/nightfall", "assets/audio"]) {
 const pages = [];
 const code = new Map();
 for (const file of [...files("css"), ...files("js")]) {
+  if (file==="js/journal.js" || file==="js/submissions.js") continue;
   let text = versionAssets(fs.readFileSync(file, "utf8"));
   if(file==="js/config.js"&&process.argv.includes("--hosted")){
     if(!text.includes("HOSTED: false"))throw Error("Hosted configuration missing");

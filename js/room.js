@@ -14,27 +14,16 @@ window.HWPages.room = function (scope) {
       m3n: "Mira Das",
     },
   };
-  function read(key, fallback) {
-    try {
-      return JSON.parse(localStorage.getItem(key)) ?? fallback;
-    } catch {
-      return fallback;
-    }
-  }
   const list = HWEntries.teams();
   const preview = !list.length;
   if (preview) list.push(sample);
   const canvas = $("#student-pass"),
-    form = $("#project-draft"),
     picker = $("#entry-list");
   let entry,
     member = 0,
     people,
-    draftKey,
     photo,
-    photoVersion = 0,
-    journalDirty = false,
-    selectedTeamIndex = 0;
+    photoVersion = 0;
   // Keep the native modal within the painted room, even when the viewport changes.
   const room = $(".room-illustration");
   const desk = $("#room-desk");
@@ -75,7 +64,8 @@ window.HWPages.room = function (scope) {
     $(".sheet-content").scrollTop = 0;
     close.focus({ preventScroll: true });
     if (live && id === "team") refreshTeam();
-    if (live && (id === "journal" || id === "notices")) refreshRoom(id);
+    if (live && id === "notices") refreshNotices();
+    if (live && C.SUBMISSIONS && id === "journal") refreshProject(id);
     if (document.body.classList.contains("magic")) {
       sheet.animate(
         [
@@ -111,7 +101,46 @@ window.HWPages.room = function (scope) {
     $("#room-dates").append(term, value);
   }
   const live = Boolean(C.AUTH_ENABLED && C.API_URL);
-  let refreshTeam,refreshRoom;
+  let refreshTeam, refreshProject, noticeRequest = 0;
+  async function refreshNotices() {
+    const board = $("#notices");
+    const heading = board.querySelector(".room-heading");
+    const content = document.createElement("div");
+    content.setAttribute("role", "status");
+    content.textContent = "Loading notices…";
+    board.replaceChildren(heading, content);
+    const current = ++noticeRequest;
+    const date = value => new Date(value).toLocaleString("en-IN", {
+      timeZone:"Asia/Kolkata", dateStyle:"medium", timeStyle:"short"
+    }) + " IST";
+    try {
+      const response = await fetch("/api/operations", {
+        method:"POST", cache:"no-store", signal:scope.signal,
+        headers:{"Content-Type":"application/json"}, body:JSON.stringify({action:"room"})
+      });
+      if (!response.ok) throw response.status;
+      const data = await response.json();
+      if (scope.signal.aborted || current !== noticeRequest) return;
+      content.textContent = data.notices.length ? "" : "No notices for your team yet.";
+      for (const notice of data.notices) {
+        const p = document.createElement("p");
+        p.textContent = date(notice.created_at) + " · " + notice.message;
+        content.append(p);
+      }
+      const dates = document.createElement("dl");
+      ["Registration opens","Registration closes","Round 1 results (tentative)","Event starts","Event ends"].forEach((label,i) => {
+        const term = document.createElement("dt"), value = document.createElement("dd");
+        term.textContent = label;
+        value.textContent = i === 2 ? C.labels.results : date(data.dates[i > 2 ? i-1 : i]);
+        dates.append(term,value);
+      });
+      content.append(dates);
+    } catch (code) {
+      if (!scope.signal.aborted && current === noticeRequest)
+        content.textContent = code===401 ? "Sign in to view notices." : code===403 ?
+          "Register your team to view notices." : "Unable to load notices. Close and retry.";
+    }
+  }
   if (live) {
     // A signed-in roster never falls back to demo passes or local drafts.
     room.querySelector('[data-panel="pass"]').hidden = true;
@@ -132,7 +161,7 @@ window.HWPages.room = function (scope) {
     const team = $("#team");
     team.replaceChildren(team.querySelector(".room-heading"));
     refreshTeam = window.HWTeam(scope, () => openPanel("team"));
-    refreshRoom = window.HWJournal(scope);
+    if (C.SUBMISSIONS && window.HWJournal) refreshProject = window.HWJournal(scope);
     return;
   }
   $("#return-to-team").onclick = () => openPanel("team");
@@ -155,9 +184,7 @@ window.HWPages.room = function (scope) {
     paint();
   }
   function showTeam() {
-    selectedTeamIndex = picker.selectedIndex;
-    journalDirty = false;
-    entry = list[selectedTeamIndex];
+    entry = list[picker.selectedIndex];
     const d = entry.data;
     $("#team-title").textContent = d.team;
     $("#team-meta").textContent = d.track + " • " + d.college;
@@ -178,12 +205,6 @@ window.HWPages.room = function (scope) {
       }),
     );
     choose(0);
-    draftKey = "hw_round1_" + entry.reference;
-    const data = read(draftKey, {});
-    for (const key of ["project", "idea", "link"]) form.elements[key].value = data[key] || "";
-    $("#draft-status").textContent = data.saved
-      ? "Saved in this browser • " + new Date(data.saved).toLocaleString()
-      : "Save a draft on this device. It will stay private until you export it.";
   }
   $("#room-status").textContent = preview
     ? "Sample team · Explore the room or create your own demo team."
@@ -196,13 +217,7 @@ window.HWPages.room = function (scope) {
   const receipt = HWEntries.receipt();
   const savedIndex = list.findIndex(item => item.reference === receipt?.reference);
   if (savedIndex >= 0) picker.selectedIndex = savedIndex;
-  picker.onchange = () => {
-    if (journalDirty && !confirm("Discard unsaved project journal changes for this team?")) {
-      picker.selectedIndex = selectedTeamIndex;
-      return;
-    }
-    showTeam();
-  };
+  picker.onchange = showTeam;
   const msg = (s) => ($("#pass-message").textContent = s);
   $("#choose-photo").onclick = () => {
     if (photo) choose(member);
@@ -262,35 +277,10 @@ window.HWPages.room = function (scope) {
   }
   $("#download-pass").onclick = () => savePass(false);
   $("#share-pass").onclick = () => savePass(true);
-  form.oninput = () => {
-    journalDirty = true;
-    $("#draft-status").textContent = "Unsaved changes";
-  };
-  form.onsubmit = (e) => {
-    e.preventDefault();
-    try {
-      localStorage.setItem(
-        draftKey,
-        JSON.stringify({ ...Object.fromEntries(new FormData(form)), saved: Date.now() }),
-      );
-      journalDirty = false;
-      $("#draft-status").textContent = "Draft saved in this browser. No project has been submitted.";
-    } catch {
-      $("#draft-status").textContent = "Storage unavailable. Export the draft to keep it.";
-    }
-  };
-  $("#export-draft").onclick = () =>
-    download(
-      new Blob(
-        [JSON.stringify({ team: entry.data.team, ...Object.fromEntries(new FormData(form)) }, null, 2)],
-        { type: "application/json" },
-      ),
-      "Hackwarts-project.json",
-    );
   const forget = $("#forget-demo");
   forget.hidden = preview;
   forget.onclick = () => {
-    if (!confirm("Remove this demo team and its project draft from this browser?")) return;
+    if (!confirm("Remove this demo team and any old project draft from this browser?")) return;
     try {
       HWEntries.remove(entry.reference);
       location.reload();

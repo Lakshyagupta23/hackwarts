@@ -182,18 +182,23 @@ async function check(browser, width) {
       await light.click();
       assert.equal(await tab.locator(".home-hero.lumos").count(), 0);
       assert.equal(await light.getAttribute("title"), "Lumos");
-      await tab.click("#explore-map");
-      await tab.waitForSelector(".map-pins");
-      assert.deepEqual(await tab.locator(".artifact-actions a").evaluateAll(links => links.map(a => a.href).sort()),
-        await tab.locator(".map-pins a:not(.map-caption)").evaluateAll(links => links.map(a => a.href).sort()));
-      await tab.keyboard.press("Escape");
-      assert(await tab.evaluate(() => document.activeElement.id === "explore-map"));
+      assert.equal(await tab.locator("#explore-map, .map-pins").count(), 0);
+      assert.equal(await tab.locator(".home-map-band .hero-actions a").count(), 1);
     }
     assert.equal(await tab.locator("#nightfall").count(), 0, "Intro repeated on " + file);
     assert.equal(await tab.locator("footer .replay-intro").count(), 1, "Missing replay on " + file);
     assert.equal(await tab.getByRole("button", { name: "Open invitation" }).count(), 0);
     assert.equal(await tab.locator(".delivery-preview, #watch-sort, .artifact-trigger").count(), 0);
+    if (["dashboard","event"].includes(file)) assert.equal(await tab.locator(".owl-post-sheet").count(), 0);
+    if (["index","register","about"].includes(file)) {
+      const post=tab.locator(".owl-post-sheet, .post-directory");
+      assert.match(await post.innerText(), /Lakshay Mahajan/);
+      assert.equal(await post.locator('a[href="tel:+919810883077"]').count(),1);
+      assert.equal(await post.locator('a[href="mailto:Lakshaymahajan3605@gmail.com"]').count(),1);
+    }
     if (file === "about") {
+      assert.equal(await tab.locator(".order-values,#prophet-h,.chronicle-spread").count(),0);
+      assert.doesNotMatch(await tab.locator("#contact").innerText(),/sponsorship/i);
       assert(await tab.locator(".role-gallery figure img").count() > 0);
       assert.equal(await tab.locator(".role-gallery :is(button, a)").count(), 0);
     }
@@ -386,9 +391,9 @@ async function check(browser, width) {
     await tab.locator("#team-roll button").nth(1).click();
     assert.match(await tab.innerText("#pass-summary"), /Teammate 2/);
     await tab.keyboard.press("Escape");
-    await tab.click('[data-panel="journal"]');
-    await tab.fill('#project-draft [name="project"]', "Test draft");
-    await tab.locator("#project-draft button").first().click();
+    assert.equal(await tab.locator('[data-panel="journal"],#project-draft,#journal').count(),0);
+    await tab.click('[data-panel="notices"]');
+    assert.match(await tab.innerText("#room-dates"),/9 Feb 2027/);
     await tab.keyboard.press("Escape");
     await tab.click('[data-panel="team"]');
     tab.once("dialog", d => d.accept());

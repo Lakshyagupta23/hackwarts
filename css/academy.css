@@ -1022,6 +1022,21 @@ body .chronicle-turn {
 
 /* Keep navigation and the form steady as fonts, icons and controls arrive. */
 .owl-brand > picture { display: contents; }
+.owl-post-sheet .owl-brand a[href^="tel:"] {
+  display: inline-block;
+  color: inherit;
+  font-style: normal;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 520px) {
+  #contact .post-directory a[data-contact-email] { font-size: 14px; }
+  #contact .post-directory .post-owl { width: 25%; }
+}
+@media (max-width: 370px) {
+  #contact .post-directory { flex-direction: column; text-align: center; }
+}
 .site-footer .owl-link, .footer-meta-links > a {
   display: inline-flex;
   align-items: center;

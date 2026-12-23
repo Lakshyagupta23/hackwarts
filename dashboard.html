@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>The Common Room — Hackwarts</title>
-  <meta name="description" content="View your Hackwarts demo pass, team, project draft and key event dates.">
+  <meta name="description" content="View your Hackwarts team, notices and key event dates.">
   <link rel="preload" href="js/nightfall.js?v=ticket1" as="script">
   <link rel="stylesheet" href="css/style.css?v=quiet1">
   <link rel="icon" href="assets/img/masthead-crest.webp">
@@ -14,7 +14,7 @@
   <meta property="og:site_name" content="Hackwarts">
   <meta property="og:type" content="website">
   <meta property="og:title" content="The Common Room — Hackwarts">
-  <meta property="og:description" content="View your Hackwarts demo pass, team, project draft and key event dates.">
+  <meta property="og:description" content="View your Hackwarts team, notices and key event dates.">
   <meta property="og:image" content="https://hackwarts-cyan.vercel.app/assets/img/common-room.webp">
   <meta property="og:image:alt" content="The Hackwarts Common Room">
   <meta name="twitter:card" content="summary_large_image">
@@ -51,7 +51,6 @@
           <button type="button" id="hearth" style="--x:54%;--y:31%" title="Change the fire">Steady fire</button>
           <button type="button" data-panel="notices" style="--x:85%;--y:26%">Notices</button>
           <button type="button" data-panel="pass" style="--x:30%;--y:84%">Pass</button>
-          <button type="button" data-panel="journal" style="--x:67%;--y:78%">Journal</button>
         </nav>
         <dialog id="room-desk">
           <div class="room-sheet">
@@ -82,16 +81,6 @@
                 <button id="forget-demo" class="ink-link" hidden>Remove this demo team</button>
                 <p id="team-message" role="status"></p>
               </section>
-              <section class="room-card project" hidden id="journal" aria-labelledby="journal-title">
-                <div class="room-heading"><h2 id="journal-title">Project journal</h2><span class="small-cap">Local draft</span></div>
-                <form id="project-draft">
-                  <label>Project title<input name="project" maxlength="90" placeholder="Give your idea a name"></label>
-                  <label>What will your team build?<textarea name="idea" maxlength="2200" rows="4" placeholder="Describe the problem, who it affects and your approach."></textarea></label>
-                  <label>Prototype or repository link<input name="link" type="url" placeholder="https://" maxlength="500"></label>
-                  <div class="room-actions"><button class="trim">Save draft</button><button type="button" id="export-draft" class="ink-link">Export draft ↓</button></div>
-                  <p id="draft-status" role="status">Drafts stay in this browser. Online submissions are closed in this demo.</p>
-                </form>
-              </section>
               <section class="room-card notices" hidden id="notices" aria-labelledby="notices-title">
                 <div class="room-heading"><h2 id="notices-title">Notice board</h2></div>
                 <p class="small-cap">Tentative dates · IST</p>
@@ -117,8 +106,6 @@
   <script src="js/pass.js?v=polish1"></script>
   <script src="js/room.js?v=quiet1"></script>
   <script src="js/team.js"></script>
-  <script src="js/journal.js"></script>
-  <script src="js/submissions.js"></script>
   <script src="js/academy.js?v=quiet1"></script>
   <script src="js/scenes.js?v=quiet1"></script>
 </body></html>

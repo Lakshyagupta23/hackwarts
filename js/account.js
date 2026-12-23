@@ -4,7 +4,7 @@ window.HWAccount = function (scope) {
   if (!root || !HW_CONFIG.AUTH_ENABLED) return;
   root.hidden = false;
   root.innerHTML = `
-    <div class="account-heading"><span aria-hidden="true">✦</span><h2>Owl Post</h2></div>
+    <div class="account-heading"><span aria-hidden="true">✦</span><h2>${document.body.dataset.page==="room"?"Team leader sign-in":"Owl Post"}</h2></div>
     <div class="account-body">
       <form>
         <label>Email address<input name="email" type="email" maxlength="254" autocomplete="email" required></label>
@@ -80,7 +80,7 @@ window.HWAccount = function (scope) {
     catch (status) {
       if (!signal.aborted) note.textContent = status === 429 ? "Too many attempts. Please wait before trying again."
         : status === 401 ? "This code is invalid or expired. Request another code."
-        : "Owl Post is unavailable. Try again shortly.";
+        : "Sign-in is unavailable. Try again shortly.";
     } finally {
       busy = false;
       change.disabled = submit.disabled = out.disabled = false;

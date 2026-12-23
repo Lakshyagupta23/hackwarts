@@ -20,6 +20,27 @@ async function start(){
   const root=path.resolve("dist","rehearsal-"+process.pid+"-"+Date.now());
   mkdirSync(root,{recursive:true});
   execFileSync(process.execPath,["scripts/package.cjs",root]);
+  // Keep the retired project workflow available only to the isolated regression suite.
+  if(process.env.HW_TEST_PROJECTS==="yes"){
+    const page=path.join(root,"dashboard.html");
+    const journal=`              <section class="room-card project" hidden id="journal" aria-labelledby="journal-title">
+                <div class="room-heading"><h2 id="journal-title">Project journal</h2><span class="small-cap">Local draft</span></div>
+                <form id="project-draft">
+                  <label>Project title<input name="project" maxlength="90" placeholder="Give your idea a name"></label>
+                  <label>What will your team build?<textarea name="idea" maxlength="2200" rows="4" placeholder="Describe the problem, who it affects and your approach."></textarea></label>
+                  <label>Prototype or repository link<input name="link" type="url" placeholder="https://" maxlength="500"></label>
+                  <div class="room-actions"><button class="trim">Save draft</button><button type="button" id="export-draft" class="ink-link">Export draft ↓</button></div>
+                  <p id="draft-status" role="status">Drafts stay in this browser. Online submissions are closed in this demo.</p>
+                </form>
+              </section>`;
+    const button='<button type="button" data-panel="journal" style="--x:67%;--y:78%">Journal</button>';
+    for(const file of ["journal.js","submissions.js"])
+      writeFileSync(path.join(root,"js",file),readFileSync(path.join("js",file)));
+    writeFileSync(page,readFileSync(page,"utf8")
+      .replace('        </nav>',button+'\n        </nav>')
+      .replace('<section class="room-card notices"',journal+'\n<section class="room-card notices"')
+      .replace('</body>','<script src="js/journal.js"></script><script src="js/submissions.js"></script></body>'));
+  }
   const kinds:Kind[]=["receipt","invitation","membership","submission","decision","pass","reminder","certificate","test"];
   for(const kind of kinds){
     const mail=letter({kind,id:uid(),invite:uid(),reference:"HW-"+"A".repeat(32),recipient:"sample@example.test"},"example@gmail.com");

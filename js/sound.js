@@ -178,7 +178,7 @@
   };
   document.addEventListener("hw:sound", (e) => chime(e.detail));
   document.addEventListener("click", (e) => {
-    if (e.target.closest("#explore-map,#open-rules-modal,.hat-help,.chronicle-turn,[data-replay]"))
+    if (e.target.closest("#open-rules-modal,.hat-help,[data-replay]"))
       chime("paper");
     if (e.target.closest("#light-goblet")) chime("flame");
     if (e.target.closest("#track-options input,#download-pass")) chime("bell");

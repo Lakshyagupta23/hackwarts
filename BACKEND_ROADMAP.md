@@ -55,8 +55,8 @@ gh run list --repo Lakshyagupta23/hackwarts --branch main --limit 3
 
 | Detail | Baseline from [js/config.js](js/config.js) |
 | --- | --- |
-| Registration window | 18 Dec 2026 00:00 to 30 Jan 2027 23:59 IST. The close instant is excluded. |
-| Round 1 results | 7 Feb 2027. The submission deadline is still to be set. |
+| Registration window | 4 Feb 2027 00:00 to 8 Feb 2027 23:59 IST. The close instant is excluded. |
+| Round 1 results | 9 Feb 2027 (tentative). The submission deadline is still to be set. |
 | Campus final | 13 Feb 2027 09:00 to 14 Feb 2027 09:00 IST at IPEC, Ghaziabad |
 | Eligibility and size | College students, free registration, 3–5 members including the leader |
 | Tracks | Innovate, Create, Automate, Beyond |

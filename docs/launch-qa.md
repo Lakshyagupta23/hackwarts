@@ -9,7 +9,7 @@
 
 ## Before enabling public access
 
-1. Confirm the opening on 18 December 2026 at 00:00 IST, closing on 30 January 2027 at 23:59 IST and the 13–14 February event starting and ending at 09:00 IST. Confirm team size of 3–5, public support contact, consent copy, retention period and who will handle deletions and downloaded files.
+1. Confirm the opening on 4 February 2027 at 00:00 IST, closing on 8 February 2027 at 23:59 IST, tentative Round 1 results on 9 February and the 13–14 February event starting and ending at 09:00 IST. Confirm team size of 3–5, public support contact, consent copy, retention period and who will handle deletions and downloaded files.
 2. In the dedicated Google account, rotate the two app passwords privately before opening. Update Supabase Auth SMTP and the Owl Post secret separately. Keep the private sender restriction on the deployed worker. Never commit passwords, inbox codes or student workbooks.
 3. Confirm sender capacity for the expected peak. The drill used 1,000 leader accounts for 3,000 students and queued 1,000 receipts with no teammate mail. Owl Post allows 150 attempts per rolling day shared with announcements. Routine jobs expire after 24 hours. Sign-in codes use separate Auth limits and the same mailbox. Test higher-volume delivery before relying on automatic receipts during a rush.
 4. Use a separate staging project and controlled inboxes to verify leader sign-in, registration, empty teammate inboxes, edits on another device, receipt delivery, logout and recovery. Confirm the workbook, bulk decision and refreshed Common Room agree. Check actual inbox arrival and failed delivery handling. Test the expected peak against staging with simulated email. Never use live student addresses for rehearsal.

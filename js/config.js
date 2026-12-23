@@ -13,12 +13,12 @@ window.HW_CONFIG = {
   COUNTDOWN_FROM: "2026-12-13T00:00:00+05:30",
   EVENT_START: "2027-02-13T09:00:00+05:30",
   EVENT_END: "2027-02-14T09:00:00+05:30",
-  REG_START: "2026-12-18T00:00:00+05:30",
-  ROUND1_RESULT_DAY: "2027-02-07T00:00:00+05:30",
+  REG_START: "2027-02-04T00:00:00+05:30",
+  ROUND1_RESULT_DAY: "2027-02-09T00:00:00+05:30",
   // Leave these unset until the organizers confirm the times.
   JUDGING_START: null,
   WINNERS_AT: null,
-  REG_DEADLINE: "2027-01-30T23:59:00+05:30",
+  REG_DEADLINE: "2027-02-08T23:59:00+05:30",
 
   REG_OPEN: true, // Emergency switch. False also disables local previews.
   TZ: "Asia/Kolkata",
@@ -35,10 +35,9 @@ window.HW_CONFIG = {
   PRIZE_SUB: "Plus Goodies & Participation Certificates",
 
   // Contact (Discord not provided -> TBD)
-  CONTACT_NAME: "Nikhil Singh",
-  CONTACT_ROLE: "PR & Sponsorship Lead",
-  EMAIL: "nikhil07singh07@gmail.com",
-  PHONE: "8860325054",
+  CONTACT_NAME: "Lakshay Mahajan",
+  EMAIL: "Lakshaymahajan3605@gmail.com",
+  PHONE: "9810883077",
   DISCORD: "",     // TBD — set Discord invite URL when ready
   INSTAGRAM: "https://www.instagram.com/hacksphereipec/",
   INSTAGRAM_HANDLE: "@hacksphereipec",

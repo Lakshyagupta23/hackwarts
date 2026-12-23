@@ -10,7 +10,7 @@ const site=path.resolve(process.argv[2]), base="https://hackwarts.test";
    const tab=await browser.newPage({viewport:{width,height:850}, reducedMotion:"reduce"});
    const errors=[], requests=[];
    const profile={name:"Arun",college:"IPEC",course:"CS",phone:"+919000000001",year:"1st Year"};
-   const deadline="2027-01-30T23:59:00+05:30";
+   const deadline="2027-02-08T23:59:00+05:30";
    const team={name:"Ravens",track:"Create",capacity:3,editable:true,status:"submitted",complete:true,
      leader:true,members:["Jo","Arun","Ali"].map((name,i)=>({...profile,name,id:String(i),email:name+"@example.test",leader:i===0}))};
    const view={team,profile,deadline};
